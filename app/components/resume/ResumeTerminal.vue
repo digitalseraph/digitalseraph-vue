@@ -61,6 +61,11 @@ async function typeInto(text: string, speed = 45) {
   }
   input.value = "";
   for (let i = 0; i < text.length; i++) {
+    // reduced can flip mid-type (motion preference is read after hydration)
+    if (reduced.value) {
+      input.value = text;
+      return;
+    }
     input.value += text[i];
     await new Promise((r) => setTimeout(r, speed));
   }

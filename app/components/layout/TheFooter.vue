@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Build year for the static HTML; replaced with the visitor's year once mounted.
-const year = ref(new Date().getFullYear());
+// Seeded from the payload so hydration matches the build; refreshed once mounted.
+const year = useState("build-year", () => new Date().getFullYear());
 onMounted(() => { year.value = new Date().getFullYear(); });
 </script>
 

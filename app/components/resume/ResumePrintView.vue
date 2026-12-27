@@ -8,8 +8,8 @@ function formatToday(): string {
   return new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
-// Build date for the static HTML; replaced with the visitor's date once mounted.
-const today = ref(formatToday());
+// Seeded from the payload so hydration matches the build; refreshed once mounted.
+const today = useState("build-print-date", formatToday);
 onMounted(() => { today.value = formatToday(); });
 </script>
 

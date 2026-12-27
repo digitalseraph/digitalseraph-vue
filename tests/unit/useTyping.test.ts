@@ -22,6 +22,19 @@ describe("useTyping", () => {
     expect(displayed.value).toBe("hello");
   });
 
+  it("finishes at once when reduced flips to true mid-typing", () => {
+    vi.useFakeTimers();
+    const reduced = ref(false);
+    const { displayed, done, start } = useTyping({ text: "hello", speed: 50, reduced });
+    start();
+    vi.advanceTimersByTime(100);
+    expect(displayed.value).toBe("he");
+    reduced.value = true;
+    expect(displayed.value).toBe("hello");
+    expect(done.value).toBe(true);
+    vi.useRealTimers();
+  });
+
   it("stop() halts typing mid-stream and displayed freezes at current index", () => {
     vi.useFakeTimers();
     const { displayed, start, stop } = useTyping({ text: "hello", speed: 50 });
