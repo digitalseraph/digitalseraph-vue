@@ -108,6 +108,26 @@ test.describe("departures board", () => {
     await expect(region.locator(".db-board[data-enter]")).toBeAttached();
   });
 
+  test("work: index renders rows and detail shows the project", async ({ page }) => {
+    await openDeparturesBoard(page, "/work");
+    await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible();
+    expect(await page.locator("a.db-row").count()).toBeGreaterThanOrEqual(5);
+    await openDeparturesBoard(page, "/work/01-jump");
+    await expect(page.getByRole("heading", { level: 1, name: "Jump" })).toBeVisible();
+    await expect(page.getByText("Stack", { exact: true })).toBeVisible();
+  });
+
+  test("work detail: ArrowLeft and ArrowRight step through projects", async ({ page }) => {
+    await openDeparturesBoard(page, "/work/02-thrivee");
+    // The sibling rows mean the index has loaded and the key handler is attached.
+    await expect(page.getByRole("link", { name: /Previous project/ })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveURL(/\/work\/03-gofan$/);
+    await expect(page.getByRole("link", { name: /Next project/ })).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/\/work\/02-thrivee$/);
+  });
+
   test.describe("phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
