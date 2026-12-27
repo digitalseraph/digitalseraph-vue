@@ -63,6 +63,26 @@ test.describe("living type", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("David Miller");
   });
 
+  test("work: index renders rows and detail shows the project", async ({ page }) => {
+    await openLivingType(page, "/work");
+    await expect(page.getByRole("heading", { level: 1, name: "Work" })).toBeVisible();
+    expect(await page.locator("a.lt-row").count()).toBeGreaterThanOrEqual(5);
+    await openLivingType(page, "/work/01-jump");
+    await expect(page.getByRole("heading", { level: 1, name: "Jump" })).toBeVisible();
+    await expect(page.getByText("Stack", { exact: true })).toBeVisible();
+  });
+
+  test("work detail: ArrowLeft and ArrowRight step through projects", async ({ page }) => {
+    await openLivingType(page, "/work/02-thrivee");
+    // The sibling rows mean the index has loaded and the key handler is attached.
+    await expect(page.getByRole("link", { name: /Previous project/ })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveURL(/\/work\/03-gofan$/);
+    await expect(page.getByRole("link", { name: /Next project/ })).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/\/work\/02-thrivee$/);
+  });
+
   test.describe("with motion and a fine pointer", () => {
     test.use({ reducedMotion: "no-preference", hasTouch: false });
 
