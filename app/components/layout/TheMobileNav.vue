@@ -2,6 +2,7 @@
 import { ref, watch, onBeforeUnmount, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import { useThemeStore } from "~/stores/theme";
+import ThemePicker from "~/themes/default/components/ThemePicker.vue";
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -127,16 +128,19 @@ onBeforeUnmount(() => {
           href="mailto:hello@digitalseraph.com"
           class="text-[var(--text-muted)] hover:text-[var(--accent)] py-1.5 min-h-[24px]"
         >hello@digitalseraph.com</a>
-        <button
-          type="button"
-          class="text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors py-1.5 px-2 min-h-[24px]"
-          :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
-          :aria-pressed="theme.mode === 'light'"
-          @click="theme.toggle()"
-        >
-          <span v-if="theme.mode === 'dark'" aria-hidden="true">○</span>
-          <span v-else aria-hidden="true">●</span>
-        </button>
+        <div class="flex items-center gap-3">
+          <ThemePicker />
+          <button
+            type="button"
+            class="text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors py-1.5 px-2 min-h-[24px]"
+            :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
+            :aria-pressed="theme.mode === 'light'"
+            @click="theme.toggle()"
+          >
+            <span v-if="theme.mode === 'dark'" aria-hidden="true">○</span>
+            <span v-else aria-hidden="true">●</span>
+          </button>
+        </div>
       </div>
     </div>
   </Transition>

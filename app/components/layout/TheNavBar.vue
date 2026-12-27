@@ -3,6 +3,7 @@ import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useThemeStore } from "~/stores/theme";
 import { useIsMac } from "~/composables/useIsMac";
 import TheMobileNav from "./TheMobileNav.vue";
+import ThemePicker from "~/themes/default/components/ThemePicker.vue";
 
 const theme = useThemeStore();
 const isMac = useIsMac();
@@ -65,6 +66,7 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
           <span v-if="theme.mode === 'dark'" aria-hidden="true">○</span>
           <span v-else aria-hidden="true">●</span>
         </button>
+        <ThemePicker class="hidden md:block" />
         <button
           type="button"
           class="md:hidden text-[var(--accent)] hover:underline underline-offset-4 py-1.5 px-2 min-h-[24px]"

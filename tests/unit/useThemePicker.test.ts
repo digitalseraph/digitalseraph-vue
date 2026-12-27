@@ -1,0 +1,40 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { Window } from "happy-dom";
+import { setActivePinia, createPinia } from "pinia";
+import { useThemeStore } from "~/stores/theme";
+import { useThemePicker } from "~/composables/useThemePicker";
+
+describe("useThemePicker", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.stubGlobal("localStorage", new Window().localStorage);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists the three themes then the site default, with labels", () => {
+    const { options } = useThemePicker();
+    expect(options.value.map((o) => [o.id, o.label])).toEqual([
+      ["default", "Default"],
+      ["living-type", "Living type"],
+      ["departures-board", "Departures board"],
+      [null, "Use site default"],
+    ]);
+  });
+
+  it("marks only the chosen option as selected", () => {
+    const store = useThemeStore();
+    const { options } = useThemePicker();
+    expect(options.value.filter((o) => o.selected).map((o) => o.id)).toEqual([null]);
+    store.setTheme("living-type");
+    expect(options.value.filter((o) => o.selected).map((o) => o.id)).toEqual(["living-type"]);
+  });
+
+  it("choose sets the theme and choose(null) clears it", () => {
+    const store = useThemeStore();
+    const { choose } = useThemePicker();
+    choose("departures-board");
+    expect(store.chosen).toBe("departures-board");
+    choose(null);
+    expect(store.chosen).toBeNull();
+  });
+});
