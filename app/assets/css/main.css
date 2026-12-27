@@ -4,6 +4,8 @@
 @import "./prose.css";
 
 html, body, #__nuxt { height: 100%; }
+/* Set by the head script only while a stored non-default theme loads. Never display: none, so layout and focus are preserved. */
+html.theme-pending #__nuxt { visibility: hidden; }
 body {
   background: var(--canvas);
   color: var(--text);

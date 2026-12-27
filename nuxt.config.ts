@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
+import { HEAD_SCRIPT } from "./app/themes/headScript";
 import { readSiteTheme } from "./app/themes/siteSettings";
 import digitalseraphDarkRaw from "./app/assets/shiki/digitalseraph-dark.json";
 // Deep-clone the raw JSON. Without this, @nuxt/content's config serialization
@@ -45,9 +46,8 @@ export default defineNuxtConfig({
       link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
       script: [
         {
-          // Runs before hydration to match the theme store's init logic.
-          // Prevents the dark→light flash for users who chose, or whose OS prefers, light.
-          innerHTML: `(function(){try{var s=null;try{s=localStorage.getItem("ds-theme")}catch(e){}if(s==="light"||(s!=="dark"&&matchMedia("(prefers-color-scheme: light)").matches)){document.documentElement.setAttribute("data-theme","light")}}catch(e){}})();`,
+          // Stable string: its hash is pinned in public/_headers.
+          innerHTML: HEAD_SCRIPT,
           tagPosition: "head",
         },
       ],
