@@ -153,15 +153,15 @@ const kindLabel: Record<Entry["kind"], string> = {
           <input
             ref="inputEl"
             v-model="query"
-            @keydown="onKey"
             type="text"
             autocomplete="off"
             spellcheck="false"
             class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent"
             aria-label="Search pages, projects, and posts"
             placeholder="search…"
-          />
-          <span class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]" aria-hidden="true"></span>
+            @keydown="onKey"
+          >
+          <span class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]" aria-hidden="true" />
         </div>
 
         <ul v-if="filtered.length > 0" class="max-h-[60vh] overflow-y-auto py-2" role="listbox">

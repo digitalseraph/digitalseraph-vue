@@ -36,11 +36,11 @@ const progress = computed(() => Math.min(1, Math.max(0, scrollY.value / maxScrol
     aria-hidden="true"
   >
     <!-- Full-length dim track -->
-    <div class="absolute inset-0 bg-[var(--line)]"></div>
+    <div class="absolute inset-0 bg-[var(--line)]" />
     <!-- Accent fill, scales from top to scroll progress -->
     <div
       class="absolute inset-0 bg-[var(--accent)] origin-top"
       :style="{ transform: `scaleY(${progress})` }"
-    ></div>
+    />
   </div>
 </template>

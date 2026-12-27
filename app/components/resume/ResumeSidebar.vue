@@ -27,8 +27,8 @@ const utilities = items.filter(i => i.group === "utilities");
           v-for="item in sections"
           :key="item.cmd"
           type="button"
-          @click="emit('run', item.cmd)"
           class="block w-full max-lg:w-auto text-left px-2 py-1 rounded max-lg:border max-lg:border-[var(--line)] hover:bg-[var(--canvas-raised)] hover:text-[var(--accent)] transition-colors"
+          @click="emit('run', item.cmd)"
         >
           <span class="text-[var(--accent)]">$</span>
           <span class="ml-1 text-[var(--text)]">{{ item.cmd }}</span>
@@ -40,8 +40,8 @@ const utilities = items.filter(i => i.group === "utilities");
           v-for="item in utilities"
           :key="item.cmd"
           type="button"
-          @click="emit('run', item.cmd)"
           class="block w-full max-lg:w-auto text-left px-2 py-1 rounded max-lg:border max-lg:border-[var(--line)] hover:bg-[var(--canvas-raised)] hover:text-[var(--accent)] transition-colors"
+          @click="emit('run', item.cmd)"
         >
           <span class="text-[var(--accent)]">$</span>
           <span class="ml-1 text-[var(--text)]">{{ item.cmd }}</span>

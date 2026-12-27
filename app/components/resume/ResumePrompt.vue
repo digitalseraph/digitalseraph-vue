@@ -14,8 +14,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "update:modelValue", v: string): void;
-  (e: "submit", v: string): void;
+  (e: "update:modelValue" | "submit", v: string): void;
   (e: "candidates", v: string[]): void;
 }>();
 
@@ -81,20 +80,20 @@ defineExpose({ focus });
     <input
       ref="inputEl"
       :value="modelValue"
-      @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-      @keydown="onKey"
       :disabled="disabled"
       type="text"
       autocomplete="off"
       spellcheck="false"
       class="flex-1 min-w-0 bg-transparent outline-none text-[var(--text)] caret-transparent disabled:opacity-50"
       aria-label="Resume terminal prompt — type a command and press Enter"
-    />
+      @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+      @keydown="onKey"
+    >
     <span
       v-if="!disabled"
       class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]"
       aria-hidden="true"
-    ></span>
+    />
   </div>
 </template>
 

@@ -35,6 +35,6 @@ onBeforeUnmount(() => {
     <div
       class="h-full bg-[var(--accent)] origin-left transition-transform duration-75 ease-out"
       :style="{ transform: `scaleX(${progress})` }"
-    ></div>
+    />
   </div>
 </template>

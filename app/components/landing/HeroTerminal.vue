@@ -45,8 +45,7 @@ function glitchWord(letters: string[], prefix: string) {
       glitchTimers.push(t);
     }
     const settle = setTimeout(() => {
-      const next = { ...glitchLetters.value };
-      delete next[key];
+      const { [key]: _settled, ...next } = glitchLetters.value;
       glitchLetters.value = next;
     }, i * 25 + cycles * perLetterMs);
     glitchTimers.push(settle);
@@ -154,14 +153,14 @@ watch(() => subtitleTyping.done.value, (d) => {
         </h1>
         <div class="mt-6 space-y-2" :style="{ transform: foregroundTransform }">
           <div class="font-mono text-mono text-[var(--text-muted)] tracking-[0.2em] uppercase min-h-[1.5em]">
-            {{ taglineTyping.displayed }}<span v-if="!taglineTyping.done" class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+            {{ taglineTyping.displayed }}<span v-if="!taglineTyping.done" class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true" />
           </div>
           <div class="font-mono text-mono text-[var(--text-dim)] min-h-[1.5em]">
             <template v-if="subtitleRevealed">
               Senior Software Engineer III · <NuxtLink to="/work/01-jump" class="hover:text-[var(--accent)] hover:underline underline-offset-4 transition-colors">Cox Communications</NuxtLink> · <YearsCounter :to="10" />
             </template>
             <template v-else>
-              <span>{{ subtitleTyping.displayed }}</span><span class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+              <span>{{ subtitleTyping.displayed }}</span><span class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true" />
             </template>
           </div>
         </div>

@@ -21,7 +21,7 @@ const formatted = fmtPostDate(props.date);
     :to="`/writing/${slug}`"
     class="group block border-t border-[var(--line)] py-6 pl-0 hover:pl-4 relative transition-[padding] duration-200"
   >
-    <span class="absolute left-0 top-6 bottom-6 w-[2px] bg-[var(--accent)] scale-y-0 group-hover:scale-y-100 transition-transform duration-200 origin-top" aria-hidden="true"></span>
+    <span class="absolute left-0 top-6 bottom-6 w-[2px] bg-[var(--accent)] scale-y-0 group-hover:scale-y-100 transition-transform duration-200 origin-top" aria-hidden="true" />
     <div class="font-mono text-mono text-[var(--text-dim)] mb-2">{{ formatted }}</div>
     <component :is="tag" class="text-display-m font-display font-semibold tracking-[-0.02em] text-[var(--text)] mb-2 group-hover:text-[var(--accent)] transition-colors">{{ title }}</component>
     <p v-if="excerpt" class="text-[var(--text-muted)] mb-3">{{ excerpt }}</p>

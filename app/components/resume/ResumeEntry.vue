@@ -50,7 +50,7 @@ const componentProps = computed(() =>
       <template v-if="output?.kind === 'text'">
         <span class="whitespace-pre-wrap">{{ output.text }}</span>
       </template>
-      <component v-else-if="component" :is="component" v-bind="componentProps" />
+      <component :is="component" v-else-if="component" v-bind="componentProps" />
     </div>
   </div>
 </template>

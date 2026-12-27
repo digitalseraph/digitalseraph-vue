@@ -36,7 +36,7 @@ const colorClass = props.color === "accent" ? "text-[var(--accent)]" : "text-[va
       v-if="visible && !typing.done.value"
       class="inline-block w-[5px] h-[11px] align-[-1px] ml-1 bg-[var(--accent)] cursor-blink"
       aria-hidden="true"
-    ></span>
+    />
   </div>
 </template>
 

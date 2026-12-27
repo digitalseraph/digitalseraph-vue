@@ -4,7 +4,7 @@ const MONTHS = [
 ];
 
 function monthOf(yyyyMm: string): string {
-  const [y, m] = yyyyMm.split("-");
+  const [y = "", m = ""] = yyyyMm.split("-");
   const mi = parseInt(m, 10) - 1;
   return `${MONTHS[mi] ?? m} ${y}`;
 }

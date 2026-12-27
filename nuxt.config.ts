@@ -1,5 +1,4 @@
 import tailwindcss from "@tailwindcss/vite";
-import type { ThemeRegistrationRaw } from "shiki";
 import digitalseraphDarkRaw from "./app/assets/shiki/digitalseraph-dark.json";
 // Deep-clone the raw JSON. Without this, @nuxt/content's config serialization
 // (via klona) crashes with "Maximum call stack size exceeded" because Shiki
@@ -14,6 +13,7 @@ export default defineNuxtConfig({
   modules: [
     "@pinia/nuxt",
     "@nuxt/content",
+    "@nuxt/eslint",
   ],
 
   css: ["~/assets/css/main.css"],
@@ -59,7 +59,7 @@ export default defineNuxtConfig({
           // `theme: digitalseraphDark` fails schema validation — it iterates
           // the theme's keys via Object.entries and tries to resolve each
           // value as a bundled Shiki theme name.
-          theme: { default: digitalseraphDark as ThemeRegistrationRaw },
+          theme: { default: digitalseraphDark },
           langs: [
             "ts",
             "js",

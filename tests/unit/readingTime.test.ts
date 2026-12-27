@@ -27,7 +27,7 @@ describe("readingMinutes", () => {
   });
 
   it("returns 1 when input is null/undefined (defensive)", () => {
-    expect(readingMinutes(null as any)).toBe(1);
-    expect(readingMinutes(undefined as any)).toBe(1);
+    expect(readingMinutes(null as unknown as string)).toBe(1);
+    expect(readingMinutes(undefined as unknown as string)).toBe(1);
   });
 });

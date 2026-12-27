@@ -110,7 +110,8 @@ useHead({
         <div>
           <div class="font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase mb-3">$ ls skills/ --top</div>
           <div class="flex flex-wrap gap-1.5">
-            <span v-for="s in ['Vue 3','TypeScript','PHP/Laravel','AWS','GKE','Docker','Kubernetes','Node.js']" :key="s"
+            <span
+v-for="s in ['Vue 3','TypeScript','PHP/Laravel','AWS','GKE','Docker','Kubernetes','Node.js']" :key="s"
               class="inline-block px-2 py-0.5 rounded-full border border-[var(--line)] text-[var(--text)] text-xs font-mono">{{ s }}</span>
           </div>
         </div>

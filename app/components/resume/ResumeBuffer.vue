@@ -45,21 +45,21 @@ function focusInput() {
   <div class="relative flex-1 overflow-hidden">
     <div
       ref="scrollEl"
-      @scroll="onScroll"
-      @click="focusInput"
       tabindex="-1"
       role="log"
       aria-live="polite"
       aria-label="Résumé terminal output"
       class="h-full overflow-y-auto pr-2 font-mono text-mono leading-relaxed focus:outline-none"
+      @scroll="onScroll"
+      @click="focusInput"
     >
       <slot />
     </div>
     <button
       v-if="showJumpPill"
       type="button"
-      @click="jumpToBottom"
       class="absolute bottom-2 right-2 font-mono text-xs px-3 py-1 rounded-full bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--canvas)] transition-colors"
+      @click="jumpToBottom"
     >↓ jump to latest</button>
   </div>
 </template>

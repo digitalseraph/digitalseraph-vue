@@ -27,8 +27,8 @@ useCardTilt(cardRef);
       class="group block rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-5 transition-colors hover:border-[var(--accent)]"
     >
       <div v-if="cover" class="mb-4 aspect-[16/9] overflow-hidden rounded-sm bg-[var(--canvas)] relative">
-        <img :src="cover" :alt="''" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
-        <div class="scanlines absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+        <img :src="cover" :alt="''" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" >
+        <div class="scanlines absolute inset-0 pointer-events-none" aria-hidden="true" />
       </div>
       <div class="flex items-baseline justify-between mb-1">
         <component :is="tag" class="text-display-m font-display font-semibold tracking-[-0.02em] text-[var(--text)]">{{ title }}</component>

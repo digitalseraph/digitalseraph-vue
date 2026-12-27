@@ -22,7 +22,7 @@ defineExpose({ start, done });
   <div class="font-mono text-mono-l">
     <span class="text-[var(--accent)]">{{ symbol }}</span>
     <span class="ml-2 text-[var(--text)]">{{ displayed }}</span>
-    <span class="inline-block w-[7px] h-[14px] align-[-2px] ml-1 bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+    <span class="inline-block w-[7px] h-[14px] align-[-2px] ml-1 bg-[var(--accent)] cursor-blink" aria-hidden="true" />
   </div>
 </template>
 

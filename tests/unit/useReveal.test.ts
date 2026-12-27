@@ -14,8 +14,8 @@ class MockIO {
   disconnect() {}
   fire(isIntersecting: boolean, target: Element) {
     this.callback(
-      [{ isIntersecting, target, intersectionRatio: isIntersecting ? 1 : 0 } as any],
-      this as any
+      [{ isIntersecting, target, intersectionRatio: isIntersecting ? 1 : 0 } as IntersectionObserverEntry],
+      this as unknown as IntersectionObserver
     );
   }
 }

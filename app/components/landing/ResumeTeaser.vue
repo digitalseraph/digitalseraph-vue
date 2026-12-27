@@ -138,7 +138,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
       <div>
         <span class="text-[var(--text-dim)]">$</span>
         <span class="ml-2 text-[var(--text)]">{{ typedCommand }}</span>
-        <span class="inline-block w-[7px] h-[14px] align-[-2px] ml-1 bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+        <span class="inline-block w-[7px] h-[14px] align-[-2px] ml-1 bg-[var(--accent)] cursor-blink" aria-hidden="true" />
       </div>
 
       <div
