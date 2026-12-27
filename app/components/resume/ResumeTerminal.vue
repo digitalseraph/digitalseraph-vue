@@ -82,6 +82,7 @@ function appendEntry(inputText: string, output: Exclude<OutputEntry, null>) {
 }
 
 async function runCommand(cmd: string) {
+  if (cancelled) return;
   const ctx = buildContext();
   if (!ctx) return;
 

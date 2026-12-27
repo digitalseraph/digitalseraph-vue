@@ -26,8 +26,15 @@ const candidates = computed<Candidate[]>(() => {
 
 const suggestion = computed(() => didYouMean(path, candidates.value));
 
-function go(path: string) {
-  clearError({ redirect: path });
+function go(to: string) {
+  clearError({ redirect: to });
+}
+
+// Plain left-click clears the error and navigates; modified clicks fall through to the browser (new tab etc.).
+function onLinkClick(e: MouseEvent, to: string) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  go(to);
 }
 </script>
 
@@ -56,7 +63,7 @@ function go(path: string) {
         <NuxtLink
           :to="suggestion.path"
           class="block mt-1 text-[var(--accent)] hover:underline underline-offset-4"
-          @click.prevent="go(suggestion.path)"
+          @click="onLinkClick($event, suggestion.path)"
         >→ {{ suggestion.path }}<span v-if="suggestion.label && suggestion.label !== suggestion.path" class="ml-2 text-[var(--text-dim)]">{{ suggestion.label }}</span></NuxtLink>
       </div>
 
@@ -80,8 +87,8 @@ function go(path: string) {
           class="text-[var(--accent)] hover:underline underline-offset-4"
           @click="go('/')"
         >→ cd ~</button>
-        <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4" @click.prevent="go('/resume')">→ launch résumé terminal</NuxtLink>
-        <NuxtLink to="/work" class="text-[var(--accent)] hover:underline underline-offset-4" @click.prevent="go('/work')">→ selected work</NuxtLink>
+        <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4" @click="onLinkClick($event, '/resume')">→ launch résumé terminal</NuxtLink>
+        <NuxtLink to="/work" class="text-[var(--accent)] hover:underline underline-offset-4" @click="onLinkClick($event, '/work')">→ selected work</NuxtLink>
       </div>
     </div>
   </main>

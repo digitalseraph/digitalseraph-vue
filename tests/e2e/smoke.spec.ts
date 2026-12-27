@@ -99,3 +99,10 @@ test("draft post URL is a 404", async ({ page }) => {
   await page.goto("/writing/2026-03-12-first-post");
   await expect(page.getByText("No such file or directory")).toBeVisible();
 });
+
+test("404 links keep modified clicks for the browser", async ({ page }) => {
+  await page.goto("/wrk");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await page.getByRole("link", { name: /selected work/ }).click({ modifiers: ["ControlOrMeta"] });
+  await expect(page).toHaveURL(/\/wrk$/);
+});
