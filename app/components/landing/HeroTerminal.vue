@@ -55,7 +55,7 @@ function glitchWord(letters: string[], prefix: string) {
 function triggerGlitch() {
   clearGlitchTimers();
   glitchWord(davidLetters, "d");
-  setTimeout(() => glitchWord(millerLetters, "m"), 100);
+  glitchTimers.push(setTimeout(() => glitchWord(millerLetters, "m"), 100));
 }
 
 function clearGlitchTimers() {
@@ -76,7 +76,7 @@ watch(
       nameVisible.value = true;
       return;
     }
-    setTimeout(() => { nameVisible.value = true; }, 150);
+    glitchTimers.push(setTimeout(() => { nameVisible.value = true; }, 150));
   }
 );
 
@@ -105,13 +105,13 @@ watch(nameVisible, (v) => {
     return;
   }
   // Name reveal total time: 10 letters * 60ms + 200ms offset + 150ms = ~950ms
-  setTimeout(() => { taglineTyping.start(); }, 950);
+  glitchTimers.push(setTimeout(() => { taglineTyping.start(); }, 950));
 });
 
 // Second line starts after first finishes
 watch(() => taglineTyping.done.value, (d) => {
   if (d && !reduced.value) {
-    setTimeout(() => { subtitleTyping.start(); }, 150);
+    glitchTimers.push(setTimeout(() => { subtitleTyping.start(); }, 150));
   }
 });
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, nextTick } from "vue";
+import { ref, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMotionStore } from "~/stores/motion";
@@ -54,13 +54,19 @@ function buildContext(): DispatchContext | null {
   };
 }
 
+// Set on unmount so in-flight typing/intro loops stop touching state.
+let cancelled = false;
+onBeforeUnmount(() => { cancelled = true; });
+
 async function typeInto(text: string, speed = 45) {
+  if (cancelled) return;
   if (reduced.value) {
     input.value = text;
     return;
   }
   input.value = "";
   for (let i = 0; i < text.length; i++) {
+    if (cancelled) return;
     // reduced can flip mid-type (motion preference is read after hydration)
     if (reduced.value) {
       input.value = text;
@@ -119,13 +125,17 @@ function onCandidates(candidates: string[]) {
 async function runIntro() {
   const introCmd = "whoami";
   await typeInto(introCmd);
+  if (cancelled) return;
   await new Promise((r) => setTimeout(r, reduced.value ? 0 : 150));
+  if (cancelled) return;
   await runCommand(introCmd);
+  if (cancelled) return;
 
   if (typeof window !== "undefined") {
     const key = "ds-terminal-tip-seen";
     if (!window.sessionStorage.getItem(key)) {
       await new Promise((r) => setTimeout(r, reduced.value ? 0 : 400));
+      if (cancelled) return;
       appendEntry("", {
         kind: "text",
         text: "[tip: type 'help' for all commands, or try 'grep Vue' · ↑/↓ for history · Tab to complete]",

@@ -87,3 +87,15 @@ test.describe("light OS preference, nothing stored", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 });
+
+test("404 suggestion link goes to the suggestion", async ({ page }) => {
+  await page.goto("/wrk");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await page.getByRole("link", { name: /→ \/work/ }).first().click();
+  await expect(page).toHaveURL(/\/work$/);
+});
+
+test("draft post URL is a 404", async ({ page }) => {
+  await page.goto("/writing/2026-03-12-first-post");
+  await expect(page.getByText("No such file or directory")).toBeVisible();
+});

@@ -26,8 +26,8 @@ const candidates = computed<Candidate[]>(() => {
 
 const suggestion = computed(() => didYouMean(path, candidates.value));
 
-function home() {
-  clearError({ redirect: "/" });
+function go(path: string) {
+  clearError({ redirect: path });
 }
 </script>
 
@@ -56,7 +56,7 @@ function home() {
         <NuxtLink
           :to="suggestion.path"
           class="block mt-1 text-[var(--accent)] hover:underline underline-offset-4"
-          @click="home"
+          @click.prevent="go(suggestion.path)"
         >→ {{ suggestion.path }}<span v-if="suggestion.label && suggestion.label !== suggestion.path" class="ml-2 text-[var(--text-dim)]">{{ suggestion.label }}</span></NuxtLink>
       </div>
 
@@ -78,10 +78,10 @@ function home() {
         <button
           type="button"
           class="text-[var(--accent)] hover:underline underline-offset-4"
-          @click="home"
+          @click="go('/')"
         >→ cd ~</button>
-        <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4" @click="home">→ launch résumé terminal</NuxtLink>
-        <NuxtLink to="/work" class="text-[var(--accent)] hover:underline underline-offset-4" @click="home">→ selected work</NuxtLink>
+        <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4" @click.prevent="go('/resume')">→ launch résumé terminal</NuxtLink>
+        <NuxtLink to="/work" class="text-[var(--accent)] hover:underline underline-offset-4" @click.prevent="go('/work')">→ selected work</NuxtLink>
       </div>
     </div>
   </main>

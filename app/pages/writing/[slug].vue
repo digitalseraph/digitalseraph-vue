@@ -17,7 +17,7 @@ const router = useRouter();
 const slug = route.params.slug as string;
 
 const { data: post } = await useAsyncData(`post-${slug}`, () =>
-  queryCollection("writing").where("stem", "=", `writing/${slug}`).first()
+  queryCollection("writing").where("stem", "=", `writing/${slug}`).where("draft", "=", false).first()
 );
 if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: "Post not found", fatal: true });

@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from "vue";
+import { ref, watch, getCurrentScope, onScopeDispose, type Ref } from "vue";
 
 interface TypingOptions {
   text: string;
@@ -44,6 +44,8 @@ export function useTyping(opts: TypingOptions) {
       done.value = true;
     }, { flush: "sync" });
   }
+
+  if (getCurrentScope()) onScopeDispose(stop);
 
   function reset() {
     stop();
