@@ -43,7 +43,7 @@ function home() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center px-8 py-24 bg-[var(--canvas)]">
+  <main class="min-h-screen flex items-center justify-center px-8 py-24 bg-[var(--canvas)]">
     <div class="max-w-2xl w-full">
       <div class="font-mono text-mono text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
         ~/digitalseraph.com · error
@@ -95,5 +95,5 @@ function home() {
         <NuxtLink to="/work" class="text-[var(--accent)] hover:underline underline-offset-4" @click="home">→ selected work</NuxtLink>
       </div>
     </div>
-  </div>
+  </main>
 </template>
