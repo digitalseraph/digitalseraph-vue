@@ -57,3 +57,27 @@
   --on-accent: var(--lt-on-accent);
   color-scheme: light;
 }
+
+/* Print is always light ink on white-ish paper. Default's print inversion is a bare `:root`, which the
+   dark rule above outranks; this repeats the dark selector later so it wins on order. */
+@media print {
+  :root[data-theme-name="living-type"]:not([data-theme="light"]) {
+    --lt-ground: #eceef0;
+    --lt-surface: #f7f8f9;
+    --lt-ink: #1b1c1f;
+    --lt-muted: #5c6066;
+    --lt-line: #cfd3d8;
+    --lt-accent: #8c2232;
+    --lt-on-accent: #ffffff;
+    --canvas: var(--lt-ground);
+    --canvas-raised: var(--lt-surface);
+    --line: var(--lt-line);
+    --text: var(--lt-ink);
+    --text-muted: var(--lt-muted);
+    --text-dim: var(--lt-muted);
+    --accent: var(--lt-accent);
+    --accent-glow: color-mix(in srgb, var(--lt-accent) 30%, transparent);
+    --on-accent: var(--lt-on-accent);
+    color-scheme: light;
+  }
+}

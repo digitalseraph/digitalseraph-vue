@@ -64,10 +64,10 @@ describe("living type home", () => {
     const work = wrapper.get('a[href="/work/01-jump"]');
     expect(work.get("h3").text()).toBe("Jump");
     expect(work.findAll(".lt-row__cell").map((c) => c.text())).toEqual(["2021", "Lead Engineer"]);
-    expect((work.element as HTMLElement).style.getPropertyValue("--lt-row-cells")).toBe("2");
+    expect(work.classes()).toContain("lt-row--2");
     const post = wrapper.get('a[href="/writing/first-post"]');
     expect(post.findAll(".lt-row__cell").map((c) => c.text())).toEqual(["Mar 12, 2026"]);
-    expect((post.element as HTMLElement).style.getPropertyValue("--lt-row-cells")).toBe("1");
+    expect(post.classes()).toContain("lt-row--1");
     // list-style: none drops list semantics in Safari, so the lists say they are lists.
     expect(wrapper.findAll("ul").every((ul) => ul.attributes("role") === "list")).toBe(true);
   });

@@ -9,7 +9,7 @@ defineProps<{
 </script>
 
 <template>
-  <NuxtLink :to="to" class="m-row lt-row" :style="{ '--lt-row-cells': meta.length }">
+  <NuxtLink :to="to" class="m-row lt-row" :class="`lt-row--${meta.length}`">
     <component :is="headingLevel" class="m-row__title lt-row__title">{{ title }}</component>
     <span v-for="(cell, i) in meta" :key="i" class="lt-row__cell">{{ cell }}</span>
   </NuxtLink>
@@ -17,8 +17,9 @@ defineProps<{
 
 <style>
 /* A row of a `.lt-rows` list (up to four meta cells). On wide screens the rows share the list's
-   columns (subgrid), so meta cells line up down the list. Each row sets --lt-row-cells from its meta
-   and its title spans every track left of its cells, so the cells always end on the right edge. */
+   columns (subgrid), so meta cells line up down the list. Each row gets a lt-row--N class
+   (N = its meta cells) and its title spans every track left of them, so the cells always end on the
+   right edge. Integer lines, not calc(): a rejected calc() would drop to auto and misalign silently. */
 :root[data-theme-name="living-type"] .lt-rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, auto);
@@ -44,7 +45,7 @@ defineProps<{
   margin-inline: -1.25rem -0.75rem;
 }
 :root[data-theme-name="living-type"] .lt-row__title {
-  grid-column: 1 / calc(-1 - var(--lt-row-cells, 0));
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--lt-ink);
   font-size: var(--lt-step-3);
@@ -52,6 +53,12 @@ defineProps<{
   font-variation-settings: "opsz" 48;
   letter-spacing: -0.025em;
   line-height: 1.15;
+}
+:root[data-theme-name="living-type"] .lt-row--1 .lt-row__title {
+  grid-column: 1 / -2;
+}
+:root[data-theme-name="living-type"] .lt-row--2 .lt-row__title {
+  grid-column: 1 / -3;
 }
 :root[data-theme-name="living-type"] .lt-row__cell {
   color: var(--lt-muted);

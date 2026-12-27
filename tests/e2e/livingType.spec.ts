@@ -25,8 +25,12 @@ test.describe("living type", () => {
 
   test("Ctrl+K opens nothing", async ({ page }) => {
     await openLivingType(page);
-    await page.keyboard.press("Control+K");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    for (const chord of ["Control+K", "Meta+K"]) {
+      await page.keyboard.press(chord);
+      // A palette would mount within a frame or two; give it time so a count of 0 means something.
+      await page.waitForTimeout(200);
+      await expect(page.getByRole("dialog", { name: "Command palette" })).toHaveCount(0);
+    }
   });
 
   test("mode toggle flips the page palette", async ({ page }) => {

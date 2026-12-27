@@ -63,11 +63,22 @@ describe("living type tokens", () => {
   it("scopes every selector to the living-type theme", () => {
     const selectors = css
       .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace("@media print {", "")
       .split("}")
       .map((r) => r.split("{")[0]!.trim())
       .filter(Boolean);
     expect(selectors.length).toBeGreaterThan(0);
     for (const s of selectors) expect(s.startsWith(':root[data-theme-name="living-type"]')).toBe(true);
+  });
+
+  it("prints with the light ink in either mode", () => {
+    const printCss = css.slice(css.indexOf("@media print"));
+    expect(printCss).toContain(DARK);
+    const body = printCss.slice(printCss.indexOf(DARK), printCss.indexOf("}", printCss.indexOf(DARK)));
+    expect(hex(body, "--lt-ink")).toBe(hex(block(LIGHT), "--lt-ink"));
+    expect(hex(body, "--lt-ground")).toBe(hex(block(LIGHT), "--lt-ground"));
+    expect(body).toContain("--text: var(--lt-ink)");
+    expect(body).toContain("color-scheme: light");
   });
 
   it("defines the type steps and hero name size", () => {

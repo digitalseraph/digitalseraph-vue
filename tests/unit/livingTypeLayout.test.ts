@@ -48,7 +48,12 @@ describe("living type layout", () => {
       .map((n) => n.textContent!.trim())
       .filter(Boolean);
     expect(texts.filter((t) => t.startsWith("$") || t.startsWith("~/"))).toEqual([]);
-    expect(wrapper.findComponent({ name: "TheCommandPalette" }).exists()).toBe(false);
+    // The palette's key binding is default-only: pressing it must open no dialog.
+    for (const key of [{ ctrlKey: true }, { metaKey: true }]) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ...key, bubbles: true }));
+    }
+    await nextTick();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it("exposes a mode toggle that flips the store and its label", async () => {
