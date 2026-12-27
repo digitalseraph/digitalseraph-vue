@@ -21,7 +21,6 @@ function onScroll() {
 }
 
 onMounted(() => {
-  theme.init();
   window.addEventListener("scroll", onScroll, { passive: true });
 });
 onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));

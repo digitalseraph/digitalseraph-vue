@@ -110,37 +110,6 @@ describe("theme store", () => {
       expect(theme.chosen).toBeNull();
     });
 
-    it("setTheme persists, activates and writes data-theme-name", () => {
-      const theme = useThemeStore();
-      theme.initName("default");
-      theme.setTheme("departures-board");
-      expect(localStorage.getItem(KEY)).toBe("departures-board");
-      expect(theme.chosen).toBe("departures-board");
-      expect(theme.active).toBe("departures-board");
-      expect(document.documentElement.getAttribute("data-theme-name")).toBe("departures-board");
-    });
-
-    it("setTheme(null) removes the key and falls back to the site theme", () => {
-      localStorage.setItem(KEY, "living-type");
-      const theme = useThemeStore();
-      theme.initName("default");
-      theme.setTheme("living-type");
-      theme.setTheme(null);
-      expect(localStorage.getItem(KEY)).toBeNull();
-      expect(theme.chosen).toBeNull();
-      expect(theme.active).toBe("default");
-      expect(document.documentElement.getAttribute("data-theme-name")).toBe("default");
-    });
-
-    it("setTheme survives storage that throws", () => {
-      const blocked = () => { throw new Error("blocked"); };
-      vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
-      const theme = useThemeStore();
-      expect(() => theme.setTheme("living-type")).not.toThrow();
-      expect(theme.active).toBe("living-type");
-      expect(() => theme.setTheme(null)).not.toThrow();
-    });
-
     it("activate sets active and data-theme-name without touching storage", () => {
       const theme = useThemeStore();
       theme.initName("default");

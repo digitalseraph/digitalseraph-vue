@@ -1,5 +1,6 @@
 // @vitest-environment nuxt
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { flushPromises } from "@vue/test-utils";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import ThemePicker from "~/themes/default/components/ThemePicker.vue";
 import { useThemeStore } from "~/stores/theme";
@@ -7,7 +8,7 @@ import { useThemeStore } from "~/stores/theme";
 let wrapper: Awaited<ReturnType<typeof mountSuspended>>;
 
 beforeEach(async () => {
-  useThemeStore().setTheme(null);
+  await useThemeStore().switchTheme(null);
   wrapper = await mountSuspended(ThemePicker, { attachTo: document.body });
 });
 afterEach(() => wrapper.unmount());
@@ -57,7 +58,7 @@ describe("ThemePicker", () => {
     key(items()[0]!.element, "ArrowDown");
     await wrapper.vm.$nextTick();
     key(items()[1]!.element, " ");
-    await wrapper.vm.$nextTick();
+    await flushPromises();
     expect(useThemeStore().chosen).toBe("living-type");
     expect(wrapper.find("[role='menu']").exists()).toBe(false);
     expect(document.activeElement).toBe(button().element);

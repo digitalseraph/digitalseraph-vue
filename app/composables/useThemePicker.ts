@@ -18,7 +18,7 @@ export function useThemePicker() {
   ]);
 
   function choose(id: ThemeId | null) {
-    store.setTheme(id);
+    return store.switchTheme(id);
   }
 
   return { options, choose };

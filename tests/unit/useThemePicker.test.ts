@@ -21,20 +21,20 @@ describe("useThemePicker", () => {
     ]);
   });
 
-  it("marks only the chosen option as selected", () => {
+  it("marks only the chosen option as selected", async () => {
     const store = useThemeStore();
     const { options } = useThemePicker();
     expect(options.value.filter((o) => o.selected).map((o) => o.id)).toEqual([null]);
-    store.setTheme("living-type");
+    await store.switchTheme("living-type");
     expect(options.value.filter((o) => o.selected).map((o) => o.id)).toEqual(["living-type"]);
   });
 
-  it("choose sets the theme and choose(null) clears it", () => {
+  it("choose sets the theme and choose(null) clears it", async () => {
     const store = useThemeStore();
     const { choose } = useThemePicker();
-    choose("departures-board");
+    await choose("departures-board");
     expect(store.chosen).toBe("departures-board");
-    choose(null);
+    await choose(null);
     expect(store.chosen).toBeNull();
   });
 });

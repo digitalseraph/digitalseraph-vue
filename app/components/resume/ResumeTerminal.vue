@@ -106,8 +106,9 @@ async function runCommand(cmd: string) {
     themeStore.setMode(output.mode);
     appendEntry(parsed.raw, { kind: "text", text: `theme: ${output.mode}` });
   } else if (output.kind === "themeName") {
-    themeStore.setTheme(output.id);
-    appendEntry(parsed.raw, { kind: "text", text: `theme: ${output.id ?? "site default"}` });
+    const name = output.id ?? "site default";
+    const switched = await themeStore.switchTheme(output.id);
+    appendEntry(parsed.raw, { kind: "text", text: switched ? `theme: ${name}` : `theme: could not load ${name}` });
   } else if (output.kind === "print") {
     if (typeof window !== "undefined") window.print();
   } else {
