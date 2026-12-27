@@ -160,3 +160,49 @@ test("Living type entrance plays on first mount only, not after going back", asy
   await expect(hero).toBeVisible();
   await expect(hero).not.toHaveAttribute("data-enter");
 });
+
+// Per theme: body font and ground (dark mode, the default for a fresh visitor).
+const THEME_LOOKS = {
+  default: { font: "Space Grotesk", ground: "rgb(10, 10, 10)" },
+  "departures-board": { font: "Geist", ground: "rgb(29, 31, 34)" },
+  "living-type": { font: "Bricolage Grotesque", ground: "rgb(23, 24, 27)" },
+} as const;
+
+test("switching default, Departures board, Living type, default keeps the page and loads each look", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("ds-theme", "dark"));
+  await page.goto("/work/01-jump");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  const title = await page.getByRole("heading", { level: 1 }).first().innerText();
+  await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
+
+  async function expectLook(name: keyof typeof THEME_LOOKS) {
+    await expect(page.locator("html")).toHaveAttribute("data-theme-name", name);
+    await expect(page).toHaveURL(/\/work\/01-jump$/);
+    // The board h1 also holds its aria-hidden tiles, so match the title as a substring.
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
+    expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1);
+    const { font, ground } = THEME_LOOKS[name];
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.body).fontFamily))
+      .toContain(font);
+    await expect
+      .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+      .toBe(ground);
+  }
+
+  async function pick(label: string) {
+    await page.getByRole("button", { name: "Theme" }).first().click();
+    await page.getByRole("menuitemradio", { name: label, exact: true }).first().click();
+  }
+
+  await expectLook("default");
+  await pick("Departures board");
+  await expectLook("departures-board");
+  await pick("Living type");
+  await expectLook("living-type");
+  await pick("Default");
+  await expectLook("default");
+});
