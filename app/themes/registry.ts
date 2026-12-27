@@ -33,7 +33,18 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     resume: () => import("./default/views/ResumeView.vue"),
     error: () => import("./default/views/ErrorView.vue"),
   },
-  "living-type": {},
+  "living-type": {
+    layout: () => import("./living-type/views/LayoutView.vue"),
+    home: () => import("./living-type/views/HomeView.vue"),
+    workIndex: () => import("./living-type/views/WorkIndexView.vue"),
+    workDetail: () => import("./living-type/views/WorkDetailView.vue"),
+    writingIndex: () => import("./living-type/views/WritingIndexView.vue"),
+    post: () => import("./living-type/views/PostView.vue"),
+    about: () => import("./living-type/views/AboutView.vue"),
+    contact: () => import("./living-type/views/ContactView.vue"),
+    resume: () => import("./living-type/views/ResumeView.vue"),
+    error: () => import("./living-type/views/ErrorView.vue"),
+  },
   "departures-board": {},
 };
 

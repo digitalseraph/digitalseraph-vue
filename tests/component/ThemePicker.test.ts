@@ -1,5 +1,5 @@
 // @vitest-environment nuxt
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import ThemePicker from "~/themes/default/components/ThemePicker.vue";
@@ -59,7 +59,8 @@ describe("ThemePicker", () => {
     await wrapper.vm.$nextTick();
     key(items()[1]!.element, " ");
     await flushPromises();
-    expect(useThemeStore().chosen).toBe("living-type");
+    // Living type registers a layout view, so the switch waits on its real import.
+    await vi.waitFor(() => expect(useThemeStore().chosen).toBe("living-type"));
     expect(wrapper.find("[role='menu']").exists()).toBe(false);
     expect(document.activeElement).toBe(button().element);
     await button().trigger("click");

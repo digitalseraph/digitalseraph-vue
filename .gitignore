@@ -33,3 +33,5 @@ playwright/.cache
 coverage
 
 .lighthouseci/
+
+.taste-skill/

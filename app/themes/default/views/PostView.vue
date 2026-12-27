@@ -1,33 +1,19 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
 import PostMetaHeader from "~/components/writing/PostMetaHeader.vue";
 import PostMetaTags from "~/components/writing/PostMetaTags.vue";
 import PostNav from "~/components/writing/PostNav.vue";
 import ReadingProgress from "~/components/writing/ReadingProgress.vue";
 import WorkToc from "~/components/work/WorkToc.vue";
 import { readingMinutes } from "~/utils/readingTime";
-import { getPostSiblings } from "~/utils/postNav";
 import { extractHeadings } from "~/utils/extractHeadings";
-import { stemToSlug } from "~/utils/slug";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
-import { useArrowNav } from "~/composables/useArrowNav";
+import { usePostSiblings } from "~/composables/useSiblings";
 import type { WritingCollectionItem } from "@nuxt/content";
 
 const props = defineProps<{ post: WritingCollectionItem }>();
 
-const router = useRouter();
-const slug = computed(() => stemToSlug(props.post.stem));
-
-const { posts } = useContentIndex();
-
-// getPostSiblings keys on stem; the index exposes slugs.
-const siblings = computed(() =>
-  getPostSiblings(
-    posts.value.map((p) => ({ stem: `writing/${p.slug}`, title: p.title, date: p.date })),
-    `writing/${slug.value}`,
-  )
-);
+const siblings = usePostSiblings(() => props.post);
 
 const reading = computed(() => {
   const bodyText = props.post.body ? JSON.stringify(props.post.body) : "";
@@ -35,11 +21,6 @@ const reading = computed(() => {
 });
 
 const headings = computed(() => extractHeadings(props.post.body));
-
-useArrowNav({
-  prev: () => { if (siblings.value.prev) router.push(`/writing/${siblings.value.prev.slug}`); },
-  next: () => { if (siblings.value.next) router.push(`/writing/${siblings.value.next.slug}`); },
-});
 
 const articleRef = ref<HTMLElement | null>(null);
 const { toast } = useHeadingAnchors(articleRef);

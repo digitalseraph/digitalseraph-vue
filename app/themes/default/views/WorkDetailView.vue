@@ -1,37 +1,18 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
 import WorkMetaHeader from "~/components/work/WorkMetaHeader.vue";
 import WorkNav from "~/components/work/WorkNav.vue";
 import WorkToc from "~/components/work/WorkToc.vue";
-import { useArrowNav } from "~/composables/useArrowNav";
+import { useProjectSiblings } from "~/composables/useSiblings";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
 import { extractHeadings } from "~/utils/extractHeadings";
-import { stemToSlug } from "~/utils/slug";
 import type { WorkCollectionItem } from "@nuxt/content";
 
 const props = defineProps<{ project: WorkCollectionItem }>();
 
-const router = useRouter();
-const slug = computed(() => stemToSlug(props.project.stem));
-const { projects } = useContentIndex();
-
-const siblings = computed(() => {
-  const idx = projects.value.findIndex((p) => p.slug === slug.value);
-  const toRef = (p: (typeof projects.value)[number] | undefined) =>
-    p ? { slug: p.slug, title: p.title } : null;
-  return {
-    prev: toRef(projects.value[idx + 1]),
-    next: toRef(projects.value[idx - 1]),
-  };
-});
+const siblings = useProjectSiblings(() => props.project);
 
 const headings = computed(() => extractHeadings(props.project.body));
-
-useArrowNav({
-  prev: () => { if (siblings.value.prev) router.push(`/work/${siblings.value.prev.slug}`); },
-  next: () => { if (siblings.value.next) router.push(`/work/${siblings.value.next.slug}`); },
-});
 
 const articleRef = ref<HTMLElement | null>(null);
 const { toast } = useHeadingAnchors(articleRef);

@@ -10,6 +10,8 @@ export default defineContentConfig({
     about: defineCollection({
       type: "page",
       source: "about.md",
+      // The summary is the Living type hero lead.
+      schema: z.object({ summary: z.string() }),
     }),
     work: defineCollection({
       type: "page",

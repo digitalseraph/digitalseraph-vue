@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { isThemeId, resolveActiveTheme, type ThemeId } from "~/themes/ids";
 import { THEME_NAME_STORAGE_KEY } from "~/themes/headScript";
 import { preloadTheme } from "~/themes/registry";
+import { restoreScroll } from "~/utils/restoreScroll";
 
 type ThemeMode = "dark" | "light";
 
@@ -124,8 +125,10 @@ export const useThemeStore = defineStore("theme", {
       return true;
     },
     activate(id: ThemeId) {
+      const y = typeof window === "undefined" ? 0 : window.scrollY;
       this.active = id;
       writeThemeAttribute(id);
+      restoreScroll(y);
     },
     apply() {
       if (typeof document === "undefined") return;

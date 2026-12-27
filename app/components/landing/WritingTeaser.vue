@@ -2,15 +2,14 @@
 import SectionReveal from "~/components/primitives/SectionReveal.vue";
 import PostCard from "~/components/primitives/PostCard.vue";
 import SectionKicker from "~/components/primitives/SectionKicker.vue";
+import { useRecentPosts } from "~/composables/useHomeContent";
 import { stemToSlug } from "~/utils/slug";
 
-const { data: posts } = await useAsyncData("writing-teaser", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").limit(3).all()
-);
+const posts = await useRecentPosts();
 </script>
 
 <template>
-  <SectionReveal v-if="posts?.length" class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal v-if="posts.length" class="max-w-[1280px] mx-auto px-8 py-20">
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="ls writing/" />
@@ -20,7 +19,7 @@ const { data: posts } = await useAsyncData("writing-teaser", () =>
     </div>
     <div>
       <PostCard
-        v-for="p in posts ?? []"
+        v-for="p in posts"
         :key="p.id"
         :slug="stemToSlug(p.stem)"
         :title="p.title"

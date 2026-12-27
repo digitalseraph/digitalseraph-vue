@@ -3,6 +3,8 @@ import { defineComponent } from "vue";
 import {
   __setThemeViewsForTest,
   preloadTheme,
+  THEME_VIEWS,
+  VIEW_NAMES,
   viewLoader,
   type ViewLoader,
 } from "~/themes/registry";
@@ -32,6 +34,12 @@ describe("viewLoader", () => {
     expect(() => viewLoader("living-type", "about")).toThrow(
       'No view "about" registered for theme "living-type" or default',
     );
+  });
+});
+
+describe("living-type", () => {
+  it("defines every view name", () => {
+    for (const name of VIEW_NAMES) expect(THEME_VIEWS["living-type"][name], name).toBeTypeOf("function");
   });
 });
 

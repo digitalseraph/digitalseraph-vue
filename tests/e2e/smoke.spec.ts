@@ -107,3 +107,11 @@ test("404 links keep modified clicks for the browser", async ({ page }) => {
   await page.getByRole("link", { name: /selected work/ }).click({ modifiers: ["ControlOrMeta"] });
   await expect(page).toHaveURL(/\/wrk$/);
 });
+
+test("client navigation home renders featured work with its data", async ({ page }) => {
+  await page.goto("/work");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await page.locator("nav").first().locator('a[href="/"]').first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('main a[href^="/work/"]').first()).toBeVisible();
+});

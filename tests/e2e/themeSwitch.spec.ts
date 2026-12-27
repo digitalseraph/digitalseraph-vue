@@ -117,6 +117,8 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
   await expect(page).toHaveURL(/\/work\/01-jump$/);
   expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1);
+  // A theme with its own layout remounts the shell; the store puts the scroll back within a few frames.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 50);
   const after = await page.evaluate(() => window.scrollY);
   expect(Math.abs(after - before)).toBeLessThanOrEqual(50);
 });
@@ -127,4 +129,34 @@ test("stored theme that no longer exists is ignored", async ({ page }) => {
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+});
+
+test("picking Living type on a project page swaps in place without a reload", async ({ page }) => {
+  await page.goto("/work/01-jump");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  const title = await page.getByRole("heading", { level: 1 }).first().innerText();
+  await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
+
+  await page.getByRole("button", { name: "Theme" }).first().click();
+  await page.getByRole("menuitemradio", { name: "Living type" }).first().click();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
+  await expect(page).toHaveURL(/\/work\/01-jump$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1);
+});
+
+test("Living type entrance plays on first mount only, not after going back", async ({ page }) => {
+  await page.addInitScript((k) => localStorage.setItem(k, "living-type"), STORAGE_KEY);
+  await page.goto("/");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  const hero = page.getByRole("region", { name: "Introduction" });
+  await expect(hero).toHaveAttribute("data-enter", "true");
+
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Work" }).click();
+  await expect(page).toHaveURL(/\/work$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(hero).toBeVisible();
+  await expect(hero).not.toHaveAttribute("data-enter");
 });
