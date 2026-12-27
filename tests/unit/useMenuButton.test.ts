@@ -67,6 +67,18 @@ describe("useMenuButton", () => {
     w.unmount();
   });
 
+  it("Tab closes without refocusing the button", async () => {
+    const w = await mountMenu();
+    key(w.find("button").element, "ArrowDown");
+    await nextTick();
+    await nextTick();
+    key(w.findAll("li")[0]!.element, "Tab");
+    await nextTick();
+    expect(w.find("ul").exists()).toBe(false);
+    expect(document.activeElement).not.toBe(w.find("button").element);
+    w.unmount();
+  });
+
   it("pointerdown outside closes without refocusing the button", async () => {
     const w = await mountMenu();
     key(w.find("button").element, "ArrowDown");

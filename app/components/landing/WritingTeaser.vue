@@ -5,7 +5,7 @@ import SectionKicker from "~/components/primitives/SectionKicker.vue";
 import { useRecentPosts } from "~/composables/useHomeContent";
 import { stemToSlug } from "~/utils/slug";
 
-const posts = useRecentPosts();
+const posts = await useRecentPosts();
 </script>
 
 <template>

@@ -5,7 +5,7 @@ import SectionKicker from "~/components/primitives/SectionKicker.vue";
 import { useFeaturedWork } from "~/composables/useHomeContent";
 import { stemToSlug } from "~/utils/slug";
 
-const projects = useFeaturedWork();
+const projects = await useFeaturedWork();
 </script>
 
 <template>

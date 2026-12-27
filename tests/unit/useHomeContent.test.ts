@@ -23,21 +23,21 @@ describe("home content", () => {
     mocks.useAsyncData.mockReset();
   });
 
-  it("useRecentPosts returns [] when the query resolves empty", () => {
-    mocks.useAsyncData.mockReturnValue({ data: ref([]) });
-    expect(useRecentPosts().value).toEqual([]);
+  it("useRecentPosts returns [] when the query resolves empty", async () => {
+    mocks.useAsyncData.mockResolvedValue({ data: ref([]) });
+    expect((await useRecentPosts()).value).toEqual([]);
   });
 
-  it("useRecentPosts returns [] while data is null", () => {
-    mocks.useAsyncData.mockReturnValue({ data: ref(null) });
-    expect(useRecentPosts().value).toEqual([]);
+  it("useRecentPosts returns [] while data is null", async () => {
+    mocks.useAsyncData.mockResolvedValue({ data: ref(null) });
+    expect((await useRecentPosts()).value).toEqual([]);
   });
 
   it("useRecentPosts uses the 'writing-teaser' key and limit", async () => {
     const q = query([]);
     mocks.queryCollection.mockReturnValue(q);
     mocks.useAsyncData.mockImplementation(() => ({ data: ref([]) }));
-    useRecentPosts(2);
+    await useRecentPosts(2);
     const [key, fn] = mocks.useAsyncData.mock.calls[0]!;
     expect(key).toBe("writing-teaser");
     await fn();
@@ -45,11 +45,21 @@ describe("home content", () => {
     expect(q.limit).toHaveBeenCalledWith(2);
   });
 
+  it("awaits useAsyncData before returning", async () => {
+    let resolved = false;
+    mocks.useAsyncData.mockReturnValue(
+      new Promise((res) => setTimeout(() => { resolved = true; res({ data: ref([{ id: 1 }]) }); }, 5)),
+    );
+    const posts = await useRecentPosts();
+    expect(resolved).toBe(true);
+    expect(posts.value).toEqual([{ id: 1 }]);
+  });
+
   it("useFeaturedWork uses the 'featured-work' key and featured filter", async () => {
     const q = query([]);
     mocks.queryCollection.mockReturnValue(q);
     mocks.useAsyncData.mockImplementation(() => ({ data: ref(null) }));
-    expect(useFeaturedWork().value).toEqual([]);
+    expect((await useFeaturedWork()).value).toEqual([]);
     const [key, fn] = mocks.useAsyncData.mock.calls[0]!;
     expect(key).toBe("featured-work");
     await fn();
