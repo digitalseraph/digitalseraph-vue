@@ -51,7 +51,7 @@ function focusInput() {
       role="log"
       aria-live="polite"
       aria-label="Résumé terminal output"
-      class="h-full overflow-y-auto pr-2 font-mono text-[var(--text-mono)] leading-relaxed focus:outline-none"
+      class="h-full overflow-y-auto pr-2 font-mono text-mono leading-relaxed focus:outline-none"
     >
       <slot />
     </div>

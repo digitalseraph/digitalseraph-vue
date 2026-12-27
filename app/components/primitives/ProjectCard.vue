@@ -31,10 +31,10 @@ useCardTilt(cardRef);
         <div class="scanlines absolute inset-0 pointer-events-none" aria-hidden="true"></div>
       </div>
       <div class="flex items-baseline justify-between mb-1">
-        <component :is="tag" class="text-[var(--text-display-m)] font-display font-semibold tracking-[-0.02em] text-[var(--text)]">{{ title }}</component>
-        <span class="font-mono text-[var(--text-mono)] text-[var(--text-dim)]">{{ year }}</span>
+        <component :is="tag" class="text-display-m font-display font-semibold tracking-[-0.02em] text-[var(--text)]">{{ title }}</component>
+        <span class="font-mono text-mono text-[var(--text-dim)]">{{ year }}</span>
       </div>
-      <p class="font-mono text-[var(--text-mono)] text-[var(--text-muted)] mb-3">{{ role }}</p>
+      <p class="font-mono text-mono text-[var(--text-muted)] mb-3">{{ role }}</p>
       <p class="text-[var(--text-muted)] mb-4">{{ summary }}</p>
       <div class="flex flex-wrap gap-1.5">
         <TagChip v-for="s in stack" :key="s">{{ s }}</TagChip>

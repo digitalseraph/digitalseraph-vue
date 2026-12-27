@@ -59,7 +59,7 @@ useSeoMeta({
   <section v-if="project" class="max-w-[1280px] mx-auto px-6 md:px-8 py-24">
     <div class="lg:grid lg:grid-cols-[minmax(0,65ch)_240px] lg:gap-12">
       <article ref="articleRef" class="min-w-0">
-        <h1 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em] mb-6">{{ project.title }}</h1>
+        <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-6">{{ project.title }}</h1>
         <WorkMetaHeader :year="project.year" :role="project.role" :stack="project.stack" />
         <div class="prose prose-invert max-w-none mt-8">
           <ContentRenderer :value="project" />
@@ -85,7 +85,7 @@ useSeoMeta({
   >
     <div
       v-if="toast"
-      class="fixed bottom-6 right-6 z-40 font-mono text-[var(--text-mono)] bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] px-3 py-2 rounded-md"
+      class="fixed bottom-6 right-6 z-40 font-mono text-mono bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] px-3 py-2 rounded-md"
       role="status"
       aria-live="polite"
     >{{ toast }}</div>

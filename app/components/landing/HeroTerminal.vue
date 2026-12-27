@@ -125,7 +125,7 @@ watch(() => subtitleTyping.done.value, (d) => {
   <section class="relative min-h-[88vh] flex items-center overflow-hidden">
     <GridBackdrop :speed="0.1" />
     <div class="max-w-[1280px] mx-auto px-8 w-full relative z-10">
-      <div class="font-mono text-[var(--text-mono)] text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
+      <div class="font-mono text-mono text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
         ~/digitalseraph.com · online
       </div>
       <TerminalPrompt ref="promptRef" command="whoami" class="mb-2" />
@@ -153,10 +153,10 @@ watch(() => subtitleTyping.done.value, (d) => {
           </span>
         </h1>
         <div class="mt-6 space-y-2" :style="{ transform: foregroundTransform }">
-          <div class="font-mono text-[var(--text-mono)] text-[var(--text-muted)] tracking-[0.2em] uppercase min-h-[1.5em]">
+          <div class="font-mono text-mono text-[var(--text-muted)] tracking-[0.2em] uppercase min-h-[1.5em]">
             {{ taglineTyping.displayed }}<span v-if="!taglineTyping.done" class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
           </div>
-          <div class="font-mono text-[var(--text-mono)] text-[var(--text-dim)] min-h-[1.5em]">
+          <div class="font-mono text-mono text-[var(--text-dim)] min-h-[1.5em]">
             <template v-if="subtitleRevealed">
               Senior Software Engineer III · <NuxtLink to="/work/01-jump" class="hover:text-[var(--accent)] hover:underline underline-offset-4 transition-colors">Cox Communications</NuxtLink> · <YearsCounter :to="10" />
             </template>
@@ -168,7 +168,7 @@ watch(() => subtitleTyping.done.value, (d) => {
       </div>
     </div>
     <div
-      class="absolute bottom-8 left-1/2 -translate-x-1/2 font-mono text-[var(--text-mono)] text-[var(--text-dim)] tracking-[0.2em] uppercase pointer-events-none scroll-hint"
+      class="absolute bottom-8 left-1/2 -translate-x-1/2 font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase pointer-events-none scroll-hint"
       :class="[
         subtitleRevealed ? 'opacity-100' : 'opacity-0',
         scrollY > 100 ? '!opacity-0' : '',

@@ -70,7 +70,7 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <div class="flex items-center gap-2 font-mono text-[var(--text-mono-l)] border-t border-[var(--line)] pt-3">
+  <div class="flex items-center gap-2 font-mono text-mono-l border-t border-[var(--line)] pt-3">
     <span class="select-none"><span class="text-[var(--accent)]">{{ username || "user" }}</span><span class="text-[var(--text-muted)]">@digitalseraph</span><span class="text-[var(--text-dim)]">:</span><span class="text-[var(--text-muted)]">~</span><span class="text-[var(--accent)]">$</span></span>
     <input
       ref="inputEl"

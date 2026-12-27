@@ -8,8 +8,8 @@ import SectionKicker from "~/components/primitives/SectionKicker.vue";
 <template>
   <SectionReveal class="max-w-[1280px] mx-auto px-8 py-28 text-center">
     <SectionKicker command="contact" class="mb-6" />
-    <h2 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em] mb-8">say hello</h2>
-    <div class="font-mono text-[var(--text-mono-l)] mb-8">
+    <h2 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-8">say hello</h2>
+    <div class="font-mono text-mono-l mb-8">
       <CopyInline value="hello@digitalseraph.com" />
     </div>
     <div class="flex items-center justify-center gap-3">

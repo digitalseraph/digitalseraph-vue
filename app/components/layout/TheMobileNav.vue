@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
       aria-label="Site navigation"
       class="fixed inset-0 z-50 bg-[var(--canvas)] flex flex-col"
     >
-      <div class="flex items-center justify-between px-6 h-12 border-b border-[var(--line)] font-mono text-[var(--text-mono)]">
+      <div class="flex items-center justify-between px-6 h-12 border-b border-[var(--line)] font-mono text-mono">
         <span class="text-[var(--text-dim)]">~/digitalseraph.com</span>
         <button
           type="button"
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
         </ul>
       </nav>
 
-      <div class="px-6 py-6 border-t border-[var(--line)] flex items-center justify-between font-mono text-[var(--text-mono)]">
+      <div class="px-6 py-6 border-t border-[var(--line)] flex items-center justify-between font-mono text-mono">
         <a
           href="mailto:hello@digitalseraph.com"
           class="text-[var(--text-muted)] hover:text-[var(--accent)] py-1.5 min-h-[24px]"

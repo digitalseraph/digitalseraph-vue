@@ -19,7 +19,7 @@ const utilities = items.filter(i => i.group === "utilities");
 </script>
 
 <template>
-  <nav aria-label="Résumé sections" class="font-mono text-[var(--text-mono)] pt-6 lg:border-r lg:border-[var(--line)] lg:pr-4 max-lg:overflow-x-auto">
+  <nav aria-label="Résumé sections" class="font-mono text-mono pt-6 lg:border-r lg:border-[var(--line)] lg:pr-4 max-lg:overflow-x-auto">
     <div class="max-lg:flex max-lg:gap-2 max-lg:whitespace-nowrap lg:space-y-4">
       <div class="max-lg:flex max-lg:gap-2 lg:block">
         <div class="text-[var(--text-dim)] text-xs uppercase tracking-[0.15em] mb-2 max-lg:hidden">— sections —</div>

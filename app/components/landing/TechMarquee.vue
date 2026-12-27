@@ -27,14 +27,14 @@ const track2 = [...items2, ...items2];
     <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none"></div>
     <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none"></div>
 
-    <ul class="marquee-track marquee-left flex items-center gap-10 whitespace-nowrap font-mono text-[var(--text-mono)]">
+    <ul class="marquee-track marquee-left flex items-center gap-10 whitespace-nowrap font-mono text-mono">
       <li v-for="(item, i) in track1" :key="`a-${i}`" class="flex items-center gap-10">
         <span class="text-[var(--text-muted)]">{{ item }}</span>
         <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 137) % 7000}ms` }" aria-hidden="true">·</span>
       </li>
     </ul>
 
-    <ul class="marquee-track marquee-right flex items-center gap-10 whitespace-nowrap font-mono text-[var(--text-mono)]">
+    <ul class="marquee-track marquee-right flex items-center gap-10 whitespace-nowrap font-mono text-mono">
       <li v-for="(item, i) in track2" :key="`b-${i}`" class="flex items-center gap-10">
         <span class="text-[var(--text-muted)]">{{ item }}</span>
         <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 211 + 450) % 7000}ms` }" aria-hidden="true">·</span>

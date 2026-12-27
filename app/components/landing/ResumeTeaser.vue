@@ -129,12 +129,12 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="./resume" />
-        <h2 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
+        <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
       </div>
-      <NuxtLink to="/resume" class="font-mono text-[var(--text-mono)] text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
+      <NuxtLink to="/resume" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
     </div>
 
-    <div ref="rootRef" class="rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-[var(--text-mono-l)] space-y-1.5 min-h-[220px]">
+    <div ref="rootRef" class="rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]">
       <div>
         <span class="text-[var(--text-dim)]">$</span>
         <span class="ml-2 text-[var(--text)]">{{ typedCommand }}</span>

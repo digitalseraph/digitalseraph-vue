@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside v-if="headings.length > 0" aria-label="On this page" class="font-mono text-[var(--text-mono)]">
+  <aside v-if="headings.length > 0" aria-label="On this page" class="font-mono text-mono">
     <div class="text-[var(--text-dim)] tracking-[0.2em] uppercase mb-3">$ ls sections/</div>
     <ul class="space-y-2">
       <li v-for="h in headings" :key="h.id" :class="{ 'pl-4': h.depth === 3 }">

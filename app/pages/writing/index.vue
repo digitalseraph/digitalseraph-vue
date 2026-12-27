@@ -37,11 +37,11 @@ useHead({
 
 <template>
   <section class="max-w-2xl mx-auto px-8 py-24">
-    <div class="font-mono text-[var(--text-mono)] text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ ls writing/</div>
-    <h1 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em] mb-10">writing</h1>
+    <div class="font-mono text-mono text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ ls writing/</div>
+    <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-10">writing</h1>
 
     <div v-for="[year, yearPosts] in postsByYear" :key="year" class="mb-12">
-      <div class="font-mono text-[var(--text-mono)] text-[var(--text-dim)] tracking-[0.2em] uppercase mb-2">
+      <div class="font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase mb-2">
         ~/writing/{{ year }}/
       </div>
       <div>

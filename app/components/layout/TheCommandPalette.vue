@@ -148,7 +148,7 @@ const kindLabel: Record<Entry["kind"], string> = {
       <div
         class="w-full max-w-xl rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] shadow-2xl overflow-hidden font-mono"
       >
-        <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--line)] text-[var(--text-mono)]">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--line)] text-mono">
           <span class="text-[var(--accent)] select-none">$</span>
           <input
             ref="inputEl"
@@ -177,15 +177,15 @@ const kindLabel: Record<Entry["kind"], string> = {
             @mouseenter="selected = i"
             @click="pick(entry)"
           >
-            <span class="text-[var(--text-mono)] text-[var(--text)]">{{ entry.label }}</span>
-            <span class="ml-auto text-[var(--text-mono)] tracking-[0.2em] uppercase" :class="kindStyle[entry.kind]">{{ kindLabel[entry.kind] }}</span>
+            <span class="text-mono text-[var(--text)]">{{ entry.label }}</span>
+            <span class="ml-auto text-mono tracking-[0.2em] uppercase" :class="kindStyle[entry.kind]">{{ kindLabel[entry.kind] }}</span>
           </li>
         </ul>
-        <div v-else class="px-4 py-6 text-center text-[var(--text-dim)] text-[var(--text-mono)]">
+        <div v-else class="px-4 py-6 text-center text-[var(--text-dim)] text-mono">
           no results for "{{ query }}"
         </div>
 
-        <div class="px-4 py-2 border-t border-[var(--line)] text-[var(--text-mono)] text-[var(--text-dim)] flex items-center justify-between">
+        <div class="px-4 py-2 border-t border-[var(--line)] text-mono text-[var(--text-dim)] flex items-center justify-between">
           <span>
             <kbd class="px-1 border border-[var(--line)] rounded-sm">↑↓</kbd> navigate ·
             <kbd class="px-1 border border-[var(--line)] rounded-sm">↵</kbd> open

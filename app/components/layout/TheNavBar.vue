@@ -34,7 +34,7 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
     ]"
     aria-label="Primary"
   >
-    <div class="max-w-[1280px] mx-auto px-6 md:px-8 h-12 flex items-center justify-between font-mono text-[var(--text-mono)]">
+    <div class="max-w-[1280px] mx-auto px-6 md:px-8 h-12 flex items-center justify-between font-mono text-mono">
       <NuxtLink to="/" class="flex items-center gap-2">
         <span class="text-[var(--accent)]">~/digitalseraph.com</span>
         <span class="text-[var(--text-dim)]">❯</span>
