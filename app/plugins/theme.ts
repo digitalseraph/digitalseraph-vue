@@ -11,6 +11,10 @@ export default defineNuxtPlugin((nuxtApp) => {
   const store = useThemeStore();
   store.initName(useRuntimeConfig().public.siteTheme as ThemeId);
 
+  // The static head config also sets data-theme-name; unhead re-applies it after mount and would
+  // overwrite the store's direct write, so the attribute follows the active theme through unhead.
+  useHead({ htmlAttrs: { "data-theme-name": () => store.active } });
+
   if (!import.meta.client) return;
 
   nuxtApp.hook("app:mounted", async () => {
