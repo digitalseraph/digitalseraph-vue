@@ -14,14 +14,7 @@ useSeoMeta({
 
 <template>
   <div>
-    <ResumeTerminal class="screen-only" />
+    <ResumeTerminal class="print:hidden" />
     <ResumePrintView />
   </div>
 </template>
-
-<style scoped>
-.screen-only { display: block; }
-@media print {
-  .screen-only { display: none; }
-}
-</style>

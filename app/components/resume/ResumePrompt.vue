@@ -81,7 +81,7 @@ defineExpose({ focus });
       type="text"
       autocomplete="off"
       spellcheck="false"
-      class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent disabled:opacity-50"
+      class="flex-1 min-w-0 bg-transparent outline-none text-[var(--text)] caret-transparent disabled:opacity-50"
       aria-label="Resume terminal prompt — type a command and press Enter"
     />
     <span

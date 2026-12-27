@@ -178,8 +178,8 @@ watch(
 
 <template>
   <div class="grid grid-cols-[240px_1fr] max-lg:grid-cols-1 gap-4 h-[calc(100vh-48px)] max-w-[1280px] mx-auto px-4 md:px-8">
-    <ResumeSidebar class="max-lg:order-first" @run="onSidebarRun" />
-    <div class="flex flex-col min-h-0 pt-6 pb-2">
+    <ResumeSidebar class="min-w-0 max-lg:order-first" @run="onSidebarRun" />
+    <div class="flex flex-col min-h-0 min-w-0 pt-6 pb-2">
       <ResumeBuffer :entry-count="buffer.length" @focus-input="() => promptRef?.focus()">
         <ResumeEntry v-for="entry in buffer" :key="entry.id" :input="entry.input" :output="entry.output" />
       </ResumeBuffer>

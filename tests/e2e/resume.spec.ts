@@ -140,3 +140,17 @@ test.describe("résumé terminal", () => {
     await expect(terminal(page).getByText(/tip: type 'help'/)).toHaveCount(0);
   });
 });
+
+test("résumé terminal keeps its two-column grid at 1440", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/resume");
+  const display = await page.locator("main > div > :first-child").evaluate((el) => getComputedStyle(el).display);
+  expect(display).toBe("grid");
+});
+
+test("résumé page has no sideways scroll at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/resume");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
