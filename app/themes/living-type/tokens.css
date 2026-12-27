@@ -3,7 +3,8 @@
 
 :root[data-theme-name="living-type"] {
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
-  --font-mono: "Bricolage Grotesque", system-ui, sans-serif;
+  /* Code stays monospace; Bricolage is for text. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Major third (1.25) type scale; the top steps are fluid. */
   --lt-step-0: 1rem;

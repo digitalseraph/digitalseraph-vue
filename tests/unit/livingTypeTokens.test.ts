@@ -76,3 +76,10 @@ describe("living type tokens", () => {
     expect(css).toContain("--lt-name: clamp(3.25rem, 10.5vw, 8rem)");
   });
 });
+
+describe("living type fonts", () => {
+  it("keeps code monospace while text uses Bricolage", () => {
+    expect(css).toMatch(/--font-display:\s*"Bricolage Grotesque"/);
+    expect(css).toMatch(/--font-mono:\s*ui-monospace, SFMono-Regular, Menlo, monospace/);
+  });
+});

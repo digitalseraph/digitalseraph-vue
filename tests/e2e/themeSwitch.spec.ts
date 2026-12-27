@@ -117,6 +117,8 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
   await expect(page).toHaveURL(/\/work\/01-jump$/);
   expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1);
+  // A theme with its own layout remounts the shell; the store puts the scroll back within a few frames.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 50);
   const after = await page.evaluate(() => window.scrollY);
   expect(Math.abs(after - before)).toBeLessThanOrEqual(50);
 });

@@ -64,6 +64,19 @@ function writeThemeAttribute(id: ThemeId) {
   document.documentElement.setAttribute("data-theme-name", id);
 }
 
+// A theme with its own layout remounts the page shell; the document is briefly short and the browser
+// clamps scrollY to 0. Put the visitor back where they were once the new layout has rendered.
+const SCROLL_RESTORE_FRAMES = 30;
+function restoreScroll(y: number) {
+  if (y <= 0 || typeof requestAnimationFrame === "undefined") return;
+  let frames = 0;
+  const step = () => {
+    window.scrollTo(0, y);
+    if (Math.abs(window.scrollY - y) > 1 && ++frames < SCROLL_RESTORE_FRAMES) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 export const useThemeStore = defineStore("theme", {
   state: () => ({
     mode: "dark" as ThemeMode,
@@ -124,8 +137,10 @@ export const useThemeStore = defineStore("theme", {
       return true;
     },
     activate(id: ThemeId) {
+      const y = typeof window === "undefined" ? 0 : window.scrollY;
       this.active = id;
       writeThemeAttribute(id);
+      restoreScroll(y);
     },
     apply() {
       if (typeof document === "undefined") return;
