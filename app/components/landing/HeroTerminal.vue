@@ -25,6 +25,8 @@ const millerLetters = ["m", "i", "l", "l", "e", "r"];
 // Glitch flicker state
 const glitchLetters = ref<Record<string, string>>({});
 let glitchTimers: ReturnType<typeof setTimeout>[] = [];
+// Reveal-sequence timers: kept apart so a hover glitch reset cannot cancel them.
+const sequenceTimers: ReturnType<typeof setTimeout>[] = [];
 
 const GLITCH_CHARS = "@#$%&*+/\\=~?<>";
 
@@ -65,6 +67,7 @@ function clearGlitchTimers() {
 
 onBeforeUnmount(() => {
   clearGlitchTimers();
+  sequenceTimers.forEach(clearTimeout);
 });
 
 // When whoami finishes typing, wait then trigger the name reveal.
@@ -76,7 +79,7 @@ watch(
       nameVisible.value = true;
       return;
     }
-    glitchTimers.push(setTimeout(() => { nameVisible.value = true; }, 150));
+    sequenceTimers.push(setTimeout(() => { nameVisible.value = true; }, 150));
   }
 );
 
@@ -105,13 +108,13 @@ watch(nameVisible, (v) => {
     return;
   }
   // Name reveal total time: 10 letters * 60ms + 200ms offset + 150ms = ~950ms
-  glitchTimers.push(setTimeout(() => { taglineTyping.start(); }, 950));
+  sequenceTimers.push(setTimeout(() => { taglineTyping.start(); }, 950));
 });
 
 // Second line starts after first finishes
 watch(() => taglineTyping.done.value, (d) => {
   if (d && !reduced.value) {
-    glitchTimers.push(setTimeout(() => { subtitleTyping.start(); }, 150));
+    sequenceTimers.push(setTimeout(() => { subtitleTyping.start(); }, 150));
   }
 });
 
