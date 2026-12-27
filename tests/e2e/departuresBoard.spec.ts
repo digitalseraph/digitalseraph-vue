@@ -158,6 +158,74 @@ test.describe("departures board", () => {
     });
   });
 
+  test("about: board h1 and the about body", async ({ page }) => {
+    await openDeparturesBoard(page, "/about");
+    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "What I bring to a team" })).toBeVisible();
+  });
+
+  test("contact: email link, Copy email says Copied, GitHub and LinkedIn", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openDeparturesBoard(page, "/contact");
+    await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /@/ }).first()).toHaveAttribute("href", /^mailto:/);
+    await page.getByRole("button", { name: "Copy email" }).click();
+    await expect(page.locator(".db-contact__status")).toHaveText("Copied");
+    await expect(page.locator(".db-contact__status")).toHaveText("", { timeout: 4000 });
+    await expect(page.getByRole("link", { name: "GitHub" }).last()).toBeVisible();
+    await expect(page.getByRole("link", { name: "LinkedIn" }).last()).toBeVisible();
+  });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test.describe(`contact hover colour (${reducedMotion})`, () => {
+      test.use({ reducedMotion, hasTouch: false });
+
+      test("the email link takes the accent colour on hover", async ({ page }) => {
+        await openDeparturesBoard(page, "/contact");
+        const email = page.locator(".db-contact__email");
+        const colour = () => email.evaluate((el) => getComputedStyle(el).color);
+        const rest = await colour();
+        await email.hover();
+        await expect.poll(colour).not.toBe(rest);
+        const accent = await page.evaluate(() => {
+          const probe = document.createElement("i");
+          probe.style.color = "var(--accent)";
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        });
+        await expect.poll(colour).toBe(accent);
+      });
+    });
+  }
+
+  test("résumé: name h1, one row per role, skills as a dl, hidden in print in favour of the print view", async ({ page }) => {
+    await openDeparturesBoard(page, "/resume");
+    await expect(page.getByRole("heading", { level: 1, name: "David Miller" })).toBeVisible();
+    expect(await page.locator(".db-resume__role").count()).toBeGreaterThanOrEqual(5);
+    await expect(page.locator(".db-resume dl dt").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".db-resume")).toBeHidden();
+    await expect(page.locator(".print-view")).toBeVisible();
+  });
+
+  test("404: a direct load of a missing URL is themed, has one h1 and links Home", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ds-theme-name", "departures-board"));
+    await page.goto("/nope");
+    await expect(page.locator("html[data-theme-name='departures-board']")).toBeAttached();
+    await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+    expect(font.startsWith("Geist")).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("html[data-theme-name='departures-board']")).toBeAttached();
+  });
+
   test.describe("phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

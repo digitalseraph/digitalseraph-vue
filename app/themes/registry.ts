@@ -52,6 +52,10 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     workDetail: () => import("./departures-board/views/WorkDetailView.vue"),
     writingIndex: () => import("./departures-board/views/WritingIndexView.vue"),
     post: () => import("./departures-board/views/PostView.vue"),
+    about: () => import("./departures-board/views/AboutView.vue"),
+    contact: () => import("./departures-board/views/ContactView.vue"),
+    resume: () => import("./departures-board/views/ResumeView.vue"),
+    error: () => import("./departures-board/views/ErrorView.vue"),
   },
 };
 

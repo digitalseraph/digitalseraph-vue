@@ -459,6 +459,211 @@
   opacity: 0;
 }
 
+/* About: the article body at reading width, under the page's board header. */
+:root[data-theme-name="departures-board"] .db-about__body {
+  margin-top: 0;
+}
+
+/* Contact: the email is the page. Links inherit colour so .m-link:hover can take the accent. */
+:root[data-theme-name="departures-board"] .db-contact__email {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: clamp(1.125rem, 4.6vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+:root[data-theme-name="departures-board"] .db-contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+:root[data-theme-name="departures-board"] .db-contact__status {
+  min-width: 5rem;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+:root[data-theme-name="departures-board"] .db-contact__links,
+:root[data-theme-name="departures-board"] .db-resume__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-theme-name="departures-board"] .db-contact__links a,
+:root[data-theme-name="departures-board"] .db-resume__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Résumé: sections open with a static board row; roles are timetable rows without a link. */
+:root[data-theme-name="departures-board"] .db-resume__head {
+  display: grid;
+  justify-items: start;
+}
+:root[data-theme-name="departures-board"] .db-resume__title {
+  margin: 0;
+  color: var(--db-ink);
+  font-size: 1.125rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__meta {
+  margin: 0.25rem 0 0;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__links {
+  margin-bottom: 1rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__section {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+:root[data-theme-name="departures-board"] .db-resume__section > .db-board {
+  margin-bottom: 1.25rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__summary,
+:root[data-theme-name="departures-board"] .db-resume__bullets,
+:root[data-theme-name="departures-board"] .db-resume__tech,
+:root[data-theme-name="departures-board"] .db-resume__skill dd {
+  max-width: 68ch;
+}
+:root[data-theme-name="departures-board"] .db-resume__summary {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+:root[data-theme-name="departures-board"] .db-resume__entry {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--db-line);
+}
+/* Dates are wider than the index's time column; no link, so no hover edge and no bleed past the content edges. */
+:root[data-theme-name="departures-board"] .db-resume__role.db-row--2 {
+  grid-template-columns: 13rem minmax(0, 1fr) minmax(0, 12rem);
+  margin-inline: 0;
+  padding-inline: 0;
+}
+:root[data-theme-name="departures-board"] .db-resume__bullets {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.55;
+}
+:root[data-theme-name="departures-board"] .db-resume__bullets li + li {
+  margin-top: 0.5rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__bullets li::marker {
+  color: var(--accent);
+}
+:root[data-theme-name="departures-board"] .db-resume__tech,
+:root[data-theme-name="departures-board"] .db-resume__where {
+  margin: 0.75rem 0 0;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__where {
+  margin-top: 0.25rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__skills {
+  margin: 0;
+  border-top: 1px solid var(--db-line);
+}
+:root[data-theme-name="departures-board"] .db-resume__skill {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.25rem 2rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--db-line);
+}
+:root[data-theme-name="departures-board"] .db-resume__skill dt {
+  color: var(--db-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+:root[data-theme-name="departures-board"] .db-resume__skill dd {
+  margin: 0;
+  color: var(--db-muted);
+}
+:root[data-theme-name="departures-board"] .db-resume__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-theme-name="departures-board"] .db-resume__list li + li {
+  margin-top: 1.25rem;
+}
+:root[data-theme-name="departures-board"] .db-resume__item {
+  margin: 0;
+  color: var(--db-ink);
+  font-weight: 600;
+}
+
+/* Bullets and tech line sit under the title column, like the board's destination column. */
+@media (min-width: 768px) {
+  :root[data-theme-name="departures-board"] .db-resume__bullets,
+  :root[data-theme-name="departures-board"] .db-resume__tech {
+    margin-left: 15rem;
+  }
+  :root[data-theme-name="departures-board"] .db-resume__bullets {
+    margin-top: 0.5rem;
+    padding-left: 1.25rem;
+  }
+}
+
+@media (max-width: 767px) {
+  :root[data-theme-name="departures-board"] .db-contact__actions .m-btn,
+  :root[data-theme-name="departures-board"] .db-resume__pdf {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  :root[data-theme-name="departures-board"] .db-resume__skill {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Error: rendered outside the layout, so it carries its own shell. */
+:root[data-theme-name="departures-board"] .db-error {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+:root[data-theme-name="departures-board"] .db-error__status {
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+:root[data-theme-name="departures-board"] .db-error__status .db-board__row--name {
+  font-size: clamp(3rem, 14vw, 7rem);
+  color: var(--accent);
+}
+:root[data-theme-name="departures-board"] .db-error__suggest-line {
+  margin: 0;
+}
+:root[data-theme-name="departures-board"] .db-error__suggest {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+:root[data-theme-name="departures-board"] .db-error__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* Print: the page is paper; /resume prints its own document. */
 @media print {
   :root[data-theme-name="departures-board"] .db-header,
