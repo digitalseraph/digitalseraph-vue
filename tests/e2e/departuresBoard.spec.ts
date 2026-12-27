@@ -72,6 +72,42 @@ test.describe("departures board", () => {
     });
   }
 
+  for (const width of [320, 390]) {
+    test.describe(`home at ${width}px`, () => {
+      test.use({ viewport: { width, height: 800 }, reducedMotion: "no-preference" });
+
+      test("no sideways scroll, 44px hero buttons, the opening done by 1500ms", async ({ page }) => {
+        await openDeparturesBoard(page);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        for (const name of ["View résumé", "Email me"]) {
+          const box = await page.locator(".db-hero").getByRole("link", { name, exact: true }).boundingBox();
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+        }
+        // Timed from the opening's own start: the theme's views mount just after hydration.
+        const left = await page.locator(".db-hero").evaluate(async (el) => {
+          const opening = el.getAnimations({ subtree: true });
+          await Promise.all(opening.map((a) => a.ready));
+          const start = Math.min(...opening.map((a) => Number(a.startTime)));
+          await new Promise<void>((done) => {
+            const tick = () => (Number(document.timeline.currentTime) >= start + 1500 ? done() : requestAnimationFrame(tick));
+            tick();
+          });
+          return el.getAnimations({ subtree: true }).length;
+        });
+        expect(left).toBe(0);
+      });
+    });
+  }
+
+  test("home: picking a skill group flips its board in", async ({ page }) => {
+    await openDeparturesBoard(page);
+    const group = page.getByRole("group", { name: "Skill group" });
+    await group.getByRole("radio", { name: "Testing" }).check();
+    const region = page.getByRole("region", { name: "Testing" });
+    await expect(region).toBeVisible();
+    await expect(region.locator(".db-board[data-enter]")).toBeAttached();
+  });
+
   test.describe("phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

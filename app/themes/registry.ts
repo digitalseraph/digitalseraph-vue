@@ -47,6 +47,7 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
   },
   "departures-board": {
     layout: () => import("./departures-board/views/LayoutView.vue"),
+    home: () => import("./departures-board/views/HomeView.vue"),
   },
 };
 
