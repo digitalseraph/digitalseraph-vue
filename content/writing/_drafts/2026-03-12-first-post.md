@@ -3,7 +3,7 @@ title: On craft and compromise
 date: 2026-03-12
 tags: [craft, process]
 excerpt: A short meditation on when to polish and when to ship.
-draft: false
+draft: true
 ---
 
 Full post body placeholder.

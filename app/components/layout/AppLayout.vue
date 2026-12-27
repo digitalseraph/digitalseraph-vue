@@ -5,13 +5,9 @@ import TheFooter from "./TheFooter.vue";
 import TheCommandPalette from "./TheCommandPalette.vue";
 import ScrollRail from "./ScrollRail.vue";
 import { useCommandKey } from "~/composables/useKeyboard";
-import { useMotionStore } from "~/stores/motion";
 
 const paletteOpen = ref(false);
 useCommandKey(() => { paletteOpen.value = !paletteOpen.value; });
-
-const motion = useMotionStore();
-if (typeof window !== "undefined") motion.init();
 </script>
 
 <template>

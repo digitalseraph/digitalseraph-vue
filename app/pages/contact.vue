@@ -13,12 +13,12 @@ useSeoMeta({
 
 <template>
   <section class="max-w-2xl mx-auto px-8 py-24">
-    <div class="font-mono text-[var(--text-mono)] text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ contact</div>
-    <h1 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em] mb-8">contact</h1>
+    <div class="font-mono text-mono text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ contact</div>
+    <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-8">contact</h1>
 
     <p class="text-[var(--text-muted)] mb-8">The simplest way is email. If you prefer something else, pick a link below.</p>
 
-    <div class="font-mono text-[var(--text-mono-l)] mb-10">
+    <div class="font-mono text-mono-l mb-10">
       <CopyInline value="hello@digitalseraph.com" />
     </div>
 
@@ -28,7 +28,7 @@ useSeoMeta({
       <PillLink href="/resume">interactive résumé →</PillLink>
     </div>
 
-    <dl class="space-y-4 font-mono text-[var(--text-mono)] border-t border-[var(--line)] pt-8">
+    <dl class="space-y-4 font-mono text-mono border-t border-[var(--line)] pt-8">
       <div class="flex gap-4">
         <dt class="text-[var(--text-dim)] min-w-[140px]">response time</dt>
         <dd class="text-[var(--text-muted)]">within 2 business days</dd>

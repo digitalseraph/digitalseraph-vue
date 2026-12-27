@@ -14,8 +14,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "update:modelValue", v: string): void;
-  (e: "submit", v: string): void;
+  (e: "update:modelValue" | "submit", v: string): void;
   (e: "candidates", v: string[]): void;
 }>();
 
@@ -47,7 +46,13 @@ function onKey(e: KeyboardEvent) {
     emit("update:modelValue", nav.currentEntry.value ?? "");
     return;
   }
-  if (e.key === "Tab") {
+  if (e.key === "Escape") {
+    // Escape hatch so keyboard users are never trapped in the prompt (WCAG 2.1.2).
+    inputEl.value?.blur();
+    return;
+  }
+  // Only claim Tab when there is text to complete; empty prompt and Shift+Tab move focus.
+  if (e.key === "Tab" && !e.shiftKey && props.modelValue.trim() !== "") {
     e.preventDefault();
     const { completion, candidates } = getCompletions(props.modelValue, {
       commands: props.commands ?? [],
@@ -70,25 +75,25 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <div class="flex items-center gap-2 font-mono text-[var(--text-mono-l)] border-t border-[var(--line)] pt-3">
+  <div class="flex items-center gap-2 font-mono text-mono-l border-t border-[var(--line)] pt-3">
     <span class="select-none"><span class="text-[var(--accent)]">{{ username || "user" }}</span><span class="text-[var(--text-muted)]">@digitalseraph</span><span class="text-[var(--text-dim)]">:</span><span class="text-[var(--text-muted)]">~</span><span class="text-[var(--accent)]">$</span></span>
     <input
       ref="inputEl"
       :value="modelValue"
-      @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-      @keydown="onKey"
       :disabled="disabled"
       type="text"
       autocomplete="off"
       spellcheck="false"
-      class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent disabled:opacity-50"
+      class="flex-1 min-w-0 bg-transparent outline-none text-[var(--text)] caret-transparent disabled:opacity-50"
       aria-label="Resume terminal prompt — type a command and press Enter"
-    />
+      @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+      @keydown="onKey"
+    >
     <span
       v-if="!disabled"
       class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]"
       aria-hidden="true"
-    ></span>
+    />
   </div>
 </template>
 

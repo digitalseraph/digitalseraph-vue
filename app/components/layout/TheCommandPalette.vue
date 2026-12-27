@@ -25,26 +25,13 @@ const pageEntries: Entry[] = [
   { label: "contact", path: "/contact", kind: "page" },
 ];
 
-const { data: projectsData } = useAsyncData("palette-projects", () =>
-  queryCollection("work").order("year", "DESC").all()
-);
-const { data: postsData } = useAsyncData("palette-posts", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+const { projects, posts } = useContentIndex();
 
 const projectEntries = computed<Entry[]>(() =>
-  (projectsData.value ?? []).map((p) => ({
-    label: p.title,
-    path: `/work/${p.stem.replace(/^work\//, "")}`,
-    kind: "project",
-  }))
+  projects.value.map((p) => ({ label: p.title, path: `/work/${p.slug}`, kind: "project" }))
 );
 const postEntries = computed<Entry[]>(() =>
-  (postsData.value ?? []).map((p) => ({
-    label: p.title,
-    path: `/writing/${p.stem.replace(/^writing\//, "")}`,
-    kind: "post",
-  }))
+  posts.value.map((p) => ({ label: p.title, path: `/writing/${p.slug}`, kind: "post" }))
 );
 
 const all = computed<Entry[]>(() => [
@@ -148,20 +135,20 @@ const kindLabel: Record<Entry["kind"], string> = {
       <div
         class="w-full max-w-xl rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] shadow-2xl overflow-hidden font-mono"
       >
-        <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--line)] text-[var(--text-mono)]">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--line)] text-mono">
           <span class="text-[var(--accent)] select-none">$</span>
           <input
             ref="inputEl"
             v-model="query"
-            @keydown="onKey"
             type="text"
             autocomplete="off"
             spellcheck="false"
             class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent"
             aria-label="Search pages, projects, and posts"
             placeholder="search…"
-          />
-          <span class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]" aria-hidden="true"></span>
+            @keydown="onKey"
+          >
+          <span class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]" aria-hidden="true" />
         </div>
 
         <ul v-if="filtered.length > 0" class="max-h-[60vh] overflow-y-auto py-2" role="listbox">
@@ -177,15 +164,15 @@ const kindLabel: Record<Entry["kind"], string> = {
             @mouseenter="selected = i"
             @click="pick(entry)"
           >
-            <span class="text-[var(--text-mono)] text-[var(--text)]">{{ entry.label }}</span>
-            <span class="ml-auto text-[var(--text-mono)] tracking-[0.2em] uppercase" :class="kindStyle[entry.kind]">{{ kindLabel[entry.kind] }}</span>
+            <span class="text-mono text-[var(--text)]">{{ entry.label }}</span>
+            <span class="ml-auto text-mono tracking-[0.2em] uppercase" :class="kindStyle[entry.kind]">{{ kindLabel[entry.kind] }}</span>
           </li>
         </ul>
-        <div v-else class="px-4 py-6 text-center text-[var(--text-dim)] text-[var(--text-mono)]">
+        <div v-else class="px-4 py-6 text-center text-[var(--text-dim)] text-mono">
           no results for "{{ query }}"
         </div>
 
-        <div class="px-4 py-2 border-t border-[var(--line)] text-[var(--text-mono)] text-[var(--text-dim)] flex items-center justify-between">
+        <div class="px-4 py-2 border-t border-[var(--line)] text-mono text-[var(--text-dim)] flex items-center justify-between">
           <span>
             <kbd class="px-1 border border-[var(--line)] rounded-sm">↑↓</kbd> navigate ·
             <kbd class="px-1 border border-[var(--line)] rounded-sm">↵</kbd> open

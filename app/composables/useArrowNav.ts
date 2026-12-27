@@ -2,13 +2,16 @@ import { onMounted, onBeforeUnmount } from "vue";
 
 export function useArrowNav(handlers: { prev?: () => void; next?: () => void }) {
   function onKey(e: KeyboardEvent) {
-    // Don't steal keys when the user is typing in an input/textarea/contenteditable
+    // Leave browser/OS shortcuts (Cmd+K, Alt+Left) and already-handled keys alone
+    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+    // Don't steal keys when the user is typing in an input/textarea/contenteditable, or in a dialog
     const target = e.target as HTMLElement | null;
     if (
       target &&
       (target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
-        target.isContentEditable)
+        target.isContentEditable ||
+        target.closest?.("[role=dialog]"))
     )
       return;
 

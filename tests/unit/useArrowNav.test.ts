@@ -14,8 +14,8 @@ function mountWith(handlers: { prev?: () => void; next?: () => void }) {
   return mountSuspended(C);
 }
 
-function fire(key: string) {
-  window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+function fire(key: string, init: KeyboardEventInit = {}) {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
 }
 
 describe("useArrowNav", () => {
@@ -52,5 +52,39 @@ describe("useArrowNav", () => {
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true }));
     expect(next).not.toHaveBeenCalled();
     input.remove();
+  });
+
+  it("ignores k with metaKey", async () => {
+    const prev = vi.fn();
+    await mountWith({ prev });
+    fire("k", { metaKey: true });
+    expect(prev).not.toHaveBeenCalled();
+  });
+
+  it("ignores k with ctrlKey", async () => {
+    const prev = vi.fn();
+    await mountWith({ prev });
+    fire("k", { ctrlKey: true });
+    expect(prev).not.toHaveBeenCalled();
+  });
+
+  it("ignores ArrowLeft with altKey", async () => {
+    const prev = vi.fn();
+    await mountWith({ prev });
+    fire("ArrowLeft", { altKey: true });
+    expect(prev).not.toHaveBeenCalled();
+  });
+
+  it("ignores keys inside a dialog", async () => {
+    const next = vi.fn();
+    await mountWith({ next });
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inner = document.createElement("div");
+    dialog.appendChild(inner);
+    document.body.appendChild(dialog);
+    inner.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true }));
+    expect(next).not.toHaveBeenCalled();
+    dialog.remove();
   });
 });

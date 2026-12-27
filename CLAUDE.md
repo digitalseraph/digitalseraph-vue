@@ -15,6 +15,7 @@
 - All colors and type through CSS custom properties defined in `app/assets/css/tokens.css`. Never inline colors in components.
 - All user-visible motion goes through `useParallax`, `useReveal`, or `useTyping` so `prefers-reduced-motion` is respected.
 - Content is the source of truth for work/writing/about/resume. No hard-coded lists in components.
+- Draft posts go in `content/writing/_drafts/` (with `draft: true`); production builds exclude that folder from the collection.
 
 ## When adding a new page
 

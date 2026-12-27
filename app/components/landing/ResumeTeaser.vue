@@ -61,11 +61,6 @@ function clearAllTimers() {
 
 async function typeCommand(text: string, speed = 35): Promise<void> {
   return new Promise((resolve) => {
-    if (reduced.value) {
-      typedCommand.value = text;
-      resolve();
-      return;
-    }
     let i = 0;
     const tick = () => {
       i++;
@@ -86,16 +81,16 @@ async function runScene(scene: Scene) {
   await typeCommand(scene.command);
   if (!running) return;
   // Pause after command
-  await new Promise<void>((resolve) => schedule(() => resolve(), reduced.value ? 0 : 400));
+  await new Promise<void>((resolve) => schedule(() => resolve(), 400));
   if (!running) return;
   // Fade results in
   for (let i = 0; i < scene.results.length; i++) {
     if (!running) return;
     visibleResultCount.value = i + 1;
-    await new Promise<void>((resolve) => schedule(() => resolve(), reduced.value ? 0 : 150));
+    await new Promise<void>((resolve) => schedule(() => resolve(), 150));
   }
   // Hold
-  await new Promise<void>((resolve) => schedule(() => resolve(), reduced.value ? 0 : 1800));
+  await new Promise<void>((resolve) => schedule(() => resolve(), 1800));
 }
 
 async function loop() {
@@ -107,19 +102,26 @@ async function loop() {
   }
 }
 
-watch(visible, (v) => {
-  if (v && !running) {
-    loop();
-  } else if (!v && running) {
-    running = false;
-    clearAllTimers();
-  }
-});
-
-onBeforeUnmount(() => {
+function stop() {
   running = false;
   clearAllTimers();
-});
+}
+
+// Reduced motion: one complete scene, no loop (cycling scenes would flash).
+function showStaticScene() {
+  stop();
+  sceneIndex.value = 0;
+  typedCommand.value = scenes[0]!.command;
+  visibleResultCount.value = scenes[0]!.results.length;
+}
+
+watch([visible, reduced], ([isVisible, isReduced]) => {
+  if (isReduced) showStaticScene();
+  else if (isVisible && !running) loop();
+  else if (!isVisible && running) stop();
+}, { immediate: true });
+
+onBeforeUnmount(stop);
 
 const currentScene = computed(() => scenes[sceneIndex.value]!);
 </script>
@@ -129,16 +131,16 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="./resume" />
-        <h2 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
+        <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
       </div>
-      <NuxtLink to="/resume" class="font-mono text-[var(--text-mono)] text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
+      <NuxtLink to="/resume" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
     </div>
 
-    <div ref="rootRef" class="rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-[var(--text-mono-l)] space-y-1.5 min-h-[220px]">
+    <div ref="rootRef" class="rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]">
       <div>
         <span class="text-[var(--text-dim)]">$</span>
         <span class="ml-2 text-[var(--text)]">{{ typedCommand }}</span>
-        <span class="inline-block w-[7px] h-[14px] align-[-2px] ml-1 bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+        <span class="inline-block w-[7px] h-[14px] align-[-2px] ml-1 bg-[var(--accent)] cursor-blink" aria-hidden="true" />
       </div>
 
       <div
@@ -149,7 +151,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
     </div>
 
     <p class="mt-6 text-[var(--text-muted)] max-w-xl">
-      A real shell, not a résumé page. Command history, tab completion, file system layout, grep across my whole career. <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4">open it →</NuxtLink>
+      A real shell, not a résumé page. Command history, tab completion, file system layout, grep across my whole career. <NuxtLink to="/resume" class="text-[var(--accent)] underline underline-offset-4">open it →</NuxtLink>
     </p>
   </SectionReveal>
 </template>

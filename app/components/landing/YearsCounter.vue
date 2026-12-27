@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useMotionStore } from "~/stores/motion";
 import { storeToRefs } from "pinia";
 
@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{ to?: number; durationMs?: number; suffi
 const motion = useMotionStore();
 const { reduced } = storeToRefs(motion);
 const value = ref(0);
+let frame = 0;
 
 onMounted(() => {
   if (reduced.value) {
@@ -25,10 +26,12 @@ onMounted(() => {
     const elapsed = now - start;
     const t = Math.min(1, elapsed / props.durationMs);
     value.value = Math.round(props.to * ease(t));
-    if (t < 1) requestAnimationFrame(tick);
+    if (t < 1) frame = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
+  frame = requestAnimationFrame(tick);
 });
+
+onBeforeUnmount(() => cancelAnimationFrame(frame));
 </script>
 
 <template>

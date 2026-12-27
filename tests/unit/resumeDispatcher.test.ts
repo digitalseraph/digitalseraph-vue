@@ -221,15 +221,15 @@ describe("dispatchCommand — cat projects/<slug>.md", () => {
   const withProjects: DispatchContext = {
     ...ctx,
     projects: [
-      { slug: "01-jump", title: "Jump", year: 2026, stack: [], summary: "" },
+      { slug: "01-jump", title: "Jump", year: 2026, role: "Lead", stack: [], summary: "" },
     ],
   };
 
-  it("known slug returns ProjectPreview with slug prop", () => {
+  it("known slug returns ProjectPreview with the project record", () => {
     expect(dispatchCommand(parseInput("cat projects/01-jump.md"), withProjects)).toEqual({
       kind: "component",
       name: "ProjectPreview",
-      props: { slug: "01-jump" },
+      props: { project: withProjects.projects[0] },
     });
   });
 
@@ -252,15 +252,15 @@ describe("dispatchCommand — cat writing/<slug>.md", () => {
   const withPosts: DispatchContext = {
     ...ctx,
     posts: [
-      { slug: "hello-world", title: "Hello", date: "2026-03-12", excerpt: "" },
+      { slug: "hello-world", title: "Hello", date: "2026-03-12", excerpt: "", tags: [] },
     ],
   };
 
-  it("known slug returns PostPreview", () => {
+  it("known slug returns PostPreview with the post record", () => {
     expect(dispatchCommand(parseInput("cat writing/hello-world.md"), withPosts)).toEqual({
       kind: "component",
       name: "PostPreview",
-      props: { slug: "hello-world" },
+      props: { post: withPosts.posts[0] },
     });
   });
 

@@ -63,14 +63,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-    <div class="absolute inset-0 grid-lines" :style="{ transform }"></div>
-    <div v-if="glow" class="absolute -top-1/4 -right-1/4 w-[60%] h-[60%] glow-radial"></div>
+    <div class="absolute inset-0 grid-lines" :style="{ transform }" />
+    <div v-if="glow" class="absolute -top-1/4 -right-1/4 w-[60%] h-[60%] glow-radial" />
     <div
       v-if="cursorGlow"
       ref="cursorGlowEl"
       class="fixed pointer-events-none cursor-glow w-[400px] h-[400px] -translate-x-1/2 -translate-y-1/2 mix-blend-screen opacity-60"
       style="left: 0; top: 0;"
-    ></div>
+    />
   </div>
 </template>
 

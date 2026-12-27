@@ -25,6 +25,8 @@ const millerLetters = ["m", "i", "l", "l", "e", "r"];
 // Glitch flicker state
 const glitchLetters = ref<Record<string, string>>({});
 let glitchTimers: ReturnType<typeof setTimeout>[] = [];
+// Reveal-sequence timers: kept apart so a hover glitch reset cannot cancel them.
+const sequenceTimers: ReturnType<typeof setTimeout>[] = [];
 
 const GLITCH_CHARS = "@#$%&*+/\\=~?<>";
 
@@ -45,8 +47,7 @@ function glitchWord(letters: string[], prefix: string) {
       glitchTimers.push(t);
     }
     const settle = setTimeout(() => {
-      const next = { ...glitchLetters.value };
-      delete next[key];
+      const { [key]: _settled, ...next } = glitchLetters.value;
       glitchLetters.value = next;
     }, i * 25 + cycles * perLetterMs);
     glitchTimers.push(settle);
@@ -56,7 +57,7 @@ function glitchWord(letters: string[], prefix: string) {
 function triggerGlitch() {
   clearGlitchTimers();
   glitchWord(davidLetters, "d");
-  setTimeout(() => glitchWord(millerLetters, "m"), 100);
+  glitchTimers.push(setTimeout(() => glitchWord(millerLetters, "m"), 100));
 }
 
 function clearGlitchTimers() {
@@ -66,6 +67,7 @@ function clearGlitchTimers() {
 
 onBeforeUnmount(() => {
   clearGlitchTimers();
+  sequenceTimers.forEach(clearTimeout);
 });
 
 // When whoami finishes typing, wait then trigger the name reveal.
@@ -77,7 +79,7 @@ watch(
       nameVisible.value = true;
       return;
     }
-    setTimeout(() => { nameVisible.value = true; }, 150);
+    sequenceTimers.push(setTimeout(() => { nameVisible.value = true; }, 150));
   }
 );
 
@@ -106,13 +108,13 @@ watch(nameVisible, (v) => {
     return;
   }
   // Name reveal total time: 10 letters * 60ms + 200ms offset + 150ms = ~950ms
-  setTimeout(() => { taglineTyping.start(); }, 950);
+  sequenceTimers.push(setTimeout(() => { taglineTyping.start(); }, 950));
 });
 
 // Second line starts after first finishes
 watch(() => taglineTyping.done.value, (d) => {
   if (d && !reduced.value) {
-    setTimeout(() => { subtitleTyping.start(); }, 150);
+    sequenceTimers.push(setTimeout(() => { subtitleTyping.start(); }, 150));
   }
 });
 
@@ -125,7 +127,7 @@ watch(() => subtitleTyping.done.value, (d) => {
   <section class="relative min-h-[88vh] flex items-center overflow-hidden">
     <GridBackdrop :speed="0.1" />
     <div class="max-w-[1280px] mx-auto px-8 w-full relative z-10">
-      <div class="font-mono text-[var(--text-mono)] text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
+      <div class="font-mono text-mono text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
         ~/digitalseraph.com · online
       </div>
       <TerminalPrompt ref="promptRef" command="whoami" class="mb-2" />
@@ -153,22 +155,22 @@ watch(() => subtitleTyping.done.value, (d) => {
           </span>
         </h1>
         <div class="mt-6 space-y-2" :style="{ transform: foregroundTransform }">
-          <div class="font-mono text-[var(--text-mono)] text-[var(--text-muted)] tracking-[0.2em] uppercase min-h-[1.5em]">
-            {{ taglineTyping.displayed }}<span v-if="!taglineTyping.done" class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+          <div class="font-mono text-mono text-[var(--text-muted)] tracking-[0.2em] uppercase min-h-[1.5em]">
+            {{ taglineTyping.displayed }}<span v-if="!taglineTyping.done" class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true" />
           </div>
-          <div class="font-mono text-[var(--text-mono)] text-[var(--text-dim)] min-h-[1.5em]">
+          <div class="font-mono text-mono text-[var(--text-dim)] min-h-[1.5em]">
             <template v-if="subtitleRevealed">
               Senior Software Engineer III · <NuxtLink to="/work/01-jump" class="hover:text-[var(--accent)] hover:underline underline-offset-4 transition-colors">Cox Communications</NuxtLink> · <YearsCounter :to="10" />
             </template>
             <template v-else>
-              <span>{{ subtitleTyping.displayed }}</span><span class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true"></span>
+              <span>{{ subtitleTyping.displayed }}</span><span class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true" />
             </template>
           </div>
         </div>
       </div>
     </div>
     <div
-      class="absolute bottom-8 left-1/2 -translate-x-1/2 font-mono text-[var(--text-mono)] text-[var(--text-dim)] tracking-[0.2em] uppercase pointer-events-none scroll-hint"
+      class="absolute bottom-8 left-1/2 -translate-x-1/2 font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase pointer-events-none scroll-hint"
       :class="[
         subtitleRevealed ? 'opacity-100' : 'opacity-0',
         scrollY > 100 ? '!opacity-0' : '',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, nextTick } from "vue";
+import { ref, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMotionStore } from "~/stores/motion";
@@ -10,8 +10,6 @@ import {
   dispatchCommand,
   type OutputEntry,
   type DispatchContext,
-  type ProjectRef,
-  type ResumePostRef,
 } from "~/utils/resumeDispatcher";
 import ResumeBuffer from "./ResumeBuffer.vue";
 import ResumeEntry from "./ResumeEntry.vue";
@@ -24,33 +22,7 @@ const { reduced } = storeToRefs(motion);
 const themeStore = useThemeStore();
 const router = useRouter();
 
-// Non-awaited useAsyncData: data starts null, populates reactively.
-// Avoids top-level await so the terminal doesn't block the tree's Suspense.
-const { data: projectsData } = useAsyncData("terminal-projects", () =>
-  queryCollection("work").order("year", "DESC").all(),
-);
-const { data: postsData } = useAsyncData("terminal-posts", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all(),
-);
-
-const projects = computed<ProjectRef[]>(() =>
-  (projectsData.value ?? []).map((p) => ({
-    slug: p.stem.replace(/^work\//, ""),
-    title: p.title,
-    year: p.year,
-    stack: p.stack,
-    summary: p.summary,
-  })),
-);
-
-const posts = computed<ResumePostRef[]>(() =>
-  (postsData.value ?? []).map((p) => ({
-    slug: p.stem.replace(/^writing\//, ""),
-    title: p.title,
-    date: p.date,
-    excerpt: p.excerpt,
-  })),
-);
+const { projects, posts } = useContentIndex();
 
 const username = ref("user");
 
@@ -82,13 +54,24 @@ function buildContext(): DispatchContext | null {
   };
 }
 
+// Set on unmount so in-flight typing/intro loops stop touching state.
+let cancelled = false;
+onBeforeUnmount(() => { cancelled = true; });
+
 async function typeInto(text: string, speed = 45) {
+  if (cancelled) return;
   if (reduced.value) {
     input.value = text;
     return;
   }
   input.value = "";
   for (let i = 0; i < text.length; i++) {
+    if (cancelled) return;
+    // reduced can flip mid-type (motion preference is read after hydration)
+    if (reduced.value) {
+      input.value = text;
+      return;
+    }
     input.value += text[i];
     await new Promise((r) => setTimeout(r, speed));
   }
@@ -99,6 +82,7 @@ function appendEntry(inputText: string, output: Exclude<OutputEntry, null>) {
 }
 
 async function runCommand(cmd: string) {
+  if (cancelled) return;
   const ctx = buildContext();
   if (!ctx) return;
 
@@ -142,13 +126,17 @@ function onCandidates(candidates: string[]) {
 async function runIntro() {
   const introCmd = "whoami";
   await typeInto(introCmd);
+  if (cancelled) return;
   await new Promise((r) => setTimeout(r, reduced.value ? 0 : 150));
+  if (cancelled) return;
   await runCommand(introCmd);
+  if (cancelled) return;
 
   if (typeof window !== "undefined") {
     const key = "ds-terminal-tip-seen";
     if (!window.sessionStorage.getItem(key)) {
       await new Promise((r) => setTimeout(r, reduced.value ? 0 : 400));
+      if (cancelled) return;
       appendEntry("", {
         kind: "text",
         text: "[tip: type 'help' for all commands, or try 'grep Vue' · ↑/↓ for history · Tab to complete]",
@@ -178,8 +166,8 @@ watch(
 
 <template>
   <div class="grid grid-cols-[240px_1fr] max-lg:grid-cols-1 gap-4 h-[calc(100vh-48px)] max-w-[1280px] mx-auto px-4 md:px-8">
-    <ResumeSidebar class="max-lg:order-first" @run="onSidebarRun" />
-    <div class="flex flex-col min-h-0 pt-6 pb-2">
+    <ResumeSidebar class="min-w-0 max-lg:order-first" @run="onSidebarRun" />
+    <div class="flex flex-col min-h-0 min-w-0 pt-6 pb-2">
       <ResumeBuffer :entry-count="buffer.length" @focus-input="() => promptRef?.focus()">
         <ResumeEntry v-for="entry in buffer" :key="entry.id" :input="entry.input" :output="entry.output" />
       </ResumeBuffer>

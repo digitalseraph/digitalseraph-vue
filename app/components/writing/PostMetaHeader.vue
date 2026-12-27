@@ -17,11 +17,11 @@ const formatted = computed(() => fmtPostDate(props.date));
 <template>
   <div>
     <div
-      class="font-mono text-[var(--text-mono)] text-[var(--accent)] uppercase tracking-[0.15em] mb-2"
+      class="font-mono text-mono text-[var(--accent)] uppercase tracking-[0.15em] mb-2"
     >
       {{ kicker }}
     </div>
-    <div class="font-mono text-[var(--text-mono)] text-[var(--text-dim)]">
+    <div class="font-mono text-mono text-[var(--text-dim)]">
       {{ formatted }}
       <span class="mx-2">·</span>
       {{ readingMinutes }} min read

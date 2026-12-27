@@ -11,7 +11,7 @@ A neo-tech terminal aesthetic over a prerendered Nuxt 4 SPA: custom phosphor-gre
 - **State** — Pinia (`theme` store with persistence; `motion` store with `prefers-reduced-motion`)
 - **Content** — `@nuxt/content` v3 with `data` + `page` collections, zod-validated schemas
 - **Syntax highlighting** — custom phosphor-green Shiki theme
-- **Motion** — `motion-v`, hand-rolled composables (`useScrollY`, `useParallax`, `useReveal`, `useTyping`)
+- **Motion** — the project's own composables (`useScrollY`, `useParallax`, `useReveal`, `useTyping`)
 - **Testing** — Vitest (unit + component via `mountSuspended`), Playwright (E2E)
 - **Deploy** — Cloudflare Workers + Static Assets via `wrangler.toml`
 - **CI** — GitHub Actions (unit, E2E, static build, Lighthouse CI with a11y = 100 strict)
@@ -79,7 +79,7 @@ Performance, Best Practices, and SEO audit below their thresholds as warnings bu
 - `content/about.md` — About page copy
 - `content/resume.yml` — Résumé data powering both the interactive terminal and the print view
 - `content/work/*.md` — Project case studies (5 real entries as of this writing)
-- `content/writing/*.md` — Blog posts (`draft: true` hides from the listing)
+- `content/writing/*.md` — Blog posts. Drafts go in `content/writing/_drafts/` (`draft: true`); production builds exclude them entirely
 
 Frontmatter schemas are zod-validated in `content.config.ts` — typos fail the build.
 

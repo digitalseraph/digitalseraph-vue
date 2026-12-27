@@ -1,5 +1,9 @@
 import { defineCollection, defineContentConfig, z } from "@nuxt/content";
 
+// Drafts live in writing/_drafts/. @nuxt/content writes every collection row into the
+// public static SQL dump, so production builds must not index them at all.
+const isProduction = process.env.NODE_ENV === "production";
+
 export default defineContentConfig({
   collections: {
     about: defineCollection({
@@ -26,7 +30,10 @@ export default defineContentConfig({
     }),
     writing: defineCollection({
       type: "page",
-      source: "writing/*.md",
+      source: {
+        include: "writing/**/*.md",
+        exclude: isProduction ? ["writing/_drafts/**"] : [],
+      },
       schema: z.object({
         title: z.string(),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD"),

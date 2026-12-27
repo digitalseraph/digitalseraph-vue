@@ -17,7 +17,7 @@ test("command palette opens with ctrl+k and routes", async ({ page }) => {
   await page.goto("/");
   // Ensure the app is hydrated so the global keydown listener is bound
   await expect(page.locator("nav").first()).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await page.keyboard.press("Control+K");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
   await page.getByRole("textbox").fill("work");
@@ -28,6 +28,7 @@ test("command palette opens with ctrl+k and routes", async ({ page }) => {
 test("theme toggle flips data-theme and persists", async ({ page }) => {
   await page.goto("/");
   const html = page.locator("html");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await expect(html).not.toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: /switch to light mode/i }).click();
   await expect(html).toHaveAttribute("data-theme", "light");
@@ -35,10 +36,15 @@ test("theme toggle flips data-theme and persists", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-test("writing index lists seeded posts", async ({ page }) => {
+test("home hides the writing section when there are no published posts", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "recent writing" })).toHaveCount(0);
+});
+
+test("writing index shows an empty state", async ({ page }) => {
   await page.goto("/writing");
   await expect(page.getByRole("heading", { name: "writing" })).toBeVisible();
-  await expect(page.getByText("On craft and compromise")).toBeVisible();
+  await expect(page.getByText("No posts yet.")).toBeVisible();
 });
 
 test("work detail page renders", async ({ page }) => {
@@ -46,7 +52,8 @@ test("work detail page renders", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Jump" })).toBeVisible();
 });
 
-test("writing post renders meta, prose, and nav", async ({ page }) => {
+// Re-enable once a published post exists (drafts are not in the static build).
+test.fixme("writing post renders meta, prose, and nav", async ({ page }) => {
   await page.goto("/writing/2026-03-12-first-post");
 
   // Accent kicker
@@ -62,7 +69,41 @@ test("writing post renders meta, prose, and nav", async ({ page }) => {
 
   // Prose container (from @tailwindcss/typography + our overrides)
   await expect(page.locator("article .prose")).toBeVisible();
+});
 
-  // Post nav — this is the newer of 2 seeded posts, so only "← previous" shows
-  await expect(page.getByText(/← previous/)).toBeVisible();
+test.describe("light OS preference, nothing stored", () => {
+  test.use({ colorScheme: "light" });
+
+  test("head script alone sets light, before any app JS loads", async ({ page }) => {
+    // With the bundle blocked, only the inline head script can set data-theme.
+    await page.route("**/_nuxt/**", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("stays light after hydration", async ({ page }) => {
+    await page.addInitScript(() => localStorage.removeItem("ds-theme"));
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+});
+
+test("404 suggestion link goes to the suggestion", async ({ page }) => {
+  await page.goto("/wrk");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await page.getByRole("link", { name: /→ \/work/ }).first().click();
+  await expect(page).toHaveURL(/\/work$/);
+});
+
+test("draft post URL is a 404", async ({ page }) => {
+  await page.goto("/writing/2026-03-12-first-post");
+  await expect(page.getByText("No such file or directory")).toBeVisible();
+});
+
+test("404 links keep modified clicks for the browser", async ({ page }) => {
+  await page.goto("/wrk");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await page.getByRole("link", { name: /selected work/ }).click({ modifiers: ["ControlOrMeta"] });
+  await expect(page).toHaveURL(/\/wrk$/);
 });

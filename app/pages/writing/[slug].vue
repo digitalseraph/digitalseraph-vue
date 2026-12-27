@@ -17,18 +17,20 @@ const router = useRouter();
 const slug = route.params.slug as string;
 
 const { data: post } = await useAsyncData(`post-${slug}`, () =>
-  queryCollection("writing").where("stem", "=", `writing/${slug}`).first()
+  queryCollection("writing").where("stem", "=", `writing/${slug}`).where("draft", "=", false).first()
 );
 if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: "Post not found", fatal: true });
 }
 
-const { data: allPosts } = await useAsyncData("all-writing-for-nav", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+const { posts } = useContentIndex();
 
+// getPostSiblings keys on stem; the index exposes slugs.
 const siblings = computed(() =>
-  getPostSiblings(allPosts.value ?? [], `writing/${slug}`)
+  getPostSiblings(
+    posts.value.map((p) => ({ stem: `writing/${p.slug}`, title: p.title, date: p.date })),
+    `writing/${slug}`,
+  )
 );
 
 const reading = computed(() => {
@@ -94,7 +96,7 @@ useSeoMeta({
     <div class="lg:grid lg:grid-cols-[minmax(0,65ch)_240px] lg:gap-12">
       <article ref="articleRef" class="min-w-0">
         <PostMetaHeader :date="post.date" :reading-minutes="reading" />
-        <h1 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em] mb-4 mt-2">
+        <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-4 mt-2">
           {{ post.title }}
         </h1>
         <PostMetaTags :tags="post.tags ?? []" class="mb-10" />
@@ -122,7 +124,7 @@ useSeoMeta({
   >
     <div
       v-if="toast"
-      class="fixed bottom-6 right-6 z-40 font-mono text-[var(--text-mono)] bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] px-3 py-2 rounded-md"
+      class="fixed bottom-6 right-6 z-40 font-mono text-mono bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] px-3 py-2 rounded-md"
       role="status"
       aria-live="polite"
     >{{ toast }}</div>

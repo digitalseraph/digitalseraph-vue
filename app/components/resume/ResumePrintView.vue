@@ -4,9 +4,13 @@ import { fmtDatePrint } from "~/utils/resumeDate";
 const resume = useResume();
 const r = computed(() => resume.value);
 
-function today(): string {
+function formatToday(): string {
   return new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
+
+// Seeded from the payload so hydration matches the build; refreshed once mounted.
+const today = useState("build-print-date", formatToday);
+onMounted(() => { today.value = formatToday(); });
 </script>
 
 <template>
@@ -62,7 +66,7 @@ function today(): string {
       </div>
     </section>
 
-    <footer class="doc-footer">digitalseraph.com · generated {{ today() }}</footer>
+    <footer class="doc-footer">digitalseraph.com · generated {{ today }}</footer>
   </div>
 </template>
 
@@ -72,8 +76,8 @@ function today(): string {
 @media print {
   .print-view {
     display: block;
-    color: #111;
-    background: #fff;
+    color: var(--print-ink);
+    background: var(--print-paper);
     font-family: Georgia, "Times New Roman", serif;
     font-size: 9.5pt;
     line-height: 1.35;
@@ -89,7 +93,7 @@ function today(): string {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    border-bottom: 1px solid #111;
+    border-bottom: 1px solid var(--print-ink);
     margin: 10pt 0 4pt;
     padding-bottom: 1pt;
   }
@@ -103,8 +107,8 @@ function today(): string {
   .role-meta { margin-bottom: 2pt; font-size: 9pt; }
   .role ul { margin: 2pt 0; padding-left: 14pt; }
   .role li { margin-bottom: 1pt; }
-  .tech { margin-top: 2pt; font-size: 8.5pt; color: #333; }
-  .doc-footer { margin-top: 16pt; font-size: 8pt; color: #666; text-align: center; }
+  .tech { margin-top: 2pt; font-size: 8.5pt; color: var(--print-muted); }
+  .doc-footer { margin-top: 16pt; font-size: 8pt; color: var(--print-faint); text-align: center; }
 }
 
 @page { size: letter; margin: 0.6in; }

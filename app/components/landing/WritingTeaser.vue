@@ -10,13 +10,13 @@ const { data: posts } = await useAsyncData("writing-teaser", () =>
 </script>
 
 <template>
-  <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal v-if="posts?.length" class="max-w-[1280px] mx-auto px-8 py-20">
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="ls writing/" />
-        <h2 class="text-[var(--text-display-l)] font-display font-semibold tracking-[-0.03em]">recent writing</h2>
+        <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">recent writing</h2>
       </div>
-      <NuxtLink to="/writing" class="font-mono text-[var(--text-mono)] text-[var(--text-muted)] hover:text-[var(--accent)]">all posts →</NuxtLink>
+      <NuxtLink to="/writing" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">all posts →</NuxtLink>
     </div>
     <div>
       <PostCard

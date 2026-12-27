@@ -95,3 +95,58 @@ describe("ResumePrompt — Tab completion", () => {
     expect(candidates[0]).toEqual(expect.arrayContaining(["cat summary.md", "contact", "clear"]));
   });
 });
+
+describe("ResumePrompt — keyboard release", () => {
+  async function mountPrompt(modelValue: string, onUpdate: (v: string) => void = () => {}) {
+    return mountSuspended(ResumePrompt, {
+      attachTo: document.body,
+      props: {
+        modelValue,
+        history: [],
+        commands: ["whoami", "help"],
+        projectSlugs: [],
+        postSlugs: [],
+        "onUpdate:modelValue": onUpdate,
+      },
+    });
+  }
+
+  function press(el: Element, init: KeyboardEventInit) {
+    const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+    el.dispatchEvent(event);
+    return event;
+  }
+
+  it("Tab on an empty prompt is not prevented", async () => {
+    const wrapper = await mountPrompt("");
+    const event = press(wrapper.find("input").element, { key: "Tab" });
+    expect(event.defaultPrevented).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("Shift+Tab is never prevented", async () => {
+    const wrapper = await mountPrompt("who");
+    const event = press(wrapper.find("input").element, { key: "Tab", shiftKey: true });
+    expect(event.defaultPrevented).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("Tab with text still completes", async () => {
+    let current = "who";
+    const wrapper = await mountPrompt("who", (v) => { current = v; });
+    const event = press(wrapper.find("input").element, { key: "Tab" });
+    expect(event.defaultPrevented).toBe(true);
+    expect(current).toBe("whoami");
+    wrapper.unmount();
+  });
+
+  it("Escape blurs the input", async () => {
+    const wrapper = await mountPrompt("");
+    const input = wrapper.find("input").element as HTMLInputElement;
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    press(input, { key: "Escape" });
+    expect(document.activeElement).not.toBe(input);
+    wrapper.unmount();
+  });
+});

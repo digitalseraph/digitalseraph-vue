@@ -12,7 +12,7 @@ defineProps<{
     <nav
       v-if="prev || next"
       aria-label="Post navigation"
-      class="pt-6 border-t border-[var(--line)] flex items-center justify-between gap-6 font-mono text-[var(--text-mono)]"
+      class="pt-6 border-t border-[var(--line)] flex items-center justify-between gap-6 font-mono text-mono"
     >
       <NuxtLink
         v-if="prev"
@@ -22,7 +22,7 @@ defineProps<{
         <span class="text-[var(--text-dim)]"><span aria-hidden="true">← </span>previous ·</span>
         <span class="ml-1">{{ prev.title }}</span>
       </NuxtLink>
-      <span v-else class="flex-1"></span>
+      <span v-else class="flex-1" />
 
       <NuxtLink
         v-if="next"
@@ -32,9 +32,9 @@ defineProps<{
         <span>{{ next.title }}</span>
         <span class="text-[var(--text-dim)] ml-1">· next<span aria-hidden="true"> →</span></span>
       </NuxtLink>
-      <span v-else class="flex-1"></span>
+      <span v-else class="flex-1" />
     </nav>
-    <div v-if="prev || next" class="mt-3 font-mono text-[var(--text-mono)] text-[var(--text-dim)]">
+    <div v-if="prev || next" class="mt-3 font-mono text-mono text-[var(--text-dim)]">
       <kbd class="px-1 border border-[var(--line)] rounded-sm">k</kbd> prev ·
       <kbd class="px-1 border border-[var(--line)] rounded-sm">j</kbd> next
     </div>

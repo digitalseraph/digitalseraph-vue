@@ -30,13 +30,13 @@ const colorClass = props.color === "accent" ? "text-[var(--accent)]" : "text-[va
 <template>
   <div
     ref="rootRef"
-    :class="['font-mono text-[var(--text-mono)] mb-2 tracking-[0.2em] uppercase', colorClass]"
+    :class="['font-mono text-mono mb-2 tracking-[0.2em] uppercase', colorClass]"
   >
     <span class="select-none">$&nbsp;</span><span>{{ typing.displayed.value }}</span><span
       v-if="visible && !typing.done.value"
       class="inline-block w-[5px] h-[11px] align-[-1px] ml-1 bg-[var(--accent)] cursor-blink"
       aria-hidden="true"
-    ></span>
+    />
   </div>
 </template>
 

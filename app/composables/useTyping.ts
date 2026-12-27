@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { ref, watch, getCurrentScope, onScopeDispose, type Ref } from "vue";
 
 interface TypingOptions {
   text: string;
@@ -34,6 +34,18 @@ export function useTyping(opts: TypingOptions) {
       }
     }, speed);
   }
+
+  // Motion preference can flip to reduced after typing began (it is read after hydration).
+  if (opts.reduced) {
+    watch(opts.reduced, (isReduced) => {
+      if (!isReduced || !timer) return;
+      stop();
+      displayed.value = opts.text;
+      done.value = true;
+    }, { flush: "sync" });
+  }
+
+  if (getCurrentScope()) onScopeDispose(stop);
 
   function reset() {
     stop();

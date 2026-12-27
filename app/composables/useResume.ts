@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
-import type { Resume } from "~/types/resume";
+import type { ResumeCollectionItem } from "@nuxt/content";
 
-export function useResume(): Ref<Resume | null> {
+export function useResume(): Ref<ResumeCollectionItem | null | undefined> {
   const { data } = useAsyncData("resume", () => queryCollection("resume").first());
-  return data as Ref<Resume | null>;
+  return data;
 }

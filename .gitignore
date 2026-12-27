@@ -30,3 +30,6 @@ playwright/.cache
 
 # Brainstorming session artifacts
 .superpowers/
+coverage
+
+.lighthouseci/

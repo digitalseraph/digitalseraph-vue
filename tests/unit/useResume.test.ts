@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ref } from "vue";
 import { mockNuxtImport } from "@nuxt/test-utils/runtime";
+import { useResume } from "~/composables/useResume";
 
 // Hoist mock containers so they're initialized before the mockNuxtImport transforms.
 const mocks = vi.hoisted(() => {
@@ -12,8 +13,6 @@ const mocks = vi.hoisted(() => {
 
 mockNuxtImport("queryCollection", () => mocks.queryCollection);
 mockNuxtImport("useAsyncData", () => mocks.useAsyncData);
-
-import { useResume } from "~/composables/useResume";
 
 describe("useResume", () => {
   beforeEach(() => {
@@ -35,7 +34,7 @@ describe("useResume", () => {
       expect(name).toBe("resume");
       return { first: async () => mockResume };
     });
-    mocks.useAsyncData.mockImplementation((_key: string, _fn: any) => ({
+    mocks.useAsyncData.mockImplementation((_key: string, _fn: () => unknown) => ({
       data: ref(mockResume),
     }));
 
@@ -46,7 +45,7 @@ describe("useResume", () => {
 
   it("returns null when the underlying data is null", () => {
     mocks.queryCollection.mockImplementation(() => ({ first: async () => null }));
-    mocks.useAsyncData.mockImplementation((_key: string, _fn: any) => ({
+    mocks.useAsyncData.mockImplementation((_key: string, _fn: () => unknown) => ({
       data: ref(null),
     }));
     const resume = useResume();
