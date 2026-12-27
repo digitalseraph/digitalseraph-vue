@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import TheNavBar from "./TheNavBar.vue";
-import TheFooter from "./TheFooter.vue";
-import TheCommandPalette from "./TheCommandPalette.vue";
-import ScrollRail from "./ScrollRail.vue";
+import TheNavBar from "~/components/layout/TheNavBar.vue";
+import TheFooter from "~/components/layout/TheFooter.vue";
+import TheCommandPalette from "~/components/layout/TheCommandPalette.vue";
+import ScrollRail from "~/components/layout/ScrollRail.vue";
 import { useCommandKey } from "~/composables/useKeyboard";
 
 const paletteOpen = ref(false);

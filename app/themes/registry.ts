@@ -19,9 +19,20 @@ export type ViewName = (typeof VIEW_NAMES)[number];
 export type ViewLoader = () => Promise<{ default: Component }>;
 type ThemeViews = Record<ThemeId, Partial<Record<ViewName, ViewLoader>>>;
 
-// Filled by the default theme's views in a later task; the other themes override per view.
+// The default theme defines every view; the other themes override per view.
 export const THEME_VIEWS: Readonly<ThemeViews> = {
-  default: {},
+  default: {
+    layout: () => import("./default/views/LayoutView.vue"),
+    home: () => import("./default/views/HomeView.vue"),
+    workIndex: () => import("./default/views/WorkIndexView.vue"),
+    workDetail: () => import("./default/views/WorkDetailView.vue"),
+    writingIndex: () => import("./default/views/WritingIndexView.vue"),
+    post: () => import("./default/views/PostView.vue"),
+    about: () => import("./default/views/AboutView.vue"),
+    contact: () => import("./default/views/ContactView.vue"),
+    resume: () => import("./default/views/ResumeView.vue"),
+    error: () => import("./default/views/ErrorView.vue"),
+  },
   "living-type": {},
   "departures-board": {},
 };
