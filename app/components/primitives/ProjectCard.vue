@@ -53,8 +53,8 @@ useCardTilt(cardRef);
 .scanlines {
   background-image: repeating-linear-gradient(
     to bottom,
-    rgba(34, 197, 94, 0.08) 0,
-    rgba(34, 197, 94, 0.08) 1px,
+    var(--scanline) 0,
+    var(--scanline) 1px,
     transparent 1px,
     transparent 3px
   );
@@ -70,13 +70,6 @@ useCardTilt(cardRef);
 }
 
 :root[data-theme="light"] .scanlines {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(21, 128, 61, 0.06) 0,
-    rgba(21, 128, 61, 0.06) 1px,
-    transparent 1px,
-    transparent 3px
-  );
   mix-blend-mode: multiply;
 }
 </style>
