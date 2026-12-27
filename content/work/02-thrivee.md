@@ -1,16 +1,24 @@
 ---
 title: HIPAA Behavioral Health SaaS
-year: 2019
-role: Senior Software Engineer
-stack: [PHP, Laravel, Lumen, Docker, AWS CDK, "AWS (Elastic Beanstalk, EC2, RDS, Lambda, S3, CodePipeline, CloudWatch, IAM, Secrets Manager, SQS, SNS)", MySQL]
 cover: /og/thrivee.svg
+description: 'Thrivee was building a behavioral-health SaaS platform to support individuals with Opioid Use Disorder — a regulated workload requiring full HIPAA compliance. I led the AWS DevOps buildout from scratch over four months: architecting multi-account isolation, building CI/CD pipelines, provisioning every environment programmatically, and earning HIPAA Security & Privacy certification (H109) along the way.'
 featured: true
+role: Senior Software Engineer
+stack:
+  - PHP
+  - Laravel
+  - Lumen
+  - Docker
+  - AWS CDK
+  - AWS (Elastic Beanstalk, EC2, RDS, Lambda, S3, CodePipeline, CloudWatch, IAM, Secrets Manager, SQS, SNS)
+  - MySQL
 summary: AWS DevOps buildout for a HIPAA-compliant behavioral health platform supporting Opioid Use Disorder recovery — multi-account isolation, CI/CD, and CDK-managed infrastructure.
+year: 2019
 ---
 
 Thrivee was building a behavioral-health SaaS platform to support individuals with Opioid Use Disorder — a regulated workload requiring full HIPAA compliance. I led the AWS DevOps buildout from scratch over four months: architecting multi-account isolation, building CI/CD pipelines, provisioning every environment programmatically, and earning HIPAA Security & Privacy certification (H109) along the way.
 
-## Account isolation for regulatory compliance
+## Account isolation for regulatory compliance test
 
 Health-data workloads benefit from strict blast-radius boundaries. I split the platform across isolated AWS Organization accounts — one per environment (Development, UAT/Staging, Production) — with each account holding its own IAM, VPC, and data plane. No single compromised credential could cross tiers. This also made it trivial to give contractors and auditors scoped access without risking production data.
 
