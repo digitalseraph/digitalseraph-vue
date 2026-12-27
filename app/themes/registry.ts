@@ -35,6 +35,7 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
   },
   "living-type": {
     layout: () => import("./living-type/views/LayoutView.vue"),
+    home: () => import("./living-type/views/HomeView.vue"),
   },
   "departures-board": {},
 };

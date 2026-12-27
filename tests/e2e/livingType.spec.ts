@@ -5,6 +5,10 @@ async function openLivingType(page: Page, path = "/") {
   await page.goto(path);
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await expect(page.locator("html[data-theme-name='living-type']")).toBeAttached();
+  // The head script sets the attribute before the theme's views load, so wait for the swap itself
+  // and for the page view inside it: while an async page view is pending, the layout's template refs
+  // are not set yet (the picker could not return focus).
+  await expect(page.locator(".lt-shell #main > *").first()).toBeAttached();
 }
 
 test.describe("living type", () => {
@@ -54,6 +58,22 @@ test.describe("living type", () => {
     expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1);
   });
 
+  test("home: hero buttons are at least 44px tall", async ({ page }) => {
+    await openLivingType(page);
+    for (const name of ["View résumé", "Email me"]) {
+      const box = await page.getByRole("link", { name, exact: true }).first().boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("David Miller");
+  });
+
+  test("home: the weight slider sets the specimen weight", async ({ page }) => {
+    await openLivingType(page);
+    const slider = page.getByRole("slider", { name: "Type weight" });
+    await slider.fill("300");
+    await expect(page.locator("#stack")).toHaveAttribute("style", /--lt-specimen-wght:\s*300/);
+  });
+
   test.describe("narrow screens", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
@@ -80,6 +100,20 @@ test.describe("living type", () => {
       await dialog.getByRole("link", { name: "About" }).click();
       await expect(page).toHaveURL(/\/about$/);
       await expect(dialog).toHaveCount(0);
+    });
+
+    test("home has no sideways scroll at 390px", async ({ page }) => {
+      await openLivingType(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+  });
+
+  test.describe("320px", () => {
+    test.use({ viewport: { width: 320, height: 640 } });
+
+    test("home has no sideways scroll at 320px", async ({ page }) => {
+      await openLivingType(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   });
 });
