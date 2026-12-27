@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-27
 **Project:** `digitalseraph-vue`
-**Status:** Draft, pending approval
+**Status:** Approved 2026-12-27
 **Extends:** `2026-04-18-digitalseraph-vue-design.md` (which stays the spec for the `default` theme)
 **Prerequisite:** Phases 1-3 of `2026-12-27-site-review-findings.md` (see section 9)
 
