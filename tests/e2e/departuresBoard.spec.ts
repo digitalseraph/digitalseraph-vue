@@ -51,6 +51,27 @@ test.describe("departures board", () => {
     expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1);
   });
 
+  for (const width of [768, 800, 840, 1024]) {
+    test(`header stays on one line without overflow at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openDeparturesBoard(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const boxes = await page.locator(".db-header__bar > *").evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0),
+      );
+      expect(boxes.length).toBeGreaterThanOrEqual(3);
+      boxes.slice(1).forEach((box, i) => expect(boxes[i]!.right).toBeLessThanOrEqual(box.left));
+      expect(boxes.at(-1)!.right).toBeLessThanOrEqual(width);
+      // The wordmark must not wrap (flex would shrink it to two lines without overflowing).
+      const lines = await page.locator(".db-header .db-wordmark").evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set(Array.from(range.getClientRects(), (r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBe(1);
+    });
+  }
+
   test.describe("phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

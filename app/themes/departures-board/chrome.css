@@ -70,7 +70,7 @@
 :root[data-theme-name="departures-board"] .db-header__bar {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1rem;
   min-height: 4.5rem;
 }
 :root[data-theme-name="departures-board"] .db-wordmark {
@@ -78,6 +78,7 @@
   align-items: center;
   min-height: 44px;
   color: var(--db-ink);
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -101,7 +102,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding-inline: 0.75rem;
+  padding-inline: 0.5rem;
   color: var(--db-muted);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
@@ -118,7 +119,7 @@
 :root[data-theme-name="departures-board"] .db-nav__link[aria-current="page"]::after {
   content: "";
   position: absolute;
-  inset: auto 0.75rem 0.5rem;
+  inset: auto 0.5rem 0.5rem;
   height: 2px;
   background: var(--accent);
 }
