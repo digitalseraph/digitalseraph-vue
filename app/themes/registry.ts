@@ -50,6 +50,8 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     home: () => import("./departures-board/views/HomeView.vue"),
     workIndex: () => import("./departures-board/views/WorkIndexView.vue"),
     workDetail: () => import("./departures-board/views/WorkDetailView.vue"),
+    writingIndex: () => import("./departures-board/views/WritingIndexView.vue"),
+    post: () => import("./departures-board/views/PostView.vue"),
   },
 };
 

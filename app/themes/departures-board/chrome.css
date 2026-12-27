@@ -326,6 +326,25 @@
   border-top: 1px solid var(--db-line);
 }
 
+/* The writing index: year groups under the label row, and the empty state. */
+:root[data-theme-name="departures-board"] .db-year-group + .db-year-group {
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+:root[data-theme-name="departures-board"] .db-year {
+  margin: 0 0 0.75rem;
+  color: var(--db-accent);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+:root[data-theme-name="departures-board"] .db-page__empty {
+  margin: 0;
+  color: var(--db-muted);
+  font-size: 1.0625rem;
+}
+
 /* Shared by the work detail and post views: the article, its prev/next rows and the heading-anchor toast. */
 :root[data-theme-name="departures-board"] .db-article {
   min-width: 0;

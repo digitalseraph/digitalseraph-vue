@@ -117,6 +117,13 @@ test.describe("departures board", () => {
     await expect(page.getByText("Stack", { exact: true })).toBeVisible();
   });
 
+  test("writing: index shows the empty state when nothing is published", async ({ page }) => {
+    await openDeparturesBoard(page, "/writing");
+    await expect(page.getByRole("heading", { level: 1, name: "Writing" })).toBeVisible();
+    await expect(page.getByText("No posts yet.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+  });
+
   test("work detail: ArrowLeft and ArrowRight step through projects", async ({ page }) => {
     await openDeparturesBoard(page, "/work/02-thrivee");
     // The sibling rows mean the index has loaded and the key handler is attached.
