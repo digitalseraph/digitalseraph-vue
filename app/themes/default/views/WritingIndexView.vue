@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { WritingCollectionItem } from "@nuxt/content";
 import PostCard from "~/components/primitives/PostCard.vue";
 import { stemToSlug } from "~/utils/slug";
 
-const { data: posts } = await useAsyncData("all-writing", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+const props = defineProps<{ posts: WritingCollectionItem[] }>();
 
 const postsByYear = computed(() => {
-  type Post = NonNullable<typeof posts.value>[number];
-  const out = new Map<string, Post[]>();
-  for (const p of posts.value ?? []) {
+  const out = new Map<string, WritingCollectionItem[]>();
+  for (const p of props.posts) {
     const year = p.date.slice(0, 4);
     if (!out.has(year)) out.set(year, []);
     out.get(year)!.push(p);

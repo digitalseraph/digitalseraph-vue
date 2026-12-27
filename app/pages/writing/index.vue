@@ -1,4 +1,8 @@
 <script setup lang="ts">
+const { data: posts } = await useAsyncData("all-writing", () =>
+  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
+);
+
 useSeoMeta({
   title: "Writing — digitalseraph",
   description: "Occasional notes on engineering, systems, and shipping.",
@@ -17,5 +21,5 @@ useHead({
 </script>
 
 <template>
-  <ThemedView name="writingIndex" />
+  <ThemedView name="writingIndex" :posts="posts ?? []" />
 </template>

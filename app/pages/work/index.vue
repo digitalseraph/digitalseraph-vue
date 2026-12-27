@@ -1,4 +1,8 @@
 <script setup lang="ts">
+const { data: projects } = await useAsyncData("all-work", () =>
+  queryCollection("work").order("year", "DESC").all()
+);
+
 useSeoMeta({
   title: "Work — digitalseraph",
   ogTitle: "Work — digitalseraph",
@@ -10,5 +14,5 @@ useSeoMeta({
 </script>
 
 <template>
-  <ThemedView name="workIndex" />
+  <ThemedView name="workIndex" :projects="projects ?? []" />
 </template>

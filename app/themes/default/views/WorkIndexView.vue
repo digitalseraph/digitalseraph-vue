@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import ProjectCard from "~/components/primitives/ProjectCard.vue";
 import { stemToSlug } from "~/utils/slug";
+import type { WorkCollectionItem } from "@nuxt/content";
 
-const { data: projects } = await useAsyncData("all-work", () =>
-  queryCollection("work").order("year", "DESC").all()
-);
+defineProps<{ projects: WorkCollectionItem[] }>();
 </script>
 
 <template>
@@ -13,7 +12,7 @@ const { data: projects } = await useAsyncData("all-work", () =>
     <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-10">work</h1>
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       <ProjectCard
-        v-for="p in projects ?? []"
+        v-for="p in projects"
         :key="p.id"
         :slug="stemToSlug(p.stem)"
         :title="p.title"
