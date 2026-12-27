@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
 
 async function openLivingType(page: Page, path = "/") {
@@ -212,17 +211,6 @@ test.describe("living type", () => {
       await dialog.getByRole("link", { name: "About" }).click();
       await expect(page).toHaveURL(/\/about$/);
       await expect(dialog).toHaveCount(0);
-    });
-
-    test("open Menu has no serious a11y violations", async ({ page }) => {
-      await openLivingType(page);
-      await page.getByRole("button", { name: "Menu" }).click();
-      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-        .analyze();
-      const blocking = violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""));
-      expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     });
 
     test("home has no sideways scroll at 390px", async ({ page }) => {

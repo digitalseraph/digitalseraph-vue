@@ -56,3 +56,17 @@ for (const theme of THEMES) {
     });
   }
 }
+
+// The mobile Menu dialog is an overlay only Living type has.
+test.describe("Living type menu", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  for (const mode of MODES) {
+    test(`open Menu has no serious a11y violations (living-type, ${mode})`, async ({ page }) => {
+      await open(page, "/", "living-type", mode);
+      await page.getByRole("button", { name: "Menu" }).click();
+      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+      await expectNoBlocking(page);
+    });
+  }
+});
