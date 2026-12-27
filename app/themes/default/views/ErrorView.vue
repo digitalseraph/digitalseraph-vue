@@ -1,40 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { didYouMean, type Candidate } from "~/utils/didYouMean";
+import { useErrorSuggestion } from "~/composables/useErrorSuggestion";
 
 defineProps<{ error: { statusCode: number; message?: string; url?: string } }>();
 
-const route = useRoute();
-const path = route.fullPath;
-
-const { projects, posts } = useContentIndex();
-
-const candidates = computed<Candidate[]>(() => {
-  const base: Candidate[] = [
-    { path: "/", label: "home" },
-    { path: "/about", label: "about" },
-    { path: "/work", label: "work" },
-    { path: "/resume", label: "resume" },
-    { path: "/writing", label: "writing" },
-    { path: "/contact", label: "contact" },
-  ];
-  const projectCandidates = projects.value.map((p) => ({ path: `/work/${p.slug}`, label: p.title }));
-  const postCandidates = posts.value.map((p) => ({ path: `/writing/${p.slug}`, label: p.title }));
-  return [...base, ...projectCandidates, ...postCandidates];
-});
-
-const suggestion = computed(() => didYouMean(path, candidates.value));
+const path = useRoute().fullPath;
+const { suggestion, onLinkClick } = useErrorSuggestion();
 
 function go(to: string) {
   clearError({ redirect: to });
-}
-
-// Plain left-click clears the error and navigates; modified clicks fall through to the browser (new tab etc.).
-function onLinkClick(e: MouseEvent, to: string) {
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-  e.preventDefault();
-  go(to);
 }
 </script>
 

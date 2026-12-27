@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick, onBeforeUnmount } from "vue";
+import { useMenuButton } from "~/composables/useMenuButton";
 import { useThemePicker } from "~/composables/useThemePicker";
 import type { ThemeId } from "~/themes/ids";
 
@@ -7,42 +7,9 @@ import type { ThemeId } from "~/themes/ids";
 const props = withDefaults(defineProps<{ placement?: "down" | "up" }>(), { placement: "down" });
 const { options, choose } = useThemePicker();
 
-const open = ref(false);
-const root = ref<HTMLElement | null>(null);
-const button = ref<HTMLButtonElement | null>(null);
-const itemEls = ref<HTMLElement[]>([]);
-
-function focusItem(index: number) {
-  const count = options.value.length;
-  itemEls.value[(index + count) % count]?.focus();
-}
-
-function onDocPointer(e: Event) {
-  if (root.value && !root.value.contains(e.target as Node)) close(false);
-}
-
-async function openMenu(focusIndex = 0) {
-  open.value = true;
-  document.addEventListener("pointerdown", onDocPointer);
-  await nextTick();
-  focusItem(focusIndex);
-}
-
-function close(returnFocus: boolean) {
-  open.value = false;
-  document.removeEventListener("pointerdown", onDocPointer);
-  if (returnFocus) button.value?.focus();
-}
-
-function onButtonKey(e: KeyboardEvent) {
-  if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    openMenu(0);
-  } else if (e.key === "ArrowUp") {
-    e.preventDefault();
-    openMenu(options.value.length - 1);
-  }
-}
+const { open, root, button, itemEls, openMenu, close, onButtonKey, onItemKey } = useMenuButton(
+  () => options.value.length,
+);
 
 function onButtonClick() {
   if (open.value) close(false);
@@ -54,30 +21,14 @@ function pick(id: ThemeId | null) {
   close(true);
 }
 
-function onItemKey(e: KeyboardEvent, index: number, id: ThemeId | null) {
-  const moves: Record<string, number> = {
-    ArrowDown: index + 1,
-    ArrowUp: index - 1,
-    Home: 0,
-    End: options.value.length - 1,
-  };
-  if (e.key in moves) {
-    e.preventDefault();
-    focusItem(moves[e.key]!);
-  } else if (e.key === "Enter" || e.key === " ") {
+function onOptionKey(e: KeyboardEvent, index: number, id: ThemeId | null) {
+  if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
     pick(id);
-  } else if (e.key === "Escape") {
-    e.preventDefault();
-    // Keep the mobile nav dialog's window-level Escape handler from also closing it.
-    e.stopPropagation();
-    close(true);
-  } else if (e.key === "Tab") {
-    close(false);
+  } else {
+    onItemKey(e, index);
   }
 }
-
-onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer));
 </script>
 
 <template>
@@ -110,7 +61,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer))
         :aria-checked="option.selected"
         class="theme-picker__item"
         @click="pick(option.id)"
-        @keydown="onItemKey($event, i, option.id)"
+        @keydown="onOptionKey($event, i, option.id)"
       >
         <span class="theme-picker__mark" aria-hidden="true">{{ option.selected ? "●" : "○" }}</span>
         {{ option.label }}

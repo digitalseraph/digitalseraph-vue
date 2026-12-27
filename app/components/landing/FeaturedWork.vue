@@ -2,11 +2,10 @@
 import SectionReveal from "~/components/primitives/SectionReveal.vue";
 import ProjectCard from "~/components/primitives/ProjectCard.vue";
 import SectionKicker from "~/components/primitives/SectionKicker.vue";
+import { useFeaturedWork } from "~/composables/useHomeContent";
 import { stemToSlug } from "~/utils/slug";
 
-const { data: projects } = await useAsyncData("featured-work", () =>
-  queryCollection("work").where("featured", "=", true).order("year", "DESC").all()
-);
+const projects = useFeaturedWork();
 </script>
 
 <template>
@@ -20,7 +19,7 @@ const { data: projects } = await useAsyncData("featured-work", () =>
     </div>
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       <ProjectCard
-        v-for="p in projects ?? []"
+        v-for="p in projects"
         :key="p.id"
         :slug="stemToSlug(p.stem)"
         :title="p.title"
