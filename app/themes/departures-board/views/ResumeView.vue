@@ -33,13 +33,13 @@ function downloadPdf() {
           <button type="button" class="m-btn m-btn--primary db-resume__pdf" @click="downloadPdf">Download PDF</button>
         </header>
 
-        <section class="db-resume__section">
-          <DbBoard :rows="[{ text: 'Summary', as: 'h2', size: 'status' }]" :enter="false" />
+        <section class="db-resume__section" aria-labelledby="resume-summary">
+          <DbBoard :rows="[{ text: 'Summary', id: 'resume-summary', as: 'h2', size: 'status' }]" :enter="false" />
           <p class="db-resume__summary">{{ r.summary }}</p>
         </section>
 
-        <section class="db-resume__section">
-          <DbBoard :rows="[{ text: 'Experience', as: 'h2', size: 'status' }]" :enter="false" />
+        <section class="db-resume__section" aria-labelledby="resume-experience">
+          <DbBoard :rows="[{ text: 'Experience', id: 'resume-experience', as: 'h2', size: 'status' }]" :enter="false" />
           <ol class="db-rows db-resume__roles" role="list">
             <li v-for="(role, i) in r.experience" :key="i" class="db-resume__entry">
               <div class="db-row db-row--2 db-resume__role">
@@ -59,8 +59,8 @@ function downloadPdf() {
           </ol>
         </section>
 
-        <section class="db-resume__section">
-          <DbBoard :rows="[{ text: 'Skills', as: 'h2', size: 'status' }]" :enter="false" />
+        <section class="db-resume__section" aria-labelledby="resume-skills">
+          <DbBoard :rows="[{ text: 'Skills', id: 'resume-skills', as: 'h2', size: 'status' }]" :enter="false" />
           <dl class="db-resume__skills">
             <div v-for="g in r.skills" :key="g.group" class="db-resume__skill">
               <dt>{{ g.group }}</dt>
@@ -69,8 +69,8 @@ function downloadPdf() {
           </dl>
         </section>
 
-        <section class="db-resume__section">
-          <DbBoard :rows="[{ text: 'Education', as: 'h2', size: 'status' }]" :enter="false" />
+        <section class="db-resume__section" aria-labelledby="resume-education">
+          <DbBoard :rows="[{ text: 'Education', id: 'resume-education', as: 'h2', size: 'status' }]" :enter="false" />
           <ul class="db-resume__list" role="list">
             <li v-for="(ed, i) in r.education" :key="i">
               <p class="db-resume__item">{{ ed.degree }}<span v-if="ed.field">, {{ ed.field }}</span></p>
@@ -79,8 +79,8 @@ function downloadPdf() {
           </ul>
         </section>
 
-        <section v-if="r.certifications.length" class="db-resume__section">
-          <DbBoard :rows="[{ text: 'Certifications', as: 'h2', size: 'status' }]" :enter="false" />
+        <section v-if="r.certifications.length" class="db-resume__section" aria-labelledby="resume-certifications">
+          <DbBoard :rows="[{ text: 'Certifications', id: 'resume-certifications', as: 'h2', size: 'status' }]" :enter="false" />
           <ul class="db-resume__list" role="list">
             <li v-for="(c, i) in r.certifications" :key="i">
               <p class="db-resume__item">{{ c.name }}<span v-if="c.code"> ({{ c.code }})</span></p>

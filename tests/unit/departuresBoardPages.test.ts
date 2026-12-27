@@ -60,6 +60,7 @@ describe("departures board about", () => {
     expect(wrapper.get("h1 .sr-only").text()).toBe("About");
     expect(wrapper.get(".db-board").attributes("data-enter")).toBeUndefined();
     expect(wrapper.get(".prose .body").text()).toBe("Body");
+    expect(wrapper.get("section").attributes("aria-labelledby")).toBe(wrapper.get("h1").attributes("id"));
   });
 });
 
@@ -78,6 +79,7 @@ describe("departures board contact", () => {
   it("shows the email as a mailto link plus GitHub and LinkedIn", async () => {
     const wrapper = await mountSuspended(ContactView);
     expect(wrapper.get("h1 .sr-only").text()).toBe("Contact");
+    expect(wrapper.get("section").attributes("aria-labelledby")).toBe(wrapper.get("h1").attributes("id"));
     expect(wrapper.get('a[href="mailto:ada@example.com"]').text()).toBe("ada@example.com");
     expect(wrapper.get('a[href="https://github.com/ada"]').text()).toBe("GitHub");
     expect(wrapper.get('a[href="https://linkedin.com/in/ada-in"]').text()).toBe("LinkedIn");
@@ -107,6 +109,8 @@ describe("departures board contact", () => {
 });
 
 describe("departures board résumé", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("has the name as h1, one timetable row per role, a dl of skills and the print view", async () => {
     const wrapper = await mountSuspended(ResumeView);
     const doc = wrapper.get(".db-resume");
@@ -121,6 +125,9 @@ describe("departures board résumé", () => {
     expect(roles[0]!.text()).toContain("present");
     expect(roles[0]!.text()).toContain("Remote");
     expect(doc.findAll("h2 .sr-only").map((h) => h.text())).toEqual(["Summary", "Experience", "Skills", "Education", "Certifications"]);
+    for (const section of doc.findAll("section")) {
+      expect(section.attributes("aria-labelledby")).toBe(section.get("h2").attributes("id"));
+    }
     expect(doc.get("dl dt").text()).toBe("Languages");
     expect(doc.get('a[href="mailto:ada@example.com"]').exists()).toBe(true);
     expect(wrapper.find(".print-view").exists()).toBe(true);
@@ -133,7 +140,6 @@ describe("departures board résumé", () => {
     await wrapper.get("button.m-btn").trigger("click");
     expect(wrapper.get("button.m-btn").text()).toBe("Download PDF");
     expect(print).toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 });
 

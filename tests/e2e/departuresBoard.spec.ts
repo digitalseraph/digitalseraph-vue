@@ -211,6 +211,15 @@ test.describe("departures board", () => {
     await expect(page.locator(".print-view")).toBeVisible();
   });
 
+  test("résumé: a fresh direct load styles the role rows as a grid with the board font", async ({ page }) => {
+    await openDeparturesBoard(page, "/resume");
+    const row = page.locator(".db-resume__role").first();
+    await expect(row).toBeVisible();
+    expect(await row.evaluate((el) => getComputedStyle(el).display)).toBe("grid");
+    const font = await row.locator("h3").evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(font.startsWith('"Martian Mono"')).toBe(true);
+  });
+
   test("404: a direct load of a missing URL is themed, has one h1 and links Home", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("ds-theme-name", "departures-board"));
     await page.goto("/nope");

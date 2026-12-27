@@ -26,10 +26,10 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-  <section class="db-page">
+  <section class="db-page" aria-labelledby="contact-title">
     <div class="db-wrap">
       <div class="db-page__title">
-        <DbBoard :rows="[{ text: 'Contact', as: 'h1', size: 'title' }]" :enter="false" />
+        <DbBoard :rows="[{ text: 'Contact', id: 'contact-title', as: 'h1', size: 'title' }]" :enter="false" />
       </div>
       <template v-if="contact">
         <a :href="mailto" class="m-link db-contact__email">{{ contact.email }}</a>

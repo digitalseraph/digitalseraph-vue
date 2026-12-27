@@ -459,6 +459,92 @@
   opacity: 0;
 }
 
+/* Timetable rows (DbRow, and the résumé's non-link roles) and the label row above a list. Lives here, not in DbRow.vue,
+   so views that do not import DbRow still get the styles. */
+/* One timetable row. The title comes first in the DOM (it names the link), the first cell is placed
+   left of it. Columns come from a class per cell count, the same class the list's label row uses, so
+   rows and labels share fixed tracks. Integer lines, never calc(): a rejected calc() falls back silently. */
+:root[data-theme-name="departures-board"] .db-row--1 {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+:root[data-theme-name="departures-board"] .db-row--2 {
+  grid-template-columns: 7.5rem minmax(0, 1fr) minmax(0, 16rem);
+}
+:root[data-theme-name="departures-board"] .db-row--3 {
+  grid-template-columns: 7.5rem minmax(0, 1fr) minmax(0, 12rem) minmax(0, 12rem);
+}
+
+:root[data-theme-name="departures-board"] .db-row {
+  display: grid;
+  column-gap: 2rem;
+  align-items: baseline;
+  padding: 1.25rem 0.75rem 1.25rem 1.25rem;
+  /* Reaches past the content edges so the amber edge sits outside the text; the text stays on the edges. */
+  margin-inline: -1.25rem -0.75rem;
+}
+:root[data-theme-name="departures-board"] .db-rows > li {
+  border-bottom: 1px solid var(--db-line);
+}
+:root[data-theme-name="departures-board"] .db-row > * {
+  grid-row: 1;
+}
+:root[data-theme-name="departures-board"] .db-row__title {
+  grid-column: 2;
+  margin: 0;
+  color: var(--db-ink);
+  font-family: var(--font-mono);
+  font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
+  font-weight: 500;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+:root[data-theme-name="departures-board"] .db-row__cell {
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme-name="departures-board"] .db-row__cell:nth-child(2) {
+  grid-column: 1;
+  color: var(--db-ink);
+}
+:root[data-theme-name="departures-board"] .db-row__cell:nth-child(3) {
+  grid-column: 3;
+}
+:root[data-theme-name="departures-board"] .db-row__cell:nth-child(4) {
+  grid-column: 4;
+}
+:root[data-theme-name="departures-board"] .db-row:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The column labels above a list: once, hidden from assistive tech (each cell speaks its own label). */
+:root[data-theme-name="departures-board"] .db-cols {
+  display: grid;
+  column-gap: 2rem;
+  padding-bottom: 0.75rem;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Narrow: the title on its own line, the cells in a line under it; the label row would not line up, so it goes. */
+@media (max-width: 767px) {
+  :root[data-theme-name="departures-board"] .db-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.25rem;
+  }
+  :root[data-theme-name="departures-board"] .db-row__title {
+    flex-basis: 100%;
+  }
+  :root[data-theme-name="departures-board"] .db-cols {
+    display: none;
+  }
+}
+
 /* About: the article body at reading width, under the page's board header. */
 :root[data-theme-name="departures-board"] .db-about__body {
   margin-top: 0;
@@ -643,6 +729,12 @@
 :root[data-theme-name="departures-board"] .db-error__status .db-board__row--name {
   font-size: clamp(3rem, 14vw, 7rem);
   color: var(--accent);
+}
+:root[data-theme-name="departures-board"] .db-error .db-page__title .db-board__word {
+  /* Words stay whole groups, but a token longer than the screen may wrap tile by tile. */
+  flex-wrap: wrap;
+  max-width: 100%;
+  white-space: normal;
 }
 :root[data-theme-name="departures-board"] .db-error__suggest-line {
   margin: 0;

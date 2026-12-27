@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { layoutBoard } from "../boardTiles";
 
-type Row = { text: string; as: "h1" | "h2" | "p"; size: "name" | "title" | "status" };
+type Row = { text: string; id?: string; as: "h1" | "h2" | "p"; size: "name" | "title" | "status" };
 
 const props = defineProps<{ rows: Row[]; enter: boolean }>();
 
@@ -14,7 +14,7 @@ const laid = computed(() => {
 
 <template>
   <div class="db-board" :data-enter="enter ? '' : undefined">
-    <component :is="row.as" v-for="(row, r) in laid" :key="r" class="db-board__row" :class="`db-board__row--${row.size}`">
+    <component :is="row.as" v-for="(row, r) in laid" :id="row.id" :key="r" class="db-board__row" :class="`db-board__row--${row.size}`">
       <span class="sr-only">{{ row.text }}</span>
       <span class="db-board__tiles" aria-hidden="true">
         <span v-for="(word, w) in row.words" :key="w" class="db-board__word">
