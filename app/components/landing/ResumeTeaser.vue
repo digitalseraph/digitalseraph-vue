@@ -61,11 +61,6 @@ function clearAllTimers() {
 
 async function typeCommand(text: string, speed = 35): Promise<void> {
   return new Promise((resolve) => {
-    if (reduced.value) {
-      typedCommand.value = text;
-      resolve();
-      return;
-    }
     let i = 0;
     const tick = () => {
       i++;
@@ -86,16 +81,16 @@ async function runScene(scene: Scene) {
   await typeCommand(scene.command);
   if (!running) return;
   // Pause after command
-  await new Promise<void>((resolve) => schedule(() => resolve(), reduced.value ? 0 : 400));
+  await new Promise<void>((resolve) => schedule(() => resolve(), 400));
   if (!running) return;
   // Fade results in
   for (let i = 0; i < scene.results.length; i++) {
     if (!running) return;
     visibleResultCount.value = i + 1;
-    await new Promise<void>((resolve) => schedule(() => resolve(), reduced.value ? 0 : 150));
+    await new Promise<void>((resolve) => schedule(() => resolve(), 150));
   }
   // Hold
-  await new Promise<void>((resolve) => schedule(() => resolve(), reduced.value ? 0 : 1800));
+  await new Promise<void>((resolve) => schedule(() => resolve(), 1800));
 }
 
 async function loop() {
@@ -107,19 +102,26 @@ async function loop() {
   }
 }
 
-watch(visible, (v) => {
-  if (v && !running) {
-    loop();
-  } else if (!v && running) {
-    running = false;
-    clearAllTimers();
-  }
-});
-
-onBeforeUnmount(() => {
+function stop() {
   running = false;
   clearAllTimers();
-});
+}
+
+// Reduced motion: one complete scene, no loop (cycling scenes would flash).
+function showStaticScene() {
+  stop();
+  sceneIndex.value = 0;
+  typedCommand.value = scenes[0]!.command;
+  visibleResultCount.value = scenes[0]!.results.length;
+}
+
+watch([visible, reduced], ([isVisible, isReduced]) => {
+  if (isReduced) showStaticScene();
+  else if (isVisible && !running) loop();
+  else if (!isVisible && running) stop();
+}, { immediate: true });
+
+onBeforeUnmount(stop);
 
 const currentScene = computed(() => scenes[sceneIndex.value]!);
 </script>
