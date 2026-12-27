@@ -45,7 +45,18 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     resume: () => import("./living-type/views/ResumeView.vue"),
     error: () => import("./living-type/views/ErrorView.vue"),
   },
-  "departures-board": {},
+  "departures-board": {
+    layout: () => import("./departures-board/views/LayoutView.vue"),
+    home: () => import("./departures-board/views/HomeView.vue"),
+    workIndex: () => import("./departures-board/views/WorkIndexView.vue"),
+    workDetail: () => import("./departures-board/views/WorkDetailView.vue"),
+    writingIndex: () => import("./departures-board/views/WritingIndexView.vue"),
+    post: () => import("./departures-board/views/PostView.vue"),
+    about: () => import("./departures-board/views/AboutView.vue"),
+    contact: () => import("./departures-board/views/ContactView.vue"),
+    resume: () => import("./departures-board/views/ResumeView.vue"),
+    error: () => import("./departures-board/views/ErrorView.vue"),
+  },
 };
 
 let views: Readonly<ThemeViews> = THEME_VIEWS;

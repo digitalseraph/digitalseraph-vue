@@ -43,6 +43,12 @@ describe("living-type", () => {
   });
 });
 
+describe("departures-board", () => {
+  it("defines every view name", () => {
+    for (const name of VIEW_NAMES) expect(THEME_VIEWS["departures-board"][name], name).toBeTypeOf("function");
+  });
+});
+
 describe("preloadTheme", () => {
   const views = (loader: ViewLoader) => ({
     default: {},

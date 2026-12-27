@@ -1,0 +1,76 @@
+/* Departures board tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away.
+   Dark is the default mode; `data-theme="light"` flips it. Both selectors outrank default's `:root[data-theme="light"]`. */
+
+:root[data-theme-name="departures-board"] {
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  font-family: var(--font-display);
+}
+
+:root[data-theme-name="departures-board"]:not([data-theme="light"]) {
+  --db-ground: #1d1f22;
+  --db-tile: #2a2d31;
+  --db-ink: #f3f1ea;
+  --db-muted: #a3a7ad;
+  --db-line: #4a4f56;
+  --db-accent: #f2b33d;
+  --db-on-accent: #1d1f22;
+  --db-seam: rgba(0, 0, 0, 0.45);
+  --canvas: var(--db-ground);
+  --canvas-raised: var(--db-tile);
+  --line: var(--db-line);
+  --text: var(--db-ink);
+  --text-muted: var(--db-muted);
+  --text-dim: var(--db-muted);
+  --accent: var(--db-accent);
+  --accent-glow: color-mix(in srgb, var(--db-accent) 30%, transparent);
+  --on-accent: var(--db-on-accent);
+  color-scheme: dark;
+}
+
+:root[data-theme-name="departures-board"][data-theme="light"] {
+  --db-ground: #eceef0;
+  --db-tile: #dfe2e6;
+  --db-ink: #1d1f22;
+  --db-muted: #50555c;
+  --db-line: #b9bdc3;
+  --db-accent: #8a5a00;
+  --db-on-accent: #ffffff;
+  --db-seam: rgba(0, 0, 0, 0.12);
+  --canvas: var(--db-ground);
+  --canvas-raised: var(--db-tile);
+  --line: var(--db-line);
+  --text: var(--db-ink);
+  --text-muted: var(--db-muted);
+  --text-dim: var(--db-muted);
+  --accent: var(--db-accent);
+  --accent-glow: color-mix(in srgb, var(--db-accent) 30%, transparent);
+  --on-accent: var(--db-on-accent);
+  color-scheme: light;
+}
+
+/* Print is always light ink on paper. Default's print inversion is a bare `:root`, which the dark rule
+   above outranks; this repeats the dark selector later so it wins on order. */
+@media print {
+  :root[data-theme-name="departures-board"]:not([data-theme="light"]) {
+    --db-ground: #eceef0;
+    --db-tile: #dfe2e6;
+    --db-ink: #1d1f22;
+    --db-muted: #50555c;
+    --db-line: #b9bdc3;
+    --db-accent: #8a5a00;
+    --db-on-accent: #ffffff;
+    --db-seam: rgba(0, 0, 0, 0.12);
+    --canvas: var(--db-ground);
+    --canvas-raised: var(--db-tile);
+    --line: var(--db-line);
+    --text: var(--db-ink);
+    --text-muted: var(--db-muted);
+    --text-dim: var(--db-muted);
+    --accent: var(--db-accent);
+    --accent-glow: color-mix(in srgb, var(--db-accent) 30%, transparent);
+    --on-accent: var(--db-on-accent);
+    color-scheme: light;
+  }
+}

@@ -3,7 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 
 const PAGES = ["/", "/about", "/work", "/work/01-jump", "/writing", "/resume", "/contact"];
 const MODES = ["dark", "light"] as const;
-const THEMES = ["default", "living-type"] as const;
+const THEMES = ["default", "living-type", "departures-board"] as const;
+const MENU_THEMES = ["living-type", "departures-board"] as const;
 const BLOCKING = ["serious", "critical"];
 
 // Reduced motion shows every section at full opacity so axe sees (and measures) all content.
@@ -57,16 +58,18 @@ for (const theme of THEMES) {
   }
 }
 
-// The mobile Menu dialog is an overlay only Living type has.
-test.describe("Living type menu", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+// The mobile Menu dialog is an overlay only the non-default themes have.
+for (const theme of MENU_THEMES) {
+  test.describe(`${theme} menu`, () => {
+    test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const mode of MODES) {
-    test(`open Menu has no serious a11y violations (living-type, ${mode})`, async ({ page }) => {
-      await open(page, "/", "living-type", mode);
-      await page.getByRole("button", { name: "Menu" }).click();
-      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
-      await expectNoBlocking(page);
-    });
-  }
-});
+    for (const mode of MODES) {
+      test(`open Menu has no serious a11y violations (${theme}, ${mode})`, async ({ page }) => {
+        await open(page, "/", theme, mode);
+        await page.getByRole("button", { name: "Menu" }).click();
+        await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+        await expectNoBlocking(page);
+      });
+    }
+  });
+}
