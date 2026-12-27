@@ -1,4 +1,5 @@
 // @vitest-environment nuxt
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import DbBoard from "~/themes/departures-board/components/DbBoard.vue";
@@ -29,11 +30,16 @@ describe("DbBoard", () => {
     expect(w.find("h1 [aria-hidden='true']").text()).toBe("DavidMiller");
   });
 
-  it("makes every word group a nowrap group", async () => {
+  it("renders one word group per word", async () => {
     const w = await mountSuspended(DbBoard, { props: { rows, enter: false } });
-    const words = w.findAll(".db-board__word");
-    expect(words).toHaveLength(2 + 2 + 3);
-    expect(words.every((x) => x.classes().includes("db-board__word"))).toBe(true);
+    expect(w.findAll(".db-board__word")).toHaveLength(2 + 2 + 3);
+  });
+
+  it("styles word groups as nowrap", () => {
+    const css = readFileSync("app/themes/departures-board/components/DbBoard.vue", "utf8");
+    const start = css.indexOf(".db-board__word {");
+    expect(start).toBeGreaterThan(-1);
+    expect(css.slice(start, css.indexOf("}", start))).toContain("white-space: nowrap");
   });
 
   it("sets no --d and no data-enter when enter is false", async () => {

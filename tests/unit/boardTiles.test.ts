@@ -41,4 +41,14 @@ describe("layoutBoard", () => {
   it("handles a single tile without dividing by zero", () => {
     expect(layoutBoard(["A"])[0]!.words[0]![0]!.delayMs).toBe(0);
   });
+
+  it("keeps row starts 0/220/440 for three rows", () => {
+    const rows = layoutBoard(["A", "B", "C"]);
+    expect(rows.map((r) => r.words[0]![0]!.delayMs)).toEqual([0, 220, 440]);
+  });
+
+  it("finishes 19 rows of 40 characters inside the board time", () => {
+    const rows = layoutBoard(Array.from({ length: 19 }, () => "X".repeat(40)));
+    for (const t of rows.flatMap((r) => r.words.flat())) expect(t.delayMs + TILE_FLIP_MS).toBeLessThanOrEqual(BOARD_DONE_MS);
+  });
 });
