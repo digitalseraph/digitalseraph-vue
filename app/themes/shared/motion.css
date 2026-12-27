@@ -1,0 +1,198 @@
+/* Shared theme motion layer. Classes are `.m-` prefixed and inert until a theme's markup uses them.
+   Timing comes from inline custom properties: `--d` (delay in ms) and `--m-row-edge` (row edge colour).
+   Entrance classes animate only under an ancestor with [data-enter]; without it they render their final state. */
+
+:root {
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-card-in: 180ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Entrance */
+.m-line {
+  display: block;
+  overflow: hidden;
+  /* Room for descenders inside the mask without moving the layout. */
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.m-line > span {
+  display: inline-block;
+}
+.m-rule {
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+[data-enter] .m-line > span {
+  animation: m-rise 700ms var(--ease-enter) both;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+[data-enter] .m-up {
+  animation: m-fade-up 520ms var(--ease-enter) both;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+[data-enter] .m-rule {
+  animation: m-scale-in 700ms var(--ease-io) both;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+
+@keyframes m-rise {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+@keyframes m-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes m-scale-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Buttons: pills, at least 44px tall */
+.m-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--m-out) var(--ease),
+    background-color var(--m-out) var(--ease),
+    border-color var(--m-out) var(--ease),
+    color var(--m-out) var(--ease);
+}
+.m-btn--primary {
+  background: var(--accent);
+  color: var(--on-accent, var(--canvas));
+}
+.m-btn--secondary {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text);
+}
+.m-btn:active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: var(--m-press);
+}
+
+/* Links draw a 1px underline from the left and leave to the right */
+.m-link {
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) right bottom / 0 1px no-repeat;
+  transition: background-size var(--m-out) var(--ease), color var(--m-out) var(--ease);
+}
+
+/* Linked rows: the edge sits off to the left until hover */
+.m-row {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+.m-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--m-row-edge, var(--accent));
+  transform: translateX(-100%);
+  transition: transform var(--m-out) var(--ease);
+}
+.m-row__title {
+  display: inline-block;
+  transition: transform var(--m-out) var(--ease), color var(--m-out) var(--ease);
+}
+
+/* Hero letters */
+.m-letter {
+  display: inline-block;
+  transition: font-weight 260ms var(--ease), color 260ms var(--ease);
+}
+
+/* Focus is never transitioned */
+.m-btn:focus-visible,
+.m-link:focus-visible,
+.m-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .m-btn--primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  }
+  .m-btn--secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .m-row:hover .m-row__title,
+  .m-link:hover,
+  .m-letter:hover {
+    color: var(--accent);
+  }
+
+  /* Movement only when motion is welcome; reduced motion keeps the colour changes above. */
+  @media (prefers-reduced-motion: no-preference) {
+    .m-btn:hover {
+      transform: translateY(-1px);
+      transition-duration: var(--m-in);
+    }
+    .m-btn:hover:active {
+      transform: translateY(1px) scale(0.985);
+      transition-duration: var(--m-press);
+    }
+    .m-link:hover {
+      background-position: left bottom;
+      background-size: 100% 1px;
+      transition-duration: var(--m-in);
+    }
+    .m-row:hover::before {
+      transform: translateX(0);
+      transition-duration: var(--m-in);
+    }
+    .m-row:hover .m-row__title {
+      transform: translateX(6px);
+      transition-duration: var(--m-in);
+    }
+    .m-letter:hover {
+      font-weight: 300;
+    }
+  }
+}
+
+/* Reduced motion: everything rests in its final state; hover changes colour only */
+@media (prefers-reduced-motion: reduce) {
+  [data-enter] .m-line > span,
+  [data-enter] .m-up,
+  [data-enter] .m-rule {
+    animation: none;
+  }
+  .m-btn,
+  .m-btn:active,
+  .m-row__title,
+  .m-letter {
+    transform: none;
+    transition-property: color, background-color, border-color;
+  }
+  .m-link {
+    transition-property: color;
+  }
+  .m-row::before {
+    transition: none;
+  }
+}

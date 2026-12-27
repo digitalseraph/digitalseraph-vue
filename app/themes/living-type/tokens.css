@@ -1,0 +1,58 @@
+/* Living type tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away.
+   Dark is the default mode; `data-theme="light"` flips it. Both selectors outrank default's `:root[data-theme="light"]`. */
+
+:root[data-theme-name="living-type"] {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono: "Bricolage Grotesque", system-ui, sans-serif;
+
+  /* Major third (1.25) type scale; the top steps are fluid. */
+  --lt-step-0: 1rem;
+  --lt-step-1: 1.25rem;
+  --lt-step-2: 1.5625rem;
+  --lt-step-3: clamp(1.75rem, 1.4rem + 1.2vw, 1.953rem);
+  --lt-step-4: clamp(2rem, 1.5rem + 2vw, 2.441rem);
+  --lt-step-5: clamp(2.25rem, 1.6rem + 2.8vw, 3.052rem);
+  --lt-name: clamp(3.25rem, 10.5vw, 8rem);
+
+  font-family: var(--font-display);
+}
+
+:root[data-theme-name="living-type"]:not([data-theme="light"]) {
+  --lt-ground: #17181b;
+  --lt-surface: #202226;
+  --lt-ink: #ececee;
+  --lt-muted: #a2a6ad;
+  --lt-line: #34373d;
+  --lt-accent: #d9737f;
+  --lt-on-accent: #17181b;
+  --canvas: var(--lt-ground);
+  --canvas-raised: var(--lt-surface);
+  --line: var(--lt-line);
+  --text: var(--lt-ink);
+  --text-muted: var(--lt-muted);
+  --text-dim: var(--lt-muted);
+  --accent: var(--lt-accent);
+  --accent-glow: color-mix(in srgb, var(--lt-accent) 30%, transparent);
+  --on-accent: var(--lt-on-accent);
+  color-scheme: dark;
+}
+
+:root[data-theme-name="living-type"][data-theme="light"] {
+  --lt-ground: #eceef0;
+  --lt-surface: #f7f8f9;
+  --lt-ink: #1b1c1f;
+  --lt-muted: #5c6066;
+  --lt-line: #cfd3d8;
+  --lt-accent: #8c2232;
+  --lt-on-accent: #ffffff;
+  --canvas: var(--lt-ground);
+  --canvas-raised: var(--lt-surface);
+  --line: var(--lt-line);
+  --text: var(--lt-ink);
+  --text-muted: var(--lt-muted);
+  --text-dim: var(--lt-muted);
+  --accent: var(--lt-accent);
+  --accent-glow: color-mix(in srgb, var(--lt-accent) 30%, transparent);
+  --on-accent: var(--lt-on-accent);
+  color-scheme: light;
+}
