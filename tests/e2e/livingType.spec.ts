@@ -91,6 +91,48 @@ test.describe("living type", () => {
     await expect(page.locator("a.lt-row")).toHaveCount(0);
   });
 
+  test("about: h1 and the about body", async ({ page }) => {
+    await openLivingType(page, "/about");
+    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "What I bring to a team" })).toBeVisible();
+  });
+
+  test("contact: email link, copy pill says Copied, GitHub and LinkedIn", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openLivingType(page, "/contact");
+    await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /@/ }).first()).toHaveAttribute("href", /^mailto:/);
+    await page.getByRole("button", { name: "Copy email" }).click();
+    await expect(page.locator("[aria-live='polite']")).toHaveText("Copied");
+    await expect(page.locator("[aria-live='polite']")).toHaveText("", { timeout: 4000 });
+    await expect(page.getByRole("link", { name: "GitHub" }).last()).toBeVisible();
+    await expect(page.getByRole("link", { name: "LinkedIn" }).last()).toBeVisible();
+  });
+
+  test("résumé: name h1, one h3 per role, skills as a dl, hidden in print in favour of the print view", async ({ page }) => {
+    await openLivingType(page, "/resume");
+    await expect(page.getByRole("heading", { level: 1, name: "David Miller" })).toBeVisible();
+    expect(await page.locator(".lt-resume h3").count()).toBeGreaterThanOrEqual(5);
+    await expect(page.locator(".lt-resume dl dt").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".lt-resume")).toBeHidden();
+    await expect(page.locator(".print-view")).toBeVisible();
+  });
+
+  test("404: a direct load of a missing URL is themed, has one h1 and links Home", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ds-theme-name", "living-type"));
+    await page.goto("/nope");
+    await expect(page.locator("html[data-theme-name='living-type']")).toBeAttached();
+    await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+    expect(font.startsWith('"Bricolage Grotesque"')).toBe(true);
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1, name: "David Miller" })).toBeVisible();
+  });
+
   test.describe("with motion and a fine pointer", () => {
     test.use({ reducedMotion: "no-preference", hasTouch: false });
 

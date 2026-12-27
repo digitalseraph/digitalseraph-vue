@@ -40,6 +40,10 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     workDetail: () => import("./living-type/views/WorkDetailView.vue"),
     writingIndex: () => import("./living-type/views/WritingIndexView.vue"),
     post: () => import("./living-type/views/PostView.vue"),
+    about: () => import("./living-type/views/AboutView.vue"),
+    contact: () => import("./living-type/views/ContactView.vue"),
+    resume: () => import("./living-type/views/ResumeView.vue"),
+    error: () => import("./living-type/views/ErrorView.vue"),
   },
   "departures-board": {},
 };

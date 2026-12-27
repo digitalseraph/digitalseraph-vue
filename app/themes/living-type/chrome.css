@@ -324,3 +324,12 @@
 :root[data-theme-name="living-type"] .lt-toast-leave-to {
   opacity: 0;
 }
+
+/* Print: the page is paper; /resume prints its own document. */
+@media print {
+  :root[data-theme-name="living-type"] .lt-header,
+  :root[data-theme-name="living-type"] .lt-skip,
+  :root[data-theme-name="living-type"] .lt-toast {
+    display: none !important;
+  }
+}
