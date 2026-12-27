@@ -169,6 +169,9 @@ Both themes follow one motion system, taken from the taste-skill rules (`motion.
 - Only Studio's routes (`/_studio`, `/__nuxt_studio/auth/*`) run as server code.
 - Update `wrangler.toml` for a Worker with static assets: `html_handling = "drop-trailing-slash"` and `not_found_handling = "404-page"`. The same settings are in the performance findings.
 - Studio's docs don't cover Cloudflare Workers. The first implementation step is a spike proving that login, editing and committing work on the Workers preset. If it fails, stop and come back before going further.
+- **Where the spike runs (decided):** a separate throwaway Worker, `digitalseraph-vue-studio-spike` on workers.dev, never the production Worker. `wrangler.staging-migrate.toml` is not a staging site: it uses the production Worker name, so it must not be used for the spike. Deploying the spike uses David's Cloudflare account and is confirmed with him at that step. The throwaway Worker and its OAuth app are deleted once production is switched.
+- **D1 (decided):** if the spike shows @nuxt/content needs a D1 binding on the Workers preset, add one (free tier). The spike passes on login, editing, committing and content queries working; D1 being needed is not a failure.
+- **Production switch (decided):** David changes the Cloudflare Workers Builds settings (build command, output, secrets) in the dashboard himself, following steps the admin plan writes out.
 
 ### 6.2 Login
 
