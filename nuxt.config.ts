@@ -1,10 +1,18 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
+import { readSiteTheme } from "./app/themes/siteSettings";
 import digitalseraphDarkRaw from "./app/assets/shiki/digitalseraph-dark.json";
 // Deep-clone the raw JSON. Without this, @nuxt/content's config serialization
 // (via klona) crashes with "Maximum call stack size exceeded" because Shiki
 // mutates the imported module object with circular references during theme
 // normalization.
 const digitalseraphDark = JSON.parse(JSON.stringify(digitalseraphDarkRaw));
+
+// Build-time default theme; a bad value fails the build.
+const siteTheme = readSiteTheme(
+  readFileSync(fileURLToPath(new URL("./content/site.yml", import.meta.url)), "utf8"),
+);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-04-18",
@@ -22,9 +30,13 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
 
+  runtimeConfig: {
+    public: { siteTheme },
+  },
+
   app: {
     head: {
-      htmlAttrs: { lang: "en" },
+      htmlAttrs: { lang: "en", "data-site-theme": siteTheme, "data-theme-name": siteTheme },
       title: "digitalseraph",
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
