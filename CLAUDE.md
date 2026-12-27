@@ -13,12 +13,14 @@
 - Composables under `app/composables/` — prefix with `use*`, export named functions.
 - Pinia stores under `app/stores/` — default export `use*Store` factories.
 - All colors and type through CSS custom properties defined in `app/assets/css/tokens.css`. Never inline colors in components.
-- All user-visible motion goes through `useParallax`, `useReveal`, or `useTyping` so `prefers-reduced-motion` is respected.
+- The default theme keeps its motion in `useParallax`, `useReveal` and `useTyping`. Other themes use the shared motion layer their own plan defines. All motion respects `prefers-reduced-motion`.
+- Each theme's `tokens.css` and `fonts.css` live in `app/themes/<id>/` and are imported from that theme's `LayoutView`, so they load only for that theme. Tokens are scoped by `:root[data-theme-name="<id>"]`.
 - Content is the source of truth for work/writing/about/resume. No hard-coded lists in components.
 - Draft posts go in `content/writing/_drafts/` (with `draft: true`); production builds exclude that folder from the collection.
 
 ## When adding a new page
 
-1. Add the route to `app/pages/`.
-2. Register the route in `app/components/layout/TheCommandPalette.vue` `routes` array.
-3. Update `TheNavBar` if it belongs in top-level nav.
+1. Add the route to `app/pages/`. The page loads data (once, so themes don't repeat queries), sets SEO and 404s, then renders only `<ThemedView name="…" />` with the data as props (enforced by `tests/unit/themeBoundaries.test.ts`).
+2. Add the page's view to the `default` theme in `app/themes/default/views/` and register it in `app/themes/registry.ts`. A page's view falls back to `default`, so another theme only adds the views it restyles.
+3. Register the route in `app/components/layout/TheCommandPalette.vue` `routes` array.
+4. Update `TheNavBar` if it belongs in top-level nav.

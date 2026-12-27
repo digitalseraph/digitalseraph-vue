@@ -1,4 +1,5 @@
 import { defineCollection, defineContentConfig, z } from "@nuxt/content";
+import { THEME_IDS } from "./app/themes/ids";
 
 // Drafts live in writing/_drafts/. @nuxt/content writes every collection row into the
 // public static SQL dump, so production builds must not index them at all.
@@ -40,6 +41,18 @@ export default defineContentConfig({
         tags: z.array(z.string()).default([]),
         excerpt: z.string(),
         draft: z.boolean().default(false),
+      }),
+    }),
+    site: defineCollection({
+      type: "data",
+      source: "site.yml",
+      schema: z.object({
+        theme: z.enum(THEME_IDS).default("default"),
+        board: z.object({
+          name: z.string(),
+          title: z.string(),
+          status: z.string(),
+        }),
       }),
     }),
     resume: defineCollection({

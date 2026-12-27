@@ -17,6 +17,7 @@ const ctx: DispatchContext = {
   projects: [],
   posts: [],
   themeMode: "dark",
+  themeName: "default",
   prompt: { user: "user12345" },
 };
 
@@ -192,12 +193,6 @@ describe("dispatchCommand — theme", () => {
     expect(dispatchCommand(parseInput("theme dark"), ctx)).toEqual({ kind: "theme", mode: "dark" });
   });
 
-  it("theme <bogus> returns an invalid-mode text entry", () => {
-    expect(dispatchCommand(parseInput("theme neon"), ctx)).toEqual({
-      kind: "text",
-      text: "theme: invalid mode 'neon'. valid modes: light, dark",
-    });
-  });
 });
 
 describe("dispatchCommand — ls (no args)", () => {
@@ -445,5 +440,31 @@ describe("dispatchCommand — ls projects/ and ls writing/", () => {
         { name: "hello-world.md", kind: "file", link: "/writing/hello-world" },
       ]);
     }
+  });
+});
+
+describe("dispatchCommand — theme names", () => {
+  it("theme list names every theme and the active one", () => {
+    const out = dispatchCommand(parseInput("theme list"), { ...ctx, themeName: "living-type" });
+    expect(out).toMatchObject({ kind: "text" });
+    const text = (out as { text: string }).text;
+    expect(text).toContain("default, living-type, departures-board");
+    expect(text).toContain("active: living-type");
+  });
+
+  it("theme <id> returns a themeName entry", () => {
+    expect(dispatchCommand(parseInput("theme departures-board"), ctx)).toEqual({
+      kind: "themeName", id: "departures-board",
+    });
+  });
+
+  it("theme site-default returns a null id", () => {
+    expect(dispatchCommand(parseInput("theme site-default"), ctx)).toEqual({ kind: "themeName", id: null });
+  });
+
+  it("theme with an unknown name points at theme list", () => {
+    expect(dispatchCommand(parseInput("theme neon"), ctx)).toEqual({
+      kind: "text", text: "theme: unknown theme 'neon'. try: theme list",
+    });
   });
 });

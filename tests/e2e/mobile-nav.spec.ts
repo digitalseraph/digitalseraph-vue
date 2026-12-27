@@ -50,3 +50,25 @@ test.describe("mobile navigation", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 });
+
+test.describe("mobile theme picker", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("picker menu items stay inside the viewport", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await page.getByRole("button", { name: /open navigation menu/i }).click();
+    const drawer = page.getByRole("dialog", { name: /site navigation/i });
+    await drawer.getByRole("button", { name: "Theme" }).click();
+    const items = drawer.getByRole("menuitemradio");
+    await expect(items).toHaveCount(4);
+    for (const item of await items.all()) {
+      const box = await item.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+    }
+  });
+});

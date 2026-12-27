@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
+import { useThemePicker } from "~/composables/useThemePicker";
+import type { ThemeId } from "~/themes/ids";
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -12,8 +14,10 @@ const inputEl = ref<HTMLInputElement | null>(null);
 
 interface Entry {
   label: string;
-  path: string;
-  kind: "page" | "project" | "post";
+  kind: "page" | "project" | "post" | "action";
+  path?: string;
+  // Set on theme actions; null means "use site default".
+  themeId?: ThemeId | null;
 }
 
 const pageEntries: Entry[] = [
@@ -34,8 +38,19 @@ const postEntries = computed<Entry[]>(() =>
   posts.value.map((p) => ({ label: p.title, path: `/writing/${p.slug}`, kind: "post" }))
 );
 
+const { options: themeOptions, choose } = useThemePicker();
+
+const themeEntries = computed<Entry[]>(() =>
+  themeOptions.value.map((o) => ({
+    label: `theme: ${o.label.toLowerCase()}`,
+    kind: "action",
+    themeId: o.id,
+  }))
+);
+
 const all = computed<Entry[]>(() => [
   ...pageEntries,
+  ...themeEntries.value,
   ...projectEntries.value,
   ...postEntries.value,
 ]);
@@ -44,7 +59,7 @@ const filtered = computed<Entry[]>(() => {
   const q = query.value.trim().toLowerCase();
   if (!q) return all.value;
   return all.value.filter((e) =>
-    e.label.toLowerCase().includes(q) || e.path.toLowerCase().includes(q)
+    e.label.toLowerCase().includes(q) || (e.path ?? "").toLowerCase().includes(q)
   );
 });
 
@@ -90,15 +105,13 @@ function onKey(e: KeyboardEvent) {
   if (e.key === "Enter") {
     e.preventDefault();
     const target = filtered.value[selected.value];
-    if (target) {
-      router.push(target.path);
-      emit("close");
-    }
+    if (target) run(target);
   }
 }
 
-function pick(entry: Entry) {
-  router.push(entry.path);
+function run(entry: Entry) {
+  if (entry.kind === "action") choose(entry.themeId ?? null);
+  else if (entry.path) router.push(entry.path);
   emit("close");
 }
 
@@ -106,12 +119,14 @@ const kindStyle: Record<Entry["kind"], string> = {
   page: "text-[var(--text-dim)]",
   project: "text-[var(--accent)]",
   post: "text-[var(--accent)]",
+  action: "text-[var(--text-dim)]",
 };
 
 const kindLabel: Record<Entry["kind"], string> = {
   page: "page",
   project: "project",
   post: "post",
+  action: "action",
 };
 </script>
 
@@ -144,7 +159,7 @@ const kindLabel: Record<Entry["kind"], string> = {
             autocomplete="off"
             spellcheck="false"
             class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent"
-            aria-label="Search pages, projects, and posts"
+            aria-label="Search pages, projects, posts and themes"
             placeholder="search…"
             @keydown="onKey"
           >
@@ -154,7 +169,7 @@ const kindLabel: Record<Entry["kind"], string> = {
         <ul v-if="filtered.length > 0" class="max-h-[60vh] overflow-y-auto py-2" role="listbox">
           <li
             v-for="(entry, i) in filtered"
-            :key="entry.path"
+            :key="entry.path ?? entry.label"
             role="option"
             :aria-selected="i === selected"
             :class="[
@@ -162,7 +177,7 @@ const kindLabel: Record<Entry["kind"], string> = {
               i === selected ? 'bg-[var(--canvas)]' : 'hover:bg-[var(--canvas)]',
             ]"
             @mouseenter="selected = i"
-            @click="pick(entry)"
+            @click="run(entry)"
           >
             <span class="text-mono text-[var(--text)]">{{ entry.label }}</span>
             <span class="ml-auto text-mono tracking-[0.2em] uppercase" :class="kindStyle[entry.kind]">{{ kindLabel[entry.kind] }}</span>

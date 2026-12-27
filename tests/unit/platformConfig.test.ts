@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { HEAD_SCRIPT } from "../../app/themes/headScript";
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
 
@@ -29,6 +31,21 @@ describe("public/_headers", () => {
     expect(headers).toContain("X-Content-Type-Options: nosniff");
     expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
     expect(headers).toContain("Permissions-Policy: camera=(), microphone=(), geolocation=()");
+  });
+});
+
+describe("Content-Security-Policy-Report-Only", () => {
+  const headers = read("public/_headers");
+  const hash = createHash("sha256").update(HEAD_SCRIPT).digest("base64");
+
+  it("allows the head script by its current hash", () => {
+    expect(headers).toContain(`script-src 'self' 'sha256-${hash}'`);
+  });
+
+  it("is report-only and sits in the /* block", () => {
+    const block = headers.split(/\n\n/).find((b) => b.split("\n").includes("/*")) ?? "";
+    expect(block).toContain("Content-Security-Policy-Report-Only: default-src 'self'");
+    expect(block).toContain("frame-ancestors 'none'");
   });
 });
 

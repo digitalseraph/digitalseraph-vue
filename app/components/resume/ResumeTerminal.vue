@@ -50,6 +50,7 @@ function buildContext(): DispatchContext | null {
     projects: projects.value,
     posts: posts.value,
     themeMode: themeStore.mode,
+    themeName: themeStore.active,
     prompt: { user: username.value },
   };
 }
@@ -104,6 +105,10 @@ async function runCommand(cmd: string) {
   } else if (output.kind === "theme") {
     themeStore.setMode(output.mode);
     appendEntry(parsed.raw, { kind: "text", text: `theme: ${output.mode}` });
+  } else if (output.kind === "themeName") {
+    const name = output.id ?? "site default";
+    const switched = await themeStore.switchTheme(output.id);
+    appendEntry(parsed.raw, { kind: "text", text: switched ? `theme: ${name}` : `theme: could not load ${name}` });
   } else if (output.kind === "print") {
     if (typeof window !== "undefined") window.print();
   } else {

@@ -69,4 +69,54 @@ describe("theme store", () => {
     expect(theme.mode).toBe("light");
     expect(document.documentElement.dataset.theme).toBe("light");
   });
+
+  describe("site theme name", () => {
+    const KEY = "ds-theme-name";
+
+    beforeEach(() => document.documentElement.removeAttribute("data-theme-name"));
+
+    it("initName keeps active on the site theme and reads the stored choice into chosen", () => {
+      localStorage.setItem(KEY, "living-type");
+      const theme = useThemeStore();
+      theme.initName("default");
+      expect(theme.siteTheme).toBe("default");
+      expect(theme.chosen).toBe("living-type");
+      expect(theme.active).toBe("default");
+      expect(theme.target).toBe("living-type");
+    });
+
+    it("initName treats an invalid stored value as no choice", () => {
+      localStorage.setItem(KEY, "nope");
+      const theme = useThemeStore();
+      theme.initName("departures-board");
+      expect(theme.chosen).toBeNull();
+      expect(theme.active).toBe("departures-board");
+      expect(theme.target).toBe("departures-board");
+    });
+
+    it("initName with no storage at all (server) puts active on the site theme", () => {
+      vi.stubGlobal("localStorage", undefined);
+      const theme = useThemeStore();
+      theme.initName("living-type");
+      expect(theme.active).toBe("living-type");
+      expect(theme.chosen).toBeNull();
+    });
+
+    it("initName survives storage that throws", () => {
+      const blocked = () => { throw new Error("blocked"); };
+      vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+      const theme = useThemeStore();
+      expect(() => theme.initName("default")).not.toThrow();
+      expect(theme.chosen).toBeNull();
+    });
+
+    it("activate sets active and data-theme-name without touching storage", () => {
+      const theme = useThemeStore();
+      theme.initName("default");
+      theme.activate("living-type");
+      expect(theme.active).toBe("living-type");
+      expect(document.documentElement.getAttribute("data-theme-name")).toBe("living-type");
+      expect(localStorage.getItem(KEY)).toBeNull();
+    });
+  });
 });
