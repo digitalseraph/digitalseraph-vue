@@ -1,0 +1,59 @@
+import type { Component } from "vue";
+import type { ThemeId } from "./ids";
+import { THEME_FAILSAFE_MS } from "./headScript";
+
+export const VIEW_NAMES = [
+  "layout",
+  "home",
+  "workIndex",
+  "workDetail",
+  "writingIndex",
+  "post",
+  "about",
+  "contact",
+  "resume",
+  "error",
+] as const;
+
+export type ViewName = (typeof VIEW_NAMES)[number];
+export type ViewLoader = () => Promise<{ default: Component }>;
+type ThemeViews = Record<ThemeId, Partial<Record<ViewName, ViewLoader>>>;
+
+// Filled by the default theme's views in a later task; the other themes override per view.
+export const THEME_VIEWS: Readonly<ThemeViews> = {
+  default: {},
+  "living-type": {},
+  "departures-board": {},
+};
+
+let views: Readonly<ThemeViews> = THEME_VIEWS;
+
+/** Test-only: swap the registry (null restores it). */
+export function __setThemeViewsForTest(next: ThemeViews | null) {
+  if (!import.meta.env.TEST) throw new Error("__setThemeViewsForTest is test-only");
+  views = next ?? THEME_VIEWS;
+}
+
+/** The theme's loader for a view, else the default theme's. */
+export function viewLoader(theme: ThemeId, view: ViewName): ViewLoader {
+  const loader = views[theme][view] ?? views.default[view];
+  if (!loader) throw new Error(`No view "${view}" registered for theme "${theme}" or default`);
+  return loader;
+}
+
+/** True once every view the theme defines has loaded; false on timeout or a failed load. Never rejects. */
+export async function preloadTheme(theme: ThemeId, timeoutMs = THEME_FAILSAFE_MS): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
+  const loaded = Promise.all(Object.values(views[theme]).map((load) => load())).then(
+    () => true,
+    () => false,
+  );
+  try {
+    return await Promise.race([loaded, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent } from "vue";
+import {
+  __setThemeViewsForTest,
+  preloadTheme,
+  viewLoader,
+  type ViewLoader,
+} from "~/themes/registry";
+
+const stub = defineComponent({ render: () => null });
+const ok: ViewLoader = () => Promise.resolve({ default: stub });
+
+afterEach(() => {
+  __setThemeViewsForTest(null);
+  vi.useRealTimers();
+});
+
+describe("viewLoader", () => {
+  it("falls back to the default loader when the theme has no view", () => {
+    __setThemeViewsForTest({ default: { home: ok }, "living-type": {}, "departures-board": {} });
+    expect(viewLoader("living-type", "home")).toBe(viewLoader("default", "home"));
+  });
+
+  it("prefers the theme's own loader", () => {
+    const own: ViewLoader = () => Promise.resolve({ default: stub });
+    __setThemeViewsForTest({ default: { home: ok }, "living-type": { home: own }, "departures-board": {} });
+    expect(viewLoader("living-type", "home")).toBe(own);
+  });
+
+  it("throws a clear error when neither theme nor default has the view", () => {
+    __setThemeViewsForTest({ default: {}, "living-type": {}, "departures-board": {} });
+    expect(() => viewLoader("living-type", "about")).toThrow(
+      'No view "about" registered for theme "living-type" or default',
+    );
+  });
+});
+
+describe("preloadTheme", () => {
+  const views = (loader: ViewLoader) => ({
+    default: {},
+    "living-type": { home: ok, about: loader },
+    "departures-board": {},
+  });
+
+  it("resolves true when every loader resolves", async () => {
+    __setThemeViewsForTest(views(ok));
+    await expect(preloadTheme("living-type")).resolves.toBe(true);
+  });
+
+  it("resolves true for a theme with no views", async () => {
+    __setThemeViewsForTest(views(ok));
+    await expect(preloadTheme("departures-board")).resolves.toBe(true);
+  });
+
+  it("resolves false after the timeout when a loader hangs", async () => {
+    vi.useFakeTimers();
+    __setThemeViewsForTest(views(() => new Promise(() => {})));
+    const result = preloadTheme("living-type", 100);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(result).resolves.toBe(false);
+  });
+
+  it("resolves false when a loader rejects", async () => {
+    __setThemeViewsForTest(views(() => Promise.reject(new Error("chunk failed"))));
+    await expect(preloadTheme("living-type")).resolves.toBe(false);
+  });
+});
