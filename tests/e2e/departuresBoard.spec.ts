@@ -128,6 +128,29 @@ test.describe("departures board", () => {
     await expect(page).toHaveURL(/\/work\/02-thrivee$/);
   });
 
+  test.describe("reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("links change to the accent colour on hover", async ({ page }) => {
+      await openDeparturesBoard(page, "/work/01-jump");
+      for (const link of [page.getByRole("link", { name: "Live site" }), page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Writing" })]) {
+        const colour = () => link.evaluate((el) => getComputedStyle(el).color);
+        const before = await colour();
+        await link.hover();
+        await expect.poll(colour).not.toBe(before);
+        const accent = await page.evaluate(() => {
+          const probe = document.createElement("i");
+          probe.style.color = "var(--accent)";
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        });
+        expect(await colour()).toBe(accent);
+      }
+    });
+  });
+
   test.describe("phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 

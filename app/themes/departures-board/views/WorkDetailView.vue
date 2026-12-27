@@ -17,6 +17,8 @@ const facts = computed(() => [
   { label: "Stack", value: props.project.stack.join(", ") },
 ]);
 
+// A site path, not a protocol-relative "//host" URL.
+const INTERNAL_PATH = /^\/(?!\/)/;
 const LINK_LABELS = [
   ["live", "Live site"],
   ["repo", "Source"],
@@ -25,7 +27,7 @@ const LINK_LABELS = [
 const links = computed(() =>
   LINK_LABELS.flatMap(([key, label]) => {
     const href = props.project.links?.[key];
-    return href ? [{ href, label, internal: href.startsWith("/") }] : [];
+    return href ? [{ href, label, internal: INTERNAL_PATH.test(href) }] : [];
   }),
 );
 </script>

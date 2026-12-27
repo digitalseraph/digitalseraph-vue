@@ -103,6 +103,11 @@ describe("departures board work detail", () => {
     expect(wrapper.get(".db-article__links a").attributes("target")).toBe("_blank");
   });
 
+  it("treats a protocol-relative write-up as external", async () => {
+    const wrapper = await mountDetail(project("work/01-jump", "Jump", 2021, { links: { writeup: "//w.test/post" } }));
+    expect(wrapper.get(".db-article__links a").attributes("target")).toBe("_blank");
+  });
+
   it("omits the links list when there are none", async () => {
     const wrapper = await mountDetail(project("work/01-jump", "Jump", 2021));
     expect(wrapper.find(".db-article__links").exists()).toBe(false);

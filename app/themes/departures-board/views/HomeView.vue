@@ -171,7 +171,6 @@ const boardRows = computed(() =>
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--db-ink);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -185,7 +184,6 @@ const boardRows = computed(() =>
   display: inline-block;
   max-width: 100%;
   margin-top: clamp(1.5rem, 3vw, 2.25rem);
-  color: var(--db-ink);
   font-family: var(--font-mono);
   font-size: clamp(1rem, 4.4vw, 3rem);
   font-weight: 500;

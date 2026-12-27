@@ -96,6 +96,8 @@
   display: flex;
   gap: 0.25rem;
   margin-left: auto;
+  /* Links inherit this: a colour set on a .m-link itself would beat its hover colour. */
+  color: var(--db-muted);
 }
 :root[data-theme-name="departures-board"] .db-nav__link {
   position: relative;
@@ -103,7 +105,6 @@
   align-items: center;
   min-height: 44px;
   padding-inline: 0.5rem;
-  color: var(--db-muted);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -222,7 +223,6 @@
   position: relative;
   align-self: flex-start;
   padding-block: 0.25rem;
-  color: var(--db-ink);
   font-family: var(--font-mono);
   font-size: clamp(1.5rem, 7vw, 2.25rem);
   font-weight: 500;
@@ -369,7 +369,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--db-ink);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 500;
