@@ -64,4 +64,11 @@ describe("preloadTheme", () => {
     __setThemeViewsForTest(views(() => Promise.reject(new Error("chunk failed"))));
     await expect(preloadTheme("living-type")).resolves.toBe(false);
   });
+
+  it("resolves false, without a pending timer, when a loader throws synchronously", async () => {
+    vi.useFakeTimers();
+    __setThemeViewsForTest(views(() => { throw new Error("sync"); }));
+    await expect(preloadTheme("living-type")).resolves.toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

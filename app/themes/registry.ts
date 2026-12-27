@@ -47,7 +47,7 @@ export async function preloadTheme(theme: ThemeId, timeoutMs = THEME_FAILSAFE_MS
   const timeout = new Promise<false>((resolve) => {
     timer = setTimeout(() => resolve(false), timeoutMs);
   });
-  const loaded = Promise.all(Object.values(views[theme]).map((load) => load())).then(
+  const loaded = Promise.all(Object.values(views[theme]).map((load) => Promise.resolve().then(load))).then(
     () => true,
     () => false,
   );

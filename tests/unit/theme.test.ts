@@ -94,6 +94,14 @@ describe("theme store", () => {
       expect(theme.target).toBe("departures-board");
     });
 
+    it("initName with no storage at all (server) puts active on the site theme", () => {
+      vi.stubGlobal("localStorage", undefined);
+      const theme = useThemeStore();
+      theme.initName("living-type");
+      expect(theme.active).toBe("living-type");
+      expect(theme.chosen).toBeNull();
+    });
+
     it("initName survives storage that throws", () => {
       const blocked = () => { throw new Error("blocked"); };
       vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
