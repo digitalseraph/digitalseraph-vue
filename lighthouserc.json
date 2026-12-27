@@ -8,7 +8,10 @@
         "http://localhost/writing",
         "http://localhost/contact",
         "http://localhost/resume",
-        "http://localhost/writing/2026-03-12-first-post"
+        "http://localhost/writing/2026-03-12-first-post",
+        "http://localhost/work",
+        "http://localhost/work/01-jump",
+        "http://localhost/does-not-exist"
       ],
       "settings": {
         "emulatedFormFactor": "mobile",
