@@ -33,9 +33,16 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+// The menu is a narrow-screen layout; close it (releasing the scroll lock) once the full nav shows.
+const wide = typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)") : null;
+function onWide(e: MediaQueryListEvent) {
+  if (e.matches) emit("close");
+}
+
 function release() {
   document.documentElement.style.overflow = "";
   window.removeEventListener("keydown", onKey);
+  wide?.removeEventListener("change", onWide);
 }
 
 watch(
@@ -45,6 +52,7 @@ watch(
       previousFocus = document.activeElement as HTMLElement | null;
       document.documentElement.style.overflow = "hidden";
       window.addEventListener("keydown", onKey);
+      wide?.addEventListener("change", onWide);
       await nextTick();
       panel.value?.querySelector<HTMLElement>("a[href]")?.focus();
     } else {

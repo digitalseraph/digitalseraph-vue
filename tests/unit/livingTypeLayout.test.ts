@@ -1,6 +1,6 @@
 // @vitest-environment nuxt
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { h } from "vue";
+import { h, nextTick } from "vue";
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime";
 import { useThemeStore } from "~/stores/theme";
 import LayoutView from "~/themes/living-type/views/LayoutView.vue";
@@ -80,5 +80,28 @@ describe("living type layout", () => {
     expect(footer.text()).toContain(String(new Date().getFullYear()));
     expect(footer.find('a[href="https://github.com/octo"]').exists()).toBe(true);
     expect(footer.find('a[href="https://linkedin.com/in/octo-in"]').exists()).toBe(true);
+  });
+
+  it("closes the menu and releases the scroll lock when the viewport reaches 768px", async () => {
+    let onChange: ((e: { matches: boolean }) => void) | undefined;
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({
+      matches: false,
+      addEventListener: (_: string, cb: typeof onChange) => (onChange = cb),
+      removeEventListener: () => (onChange = undefined),
+    })) as never;
+    try {
+      const wrapper = await mountAt("/");
+      await wrapper.find('button[aria-haspopup="dialog"]').trigger("click");
+      expect(document.documentElement.style.overflow).toBe("hidden");
+      onChange!({ matches: true });
+      await nextTick();
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+      expect(document.documentElement.style.overflow).toBe("");
+      expect(onChange).toBeUndefined(); // listener removed on close
+      wrapper.unmount();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });
