@@ -1,0 +1,20 @@
+# Rules run in UTF-8 byte order of their patterns, not file order, and headers
+# from every matching rule merge. /_nuxt/builds/* sorts after /_nuxt/*, so it
+# can detach the immutable Cache-Control before setting its own.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Hashed build output never changes under the same URL.
+/_nuxt/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Build manifests keep stable names, so they must revalidate.
+/_nuxt/builds/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/fonts/*
+  Cache-Control: public, max-age=2592000
