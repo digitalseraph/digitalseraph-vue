@@ -14,6 +14,9 @@
 - Pinia stores under `app/stores/` — default export `use*Store` factories.
 - All colors and type through CSS custom properties defined in `app/assets/css/tokens.css`. Never inline colors in components.
 - The default theme keeps its motion in `useParallax`, `useReveal` and `useTyping`. Other themes use the shared motion layer their own plan defines. All motion respects `prefers-reduced-motion`.
+- `app/themes/shared/motion.css` is the shared motion layer for non-default themes.
+- Living type keeps the command palette out, as it is default-only. Its theme switching goes through the picker.
+- Shared logic belongs in composables, never in a theme's view.
 - Each theme's `tokens.css` and `fonts.css` live in `app/themes/<id>/` and are imported from that theme's `LayoutView`, so they load only for that theme. Tokens are scoped by `:root[data-theme-name="<id>"]`.
 - Content is the source of truth for work/writing/about/resume. No hard-coded lists in components.
 - Draft posts go in `content/writing/_drafts/` (with `draft: true`); production builds exclude that folder from the collection.
