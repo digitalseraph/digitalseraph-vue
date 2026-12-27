@@ -47,7 +47,13 @@ function onKey(e: KeyboardEvent) {
     emit("update:modelValue", nav.currentEntry.value ?? "");
     return;
   }
-  if (e.key === "Tab") {
+  if (e.key === "Escape") {
+    // Escape hatch so keyboard users are never trapped in the prompt (WCAG 2.1.2).
+    inputEl.value?.blur();
+    return;
+  }
+  // Only claim Tab when there is text to complete; empty prompt and Shift+Tab move focus.
+  if (e.key === "Tab" && !e.shiftKey && props.modelValue.trim() !== "") {
     e.preventDefault();
     const { completion, candidates } = getCompletions(props.modelValue, {
       commands: props.commands ?? [],
