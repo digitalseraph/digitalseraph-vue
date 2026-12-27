@@ -4,6 +4,7 @@ import { useThemePicker } from "~/composables/useThemePicker";
 import type { ThemeId } from "~/themes/ids";
 
 // Menu button pattern: https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/
+const props = withDefaults(defineProps<{ placement?: "down" | "up" }>(), { placement: "down" });
 const { options, choose } = useThemePicker();
 
 const open = ref(false);
@@ -98,6 +99,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer))
       role="menu"
       aria-label="Theme"
       class="theme-picker__menu"
+      :class="{ 'theme-picker__menu--up': props.placement === 'up' }"
     >
       <li
         v-for="(option, i) in options"
@@ -118,7 +120,8 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer))
 </template>
 
 <style scoped>
-/* Hover 150ms in / 120ms out, press 90ms; focus ring has no transition. */
+/* Hover 150ms in / 120ms out, press 90ms; focus ring has no transition.
+   :active comes after :hover so the press timing wins. */
 .theme-picker__button {
   display: inline-flex;
   align-items: center;
@@ -128,21 +131,6 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer))
   padding: 0 0.25rem;
   color: var(--text-dim);
   transition: color 120ms ease-out, transform 120ms ease-out;
-}
-.theme-picker__button:hover {
-  color: var(--accent);
-  transition-duration: 150ms;
-}
-.theme-picker__button:active,
-.theme-picker__item:active {
-  transform: translateY(1px) scale(0.985);
-  transition-duration: 90ms;
-}
-.theme-picker__button:focus-visible,
-.theme-picker__item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  transition: none;
 }
 .theme-picker__menu {
   position: absolute;
@@ -156,6 +144,10 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer))
   background: var(--canvas-raised);
   box-shadow: 0 8px 24px -12px var(--line);
 }
+.theme-picker__menu--up {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+}
 .theme-picker__item {
   display: flex;
   align-items: center;
@@ -167,24 +159,44 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointer))
   cursor: pointer;
   transition: color 120ms ease-out, background-color 120ms ease-out, transform 120ms ease-out;
 }
-.theme-picker__item:hover {
-  color: var(--text);
-  background: var(--canvas);
-  transition-duration: 150ms;
-}
 .theme-picker__item[aria-checked="true"] {
   color: var(--accent);
 }
 .theme-picker__mark {
   color: var(--text-dim);
 }
+@media (hover: hover) {
+  .theme-picker__button:hover {
+    color: var(--accent);
+    transition-duration: 150ms;
+  }
+  .theme-picker__item:hover {
+    color: var(--text);
+    background: var(--canvas);
+    transition-duration: 150ms;
+  }
+}
+.theme-picker__button:active,
+.theme-picker__item:active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+.theme-picker__button:focus-visible,
+.theme-picker__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .theme-picker__button,
-  .theme-picker__item {
-    transition: color 0s, background-color 0s;
-  }
+  .theme-picker__item,
+  .theme-picker__button:hover,
+  .theme-picker__item:hover,
   .theme-picker__button:active,
-  .theme-picker__item:active {
+  .theme-picker__item:active,
+  .theme-picker__button:focus-visible,
+  .theme-picker__item:focus-visible {
+    transition: none;
     transform: none;
   }
 }

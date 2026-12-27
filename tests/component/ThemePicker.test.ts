@@ -83,4 +83,11 @@ describe("ThemePicker", () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.find("[role='menu']").exists()).toBe(false);
   });
+
+  it("opens upward when placement is up", async () => {
+    const up = await mountSuspended(ThemePicker, { props: { placement: "up" }, attachTo: document.body });
+    await up.find("button").trigger("click");
+    expect(up.find("[role='menu']").classes()).toContain("theme-picker__menu--up");
+    up.unmount();
+  });
 });

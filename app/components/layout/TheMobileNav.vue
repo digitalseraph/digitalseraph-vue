@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
           class="text-[var(--text-muted)] hover:text-[var(--accent)] py-1.5 min-h-[24px]"
         >hello@digitalseraph.com</a>
         <div class="flex items-center gap-3">
-          <ThemePicker />
+          <ThemePicker placement="up" />
           <button
             type="button"
             class="text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors py-1.5 px-2 min-h-[24px]"

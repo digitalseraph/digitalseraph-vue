@@ -42,7 +42,7 @@ const { options: themeOptions, choose } = useThemePicker();
 
 const themeEntries = computed<Entry[]>(() =>
   themeOptions.value.map((o) => ({
-    label: `theme: ${(o.id ? o.label : "use site default").toLowerCase()}`,
+    label: `theme: ${o.label.toLowerCase()}`,
     kind: "action",
     themeId: o.id,
   }))
@@ -159,7 +159,7 @@ const kindLabel: Record<Entry["kind"], string> = {
             autocomplete="off"
             spellcheck="false"
             class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent"
-            aria-label="Search pages, projects, and posts"
+            aria-label="Search pages, projects, posts and themes"
             placeholder="search…"
             @keydown="onKey"
           >
