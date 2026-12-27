@@ -38,6 +38,8 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     home: () => import("./living-type/views/HomeView.vue"),
     workIndex: () => import("./living-type/views/WorkIndexView.vue"),
     workDetail: () => import("./living-type/views/WorkDetailView.vue"),
+    writingIndex: () => import("./living-type/views/WritingIndexView.vue"),
+    post: () => import("./living-type/views/PostView.vue"),
   },
   "departures-board": {},
 };

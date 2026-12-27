@@ -78,29 +78,4 @@ const links = computed(() =>
   color: var(--lt-ink);
   font-weight: 600;
 }
-:root[data-theme-name="living-type"] .lt-article__nav {
-  margin-top: clamp(3rem, 6vw, 5rem);
-}
-:root[data-theme-name="living-type"] .lt-toast {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
-  z-index: 40;
-  padding: 0.625rem 1.25rem;
-  border-radius: 999px;
-  background: var(--lt-surface);
-  border: 1px solid var(--accent);
-  color: var(--lt-ink);
-  font-weight: 600;
-}
-:root[data-theme-name="living-type"] .lt-toast-enter-active {
-  transition: opacity var(--m-in) var(--ease);
-}
-:root[data-theme-name="living-type"] .lt-toast-leave-active {
-  transition: opacity 300ms var(--ease);
-}
-:root[data-theme-name="living-type"] .lt-toast-enter-from,
-:root[data-theme-name="living-type"] .lt-toast-leave-to {
-  opacity: 0;
-}
 </style>

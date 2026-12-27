@@ -83,6 +83,14 @@ test.describe("living type", () => {
     await expect(page).toHaveURL(/\/work\/02-thrivee$/);
   });
 
+  // Production has no published posts (drafts are excluded), so the generated build shows the empty state.
+  test("writing: index shows the empty state when no posts are published", async ({ page }) => {
+    await openLivingType(page, "/writing");
+    await expect(page.getByRole("heading", { level: 1, name: "Writing" })).toBeVisible();
+    await expect(page.getByText("No posts yet.")).toBeVisible();
+    await expect(page.locator("a.lt-row")).toHaveCount(0);
+  });
+
   test.describe("with motion and a fine pointer", () => {
     test.use({ reducedMotion: "no-preference", hasTouch: false });
 
