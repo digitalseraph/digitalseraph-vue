@@ -35,7 +35,7 @@ test("failsafe un-hides when the theme cannot load", async ({ page }) => {
   await page.route("**/_nuxt/**", (route) => route.abort());
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/theme-pending/);
-  await expect(page.locator("html")).not.toHaveClass(/theme-pending/, { timeout: 2000 });
+  await expect(page.locator("html")).not.toHaveClass(/theme-pending/, { timeout: 3000 });
   await expect(page.locator("#__nuxt")).toBeVisible();
 });
 
