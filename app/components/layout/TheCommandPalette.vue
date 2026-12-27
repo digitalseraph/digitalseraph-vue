@@ -25,26 +25,13 @@ const pageEntries: Entry[] = [
   { label: "contact", path: "/contact", kind: "page" },
 ];
 
-const { data: projectsData } = useAsyncData("palette-projects", () =>
-  queryCollection("work").order("year", "DESC").all()
-);
-const { data: postsData } = useAsyncData("palette-posts", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+const { projects, posts } = useContentIndex();
 
 const projectEntries = computed<Entry[]>(() =>
-  (projectsData.value ?? []).map((p) => ({
-    label: p.title,
-    path: `/work/${p.stem.replace(/^work\//, "")}`,
-    kind: "project",
-  }))
+  projects.value.map((p) => ({ label: p.title, path: `/work/${p.slug}`, kind: "project" }))
 );
 const postEntries = computed<Entry[]>(() =>
-  (postsData.value ?? []).map((p) => ({
-    label: p.title,
-    path: `/writing/${p.stem.replace(/^writing\//, "")}`,
-    kind: "post",
-  }))
+  posts.value.map((p) => ({ label: p.title, path: `/writing/${p.slug}`, kind: "post" }))
 );
 
 const all = computed<Entry[]>(() => [

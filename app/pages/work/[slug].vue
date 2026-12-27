@@ -19,18 +19,15 @@ if (!project.value) {
   throw createError({ statusCode: 404, statusMessage: "Project not found", fatal: true });
 }
 
-const { data: allProjects } = await useAsyncData("all-work-for-nav", () =>
-  queryCollection("work").order("year", "DESC").all()
-);
+const { projects } = useContentIndex();
 
 const siblings = computed(() => {
-  const list = allProjects.value ?? [];
-  const idx = list.findIndex((p) => p.stem === `work/${slug}`);
-  const toRef = (p: typeof list[number] | undefined) =>
-    p ? { slug: p.stem.replace(/^work\//, ""), title: p.title } : null;
+  const idx = projects.value.findIndex((p) => p.slug === slug);
+  const toRef = (p: (typeof projects.value)[number] | undefined) =>
+    p ? { slug: p.slug, title: p.title } : null;
   return {
-    prev: toRef(list[idx + 1]),
-    next: toRef(list[idx - 1]),
+    prev: toRef(projects.value[idx + 1]),
+    next: toRef(projects.value[idx - 1]),
   };
 });
 

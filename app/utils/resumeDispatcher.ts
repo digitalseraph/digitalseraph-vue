@@ -25,6 +25,7 @@ export interface ProjectRef {
   slug: string;
   title: string;
   year: number;
+  role: string;
   stack: string[];
   summary: string;
 }
@@ -34,6 +35,7 @@ export interface ResumePostRef {
   title: string;
   date: string;
   excerpt: string | null;
+  tags: string[];
 }
 
 export interface GrepMatch {
@@ -109,7 +111,7 @@ const handlers: Record<string, Handler> = {
     if (projectsMatch) {
       const slug = projectsMatch[1]!;
       const found = ctx.projects.find((p) => p.slug.toLowerCase() === slug);
-      if (found) return { kind: "component", name: "ProjectPreview", props: { slug: found.slug } };
+      if (found) return { kind: "component", name: "ProjectPreview", props: { project: found } };
       return { kind: "text", text: `cat: projects/${slug}.md: No such file or directory` };
     }
 
@@ -121,7 +123,7 @@ const handlers: Record<string, Handler> = {
     if (writingMatch) {
       const slug = writingMatch[1]!;
       const found = ctx.posts.find((p) => p.slug.toLowerCase() === slug);
-      if (found) return { kind: "component", name: "PostPreview", props: { slug: found.slug } };
+      if (found) return { kind: "component", name: "PostPreview", props: { post: found } };
       return { kind: "text", text: `cat: writing/${slug}.md: No such file or directory` };
     }
 

@@ -154,3 +154,15 @@ test("résumé page has no sideways scroll at 390", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("cat projects/<slug>.md does not download the SQLite engine", async ({ page }) => {
+  const wasm: string[] = [];
+  page.on("request", (r) => { if (/sqlite|\.wasm|sql_dump/.test(r.url())) wasm.push(r.url()); });
+  await page.goto("/resume");
+  // Wait for the intro to finish; typing during it races the auto-typed command.
+  await expect(terminal(page).getByText("David Miller", { exact: false })).toBeVisible();
+  await page.locator("input").fill("cat projects/01-jump.md");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: /read case study/ })).toBeVisible();
+  expect(wasm).toEqual([]);
+});

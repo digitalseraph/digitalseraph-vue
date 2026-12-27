@@ -23,12 +23,14 @@ if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: "Post not found", fatal: true });
 }
 
-const { data: allPosts } = await useAsyncData("all-writing-for-nav", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+const { posts } = useContentIndex();
 
+// getPostSiblings keys on stem; the index exposes slugs.
 const siblings = computed(() =>
-  getPostSiblings(allPosts.value ?? [], `writing/${slug}`)
+  getPostSiblings(
+    posts.value.map((p) => ({ stem: `writing/${p.slug}`, title: p.title, date: p.date })),
+    `writing/${slug}`,
+  )
 );
 
 const reading = computed(() => {

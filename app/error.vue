@@ -8,12 +8,7 @@ defineProps<{ error: { statusCode: number; message?: string; url?: string } }>()
 const route = useRoute();
 const path = route.fullPath;
 
-const { data: projectsData } = useAsyncData("error-projects", () =>
-  queryCollection("work").order("year", "DESC").all()
-);
-const { data: postsData } = useAsyncData("error-posts", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+const { projects, posts } = useContentIndex();
 
 const candidates = computed<Candidate[]>(() => {
   const base: Candidate[] = [
@@ -24,15 +19,9 @@ const candidates = computed<Candidate[]>(() => {
     { path: "/writing", label: "writing" },
     { path: "/contact", label: "contact" },
   ];
-  const projects = (projectsData.value ?? []).map((p) => ({
-    path: `/work/${p.stem.replace(/^work\//, "")}`,
-    label: p.title,
-  }));
-  const posts = (postsData.value ?? []).map((p) => ({
-    path: `/writing/${p.stem.replace(/^writing\//, "")}`,
-    label: p.title,
-  }));
-  return [...base, ...projects, ...posts];
+  const projectCandidates = projects.value.map((p) => ({ path: `/work/${p.slug}`, label: p.title }));
+  const postCandidates = posts.value.map((p) => ({ path: `/writing/${p.slug}`, label: p.title }));
+  return [...base, ...projectCandidates, ...postCandidates];
 });
 
 const suggestion = computed(() => didYouMean(path, candidates.value));

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, nextTick } from "vue";
+import { ref, watch, onMounted, nextTick } from "vue";
 import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMotionStore } from "~/stores/motion";
@@ -10,8 +10,6 @@ import {
   dispatchCommand,
   type OutputEntry,
   type DispatchContext,
-  type ProjectRef,
-  type ResumePostRef,
 } from "~/utils/resumeDispatcher";
 import ResumeBuffer from "./ResumeBuffer.vue";
 import ResumeEntry from "./ResumeEntry.vue";
@@ -24,33 +22,7 @@ const { reduced } = storeToRefs(motion);
 const themeStore = useThemeStore();
 const router = useRouter();
 
-// Non-awaited useAsyncData: data starts null, populates reactively.
-// Avoids top-level await so the terminal doesn't block the tree's Suspense.
-const { data: projectsData } = useAsyncData("terminal-projects", () =>
-  queryCollection("work").order("year", "DESC").all(),
-);
-const { data: postsData } = useAsyncData("terminal-posts", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all(),
-);
-
-const projects = computed<ProjectRef[]>(() =>
-  (projectsData.value ?? []).map((p) => ({
-    slug: p.stem.replace(/^work\//, ""),
-    title: p.title,
-    year: p.year,
-    stack: p.stack,
-    summary: p.summary,
-  })),
-);
-
-const posts = computed<ResumePostRef[]>(() =>
-  (postsData.value ?? []).map((p) => ({
-    slug: p.stem.replace(/^writing\//, ""),
-    title: p.title,
-    date: p.date,
-    excerpt: p.excerpt,
-  })),
-);
+const { projects, posts } = useContentIndex();
 
 const username = ref("user");
 
