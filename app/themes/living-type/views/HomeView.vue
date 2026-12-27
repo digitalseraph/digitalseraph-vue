@@ -137,7 +137,6 @@ const mailto = computed(() => (header.value ? `mailto:${header.value.email}` : u
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lt-ink);
   font-weight: 600;
 }
 
@@ -149,7 +148,6 @@ const mailto = computed(() => (header.value ? `mailto:${header.value.email}` : u
   display: inline-block;
   max-width: 100%;
   margin-top: clamp(1.5rem, 3vw, 2.5rem);
-  color: var(--lt-ink);
   font-size: clamp(1.375rem, 6.4vw, 5.25rem);
   font-weight: 800;
   font-variation-settings: "opsz" 96;

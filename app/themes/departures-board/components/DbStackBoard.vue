@@ -88,6 +88,15 @@ const rows = computed(() => (current.value?.items ?? []).map((text) => ({ text, 
   background: var(--accent);
   color: var(--on-accent);
 }
+/* Forced colors drop author backgrounds: restate the checked face with system colours. */
+@media (forced-colors: active) {
+  :root[data-theme-name="departures-board"] .db-stack__radio:checked + .db-stack__face {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
 :root[data-theme-name="departures-board"] .db-stack__radio:focus-visible + .db-stack__face {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

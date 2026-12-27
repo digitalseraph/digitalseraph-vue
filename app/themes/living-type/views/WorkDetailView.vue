@@ -75,7 +75,6 @@ const links = computed(() =>
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lt-ink);
   font-weight: 600;
 }
 </style>

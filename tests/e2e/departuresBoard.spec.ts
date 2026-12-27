@@ -7,6 +7,17 @@ async function openDeparturesBoard(page: Page, path = "/") {
   await expect(page.locator("html[data-theme-name='departures-board']")).toBeAttached();
 }
 
+/** The resolved --accent colour, read through a probe element. */
+const accentColour = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("i");
+    probe.style.color = "var(--accent)";
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+
 test.describe("departures board", () => {
   test("applies the theme, Geist body, mono wordmark and the skip link", async ({ page }) => {
     await openDeparturesBoard(page);
@@ -83,18 +94,12 @@ test.describe("departures board", () => {
           const box = await page.locator(".db-hero").getByRole("link", { name, exact: true }).boundingBox();
           expect(box!.height).toBeGreaterThanOrEqual(44);
         }
-        // Timed from the opening's own start: the theme's views mount just after hydration.
-        const left = await page.locator(".db-hero").evaluate(async (el) => {
-          const opening = el.getAnimations({ subtree: true });
-          await Promise.all(opening.map((a) => a.ready));
-          const start = Math.min(...opening.map((a) => Number(a.startTime)));
-          await new Promise<void>((done) => {
-            const tick = () => (Number(document.timeline.currentTime) >= start + 1500 ? done() : requestAnimationFrame(tick));
-            tick();
-          });
-          return el.getAnimations({ subtree: true }).length;
-        });
-        expect(left).toBe(0);
+        // The opening's animations must all be scheduled to end by 1500ms (no waiting on the clock).
+        const endTimes = await page.locator(".db-hero").evaluate((el) =>
+          el.getAnimations({ subtree: true }).map((a) => Number(a.effect!.getComputedTiming().endTime)),
+        );
+        expect(endTimes.length).toBeGreaterThan(0);
+        endTimes.forEach((end) => expect(end).toBeLessThanOrEqual(1500));
       });
     });
   }
@@ -145,17 +150,42 @@ test.describe("departures board", () => {
         const before = await colour();
         await link.hover();
         await expect.poll(colour).not.toBe(before);
-        const accent = await page.evaluate(() => {
-          const probe = document.createElement("i");
-          probe.style.color = "var(--accent)";
-          document.body.append(probe);
-          const c = getComputedStyle(probe).color;
-          probe.remove();
-          return c;
-        });
+        const accent = await accentColour(page);
         expect(await colour()).toBe(accent);
       }
     });
+
+    test("row titles change to the accent colour on hover", async ({ page }) => {
+      await openDeparturesBoard(page, "/work");
+      const row = page.locator("a.db-row").first();
+      const title = row.locator(".m-row__title");
+      await row.hover();
+      const accent = await accentColour(page);
+      await expect.poll(() => title.evaluate((el) => getComputedStyle(el).color)).toBe(accent);
+    });
+  });
+
+  test("long single-word name wraps tile by tile instead of overflowing at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openDeparturesBoard(page);
+    // Grow the name's first word to 16 tiles, as a long site.yml name would.
+    await page.locator(".db-board__row--name .db-board__word").first().evaluate((word) => {
+      const tile = word.firstElementChild!;
+      while (word.children.length < 16) word.append(tile.cloneNode(true));
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test("forced colors: the checked stack face differs from an unchecked one", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await openDeparturesBoard(page);
+    const group = page.getByRole("group", { name: "Skill group" });
+    await group.getByRole("radio", { name: "Testing" }).check();
+    const face = (name: string) => group.locator("label", { hasText: name }).locator(".db-stack__face");
+    const bg = (name: string) => face(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    const others = await group.locator(".db-stack__face").allInnerTexts();
+    const other = others.find((t) => t !== "Testing")!;
+    expect(await bg("Testing")).not.toBe(await bg(other));
   });
 
   test("about: board h1 and the about body", async ({ page }) => {

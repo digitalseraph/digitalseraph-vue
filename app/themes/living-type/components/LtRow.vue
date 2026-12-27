@@ -47,7 +47,6 @@ defineProps<{
 :root[data-theme-name="living-type"] .lt-row__title {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--lt-ink);
   font-size: var(--lt-step-3);
   font-weight: 700;
   font-variation-settings: "opsz" 48;

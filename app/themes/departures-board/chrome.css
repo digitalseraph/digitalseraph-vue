@@ -460,8 +460,7 @@
 }
 
 /* Timetable rows (DbRow, and the résumé's non-link roles) and the label row above a list. Lives here, not in DbRow.vue,
-   so views that do not import DbRow still get the styles. */
-/* One timetable row. The title comes first in the DOM (it names the link), the first cell is placed
+   so views that do not import DbRow still get the styles. One timetable row: the title comes first in the DOM (it names the link), the first cell is placed
    left of it. Columns come from a class per cell count, the same class the list's label row uses, so
    rows and labels share fixed tracks. Integer lines, never calc(): a rejected calc() falls back silently. */
 :root[data-theme-name="departures-board"] .db-row--1 {
@@ -491,7 +490,6 @@
 :root[data-theme-name="departures-board"] .db-row__title {
   grid-column: 2;
   margin: 0;
-  color: var(--db-ink);
   font-family: var(--font-mono);
   font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
   font-weight: 500;
@@ -730,6 +728,7 @@
   font-size: clamp(3rem, 14vw, 7rem);
   color: var(--accent);
 }
+:root[data-theme-name="departures-board"] .db-board__row--name .db-board__word,
 :root[data-theme-name="departures-board"] .db-error .db-page__title .db-board__word {
   /* Words stay whole groups, but a token longer than the screen may wrap tile by tile. */
   flex-wrap: wrap;

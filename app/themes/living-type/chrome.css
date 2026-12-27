@@ -83,6 +83,7 @@
   display: flex;
   gap: 0.5rem;
   margin-left: auto;
+  color: var(--lt-muted);
 }
 :root[data-theme-name="living-type"] .lt-nav__link {
   position: relative;
@@ -90,7 +91,6 @@
   align-items: center;
   min-height: 44px;
   padding-inline: 0.75rem;
-  color: var(--lt-muted);
   font-weight: 500;
 }
 :root[data-theme-name="living-type"] .lt-nav__link[aria-current="page"] {
@@ -205,7 +205,6 @@
   position: relative;
   align-self: flex-start;
   padding-block: 0.25rem;
-  color: var(--lt-ink);
   font-size: var(--lt-step-5);
   font-weight: 800;
   font-variation-settings: "opsz" 96;

@@ -7,6 +7,17 @@ async function openLivingType(page: Page, path = "/") {
   await expect(page.locator("html[data-theme-name='living-type']")).toBeAttached();
 }
 
+/** The resolved --accent colour, read through a probe element. */
+const accentColour = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("i");
+    probe.style.color = "var(--accent)";
+    document.body.append(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+
 test.describe("living type", () => {
   test("applies the theme, its body font and the skip link", async ({ page }) => {
     await openLivingType(page);
@@ -229,6 +240,42 @@ test.describe("living type", () => {
     test("home has no sideways scroll at 320px", async ({ page }) => {
       await openLivingType(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+  });
+
+  test.describe("reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    async function expectHoverAccent(page: Page, link: ReturnType<Page["locator"]>) {
+      const colour = () => link.evaluate((el) => getComputedStyle(el).color);
+      const before = await colour();
+      await link.hover();
+      await expect.poll(colour).not.toBe(before);
+      expect(await colour()).toBe(await accentColour(page));
+    }
+
+    test("nav, home links and the project link change to the accent colour on hover", async ({ page }) => {
+      await openLivingType(page);
+      await expectHoverAccent(page, page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Writing" }));
+      await expectHoverAccent(page, page.getByRole("link", { name: /All work/ }));
+      await expectHoverAccent(page, page.locator(".lt-close__email"));
+      await openLivingType(page, "/work/01-jump");
+      await expectHoverAccent(page, page.getByRole("link", { name: "Live site" }));
+    });
+
+    test("row titles change to the accent colour on hover", async ({ page }) => {
+      await openLivingType(page, "/work");
+      const row = page.locator("a.lt-row").first();
+      await row.hover();
+      const accent = await accentColour(page);
+      await expect.poll(() => row.locator(".m-row__title").evaluate((el) => getComputedStyle(el).color)).toBe(accent);
+    });
+
+    test("menu links change to the accent colour on hover at 390px", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openLivingType(page);
+      await page.getByRole("button", { name: "Menu" }).click();
+      await expectHoverAccent(page, page.getByRole("navigation", { name: "Menu" }).getByRole("link").first());
     });
   });
 });
