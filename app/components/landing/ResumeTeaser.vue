@@ -149,7 +149,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
     </div>
 
     <p class="mt-6 text-[var(--text-muted)] max-w-xl">
-      A real shell, not a résumé page. Command history, tab completion, file system layout, grep across my whole career. <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4">open it →</NuxtLink>
+      A real shell, not a résumé page. Command history, tab completion, file system layout, grep across my whole career. <NuxtLink to="/resume" class="text-[var(--accent)] underline underline-offset-4">open it →</NuxtLink>
     </p>
   </SectionReveal>
 </template>
