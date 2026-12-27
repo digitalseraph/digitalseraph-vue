@@ -35,10 +35,15 @@ test("theme toggle flips data-theme and persists", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-test("writing index lists seeded posts", async ({ page }) => {
+test("home hides the writing section when there are no published posts", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "recent writing" })).toHaveCount(0);
+});
+
+test("writing index shows an empty state", async ({ page }) => {
   await page.goto("/writing");
   await expect(page.getByRole("heading", { name: "writing" })).toBeVisible();
-  await expect(page.getByText("On craft and compromise")).toBeVisible();
+  await expect(page.getByText("No posts yet.")).toBeVisible();
 });
 
 test("work detail page renders", async ({ page }) => {
@@ -62,7 +67,4 @@ test("writing post renders meta, prose, and nav", async ({ page }) => {
 
   // Prose container (from @tailwindcss/typography + our overrides)
   await expect(page.locator("article .prose")).toBeVisible();
-
-  // Post nav — this is the newer of 2 seeded posts, so only "← previous" shows
-  await expect(page.getByText(/← previous/)).toBeVisible();
 });

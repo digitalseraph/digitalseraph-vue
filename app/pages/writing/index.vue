@@ -40,6 +40,8 @@ useHead({
     <div class="font-mono text-mono text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ ls writing/</div>
     <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-10">writing</h1>
 
+    <p v-if="!postsByYear.length" class="text-[var(--text-muted)]">No posts yet.</p>
+
     <div v-for="[year, yearPosts] in postsByYear" :key="year" class="mb-12">
       <div class="font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase mb-2">
         ~/writing/{{ year }}/

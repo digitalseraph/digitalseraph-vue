@@ -10,7 +10,7 @@ const { data: posts } = await useAsyncData("writing-teaser", () =>
 </script>
 
 <template>
-  <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal v-if="posts?.length" class="max-w-[1280px] mx-auto px-8 py-20">
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="ls writing/" />
