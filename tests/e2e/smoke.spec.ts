@@ -28,6 +28,7 @@ test("command palette opens with ctrl+k and routes", async ({ page }) => {
 test("theme toggle flips data-theme and persists", async ({ page }) => {
   await page.goto("/");
   const html = page.locator("html");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await expect(html).not.toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: /switch to light mode/i }).click();
   await expect(html).toHaveAttribute("data-theme", "light");

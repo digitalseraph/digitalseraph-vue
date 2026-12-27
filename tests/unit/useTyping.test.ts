@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { ref, effectScope } from "vue";
 import { useTyping } from "~/composables/useTyping";
 
 describe("useTyping", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("renders text progressively when started", async () => {
     vi.useFakeTimers();
     const { displayed, start } = useTyping({ text: "hi", speed: 50 });
@@ -12,7 +14,6 @@ describe("useTyping", () => {
     expect(displayed.value).toBe("h");
     vi.advanceTimersByTime(50);
     expect(displayed.value).toBe("hi");
-    vi.useRealTimers();
   });
 
   it("renders full text instantly when reduced motion is set", () => {
@@ -32,7 +33,6 @@ describe("useTyping", () => {
     reduced.value = true;
     expect(displayed.value).toBe("hello");
     expect(done.value).toBe(true);
-    vi.useRealTimers();
   });
 
   it("stop() halts typing mid-stream and displayed freezes at current index", () => {
@@ -44,7 +44,6 @@ describe("useTyping", () => {
     stop();
     vi.advanceTimersByTime(200);
     expect(displayed.value).toBe("hel");
-    vi.useRealTimers();
   });
 
   it("reset() clears displayed and resets done flag", () => {
@@ -57,7 +56,6 @@ describe("useTyping", () => {
     reset();
     expect(displayed.value).toBe("");
     expect(done.value).toBe(false);
-    vi.useRealTimers();
   });
 
   it("done flag flips true when typing completes", () => {
@@ -67,7 +65,6 @@ describe("useTyping", () => {
     start();
     vi.advanceTimersByTime(200);
     expect(done.value).toBe(true);
-    vi.useRealTimers();
   });
 
   it("stops when its effect scope is disposed", () => {
@@ -80,6 +77,5 @@ describe("useTyping", () => {
     const before = t.displayed.value;
     vi.advanceTimersByTime(500);
     expect(t.displayed.value).toBe(before);
-    vi.useRealTimers();
   });
 });
