@@ -9,18 +9,19 @@ defineProps<{
 </script>
 
 <template>
-  <NuxtLink :to="to" class="m-row lt-row">
+  <NuxtLink :to="to" class="m-row lt-row" :style="{ '--lt-row-cells': meta.length }">
     <component :is="headingLevel" class="m-row__title lt-row__title">{{ title }}</component>
     <span v-for="(cell, i) in meta" :key="i" class="lt-row__cell">{{ cell }}</span>
   </NuxtLink>
 </template>
 
 <style>
-/* A row of a `.lt-rows` list. On wide screens the rows share the list's columns (subgrid),
-   so every meta cell lines up down the list. */
+/* A row of a `.lt-rows` list (up to four meta cells). On wide screens the rows share the list's
+   columns (subgrid), so meta cells line up down the list. Each row sets --lt-row-cells from its meta
+   and its title spans every track left of its cells, so the cells always end on the right edge. */
 :root[data-theme-name="living-type"] .lt-rows {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(var(--lt-row-cells, 2), auto);
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
   column-gap: 2.5rem;
   margin: 0;
   padding: 0;
@@ -43,6 +44,7 @@ defineProps<{
   margin-inline: -1.25rem -0.75rem;
 }
 :root[data-theme-name="living-type"] .lt-row__title {
+  grid-column: 1 / calc(-1 - var(--lt-row-cells, 0));
   margin: 0;
   color: var(--lt-ink);
   font-size: var(--lt-step-3);

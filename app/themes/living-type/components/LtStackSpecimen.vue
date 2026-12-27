@@ -35,7 +35,7 @@ const inputId = useId();
       <div class="lt-specimen__groups">
         <div v-for="g in groups" :key="g.group" class="lt-specimen__group">
           <h3 class="lt-specimen__group-name">{{ g.group }}</h3>
-          <ul class="lt-specimen__items">
+          <ul class="lt-specimen__items" role="list">
             <li v-for="item in g.items" :key="item">{{ item }}</li>
           </ul>
         </div>

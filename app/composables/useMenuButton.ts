@@ -27,10 +27,20 @@ export function useMenuButton(count: MaybeRefOrGetter<number>) {
     focusItem(focusIndex);
   }
 
-  function close(returnFocus: boolean) {
+  // Right after a theme swap, while an async page view is still loading, the template refs are not
+  // set yet (Vue defers them until the pending Suspense resolves). Fall back to the trigger beside the
+  // menu that `from` (the focused item) sits in.
+  function focusButton(from?: Element | null) {
+    if (button.value?.isConnected) return button.value.focus();
+    const scope = root.value ?? from?.closest('[role="menu"]')?.parentElement;
+    scope?.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
+  }
+
+  /** `from` is the element that asked to close; used to find the trigger when the refs are not set. */
+  function close(returnFocus: boolean, from?: Element | null) {
     open.value = false;
     document.removeEventListener("pointerdown", onDocPointer);
-    if (returnFocus) button.value?.focus();
+    if (returnFocus) focusButton(from);
   }
 
   function onButtonKey(e: KeyboardEvent) {
@@ -57,7 +67,7 @@ export function useMenuButton(count: MaybeRefOrGetter<number>) {
       e.preventDefault();
       // Keep the mobile nav dialog's window-level Escape handler from also closing it.
       e.stopPropagation();
-      close(true);
+      close(true, e.currentTarget as Element | null);
     } else if (e.key === "Tab") {
       close(false);
     }

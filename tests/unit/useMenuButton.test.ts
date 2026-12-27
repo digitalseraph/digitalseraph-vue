@@ -6,16 +6,23 @@ import { useMenuButton } from "~/composables/useMenuButton";
 
 const COUNT = 3;
 
-async function mountMenu() {
+/** `stale` simulates the refs while a page view is still loading: the button ref never set or detached, or no refs set at all. */
+async function mountMenu({ stale }: { stale?: "unset" | "detached" | "all-unset" } = {}) {
   const C = defineComponent({
     setup() {
       const m = useMenuButton(() => COUNT);
+      const buttonRef = stale === "unset" || stale === "all-unset"
+        ? undefined
+        : stale === "detached"
+          ? () => { m.button.value = document.createElement("button"); }
+          : m.button;
       return () =>
-        h("div", { ref: m.root }, [
-          h("button", { ref: m.button, onKeydown: m.onButtonKey, onClick: () => m.openMenu(0) }),
+        h("div", { ref: stale === "all-unset" ? undefined : m.root }, [
+          h("button", { "aria-haspopup": "menu", ref: buttonRef, onKeydown: m.onButtonKey, onClick: () => m.openMenu(0) }),
           m.open.value
             ? h(
                 "ul",
+                { role: "menu" },
                 Array.from({ length: COUNT }, (_, i) =>
                   h("li", {
                     tabindex: -1,
@@ -63,6 +70,17 @@ describe("useMenuButton", () => {
     key(w.findAll("li")[0]!.element, "Escape");
     await nextTick();
     expect(w.find("ul").exists()).toBe(false);
+    expect(document.activeElement).toBe(w.find("button").element);
+    w.unmount();
+  });
+
+  it.each(["unset", "detached", "all-unset"] as const)("Escape refocuses the trigger when the refs are %s", async (stale) => {
+    const w = await mountMenu({ stale });
+    key(w.find("button").element, "ArrowDown");
+    await nextTick();
+    await nextTick();
+    key(w.findAll("li")[0]!.element, "Escape");
+    await nextTick();
     expect(document.activeElement).toBe(w.find("button").element);
     w.unmount();
   });

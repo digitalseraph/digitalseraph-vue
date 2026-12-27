@@ -9,6 +9,10 @@ const emit = defineEmits<{ (e: "close"): void }>();
 
 const route = useRoute();
 const panel = ref<HTMLElement | null>(null);
+const panelId = useId();
+// Right after a theme swap, while an async page view is still loading, Vue has not set the template
+// ref yet (it waits for the pending Suspense), so fall back to the dialog's id.
+const panelEl = () => panel.value ?? document.getElementById(panelId);
 let previousFocus: HTMLElement | null = null;
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -19,9 +23,10 @@ function onKey(e: KeyboardEvent) {
     emit("close");
     return;
   }
-  if (e.key !== "Tab" || !panel.value) return;
+  const dialog = panelEl();
+  if (e.key !== "Tab" || !dialog) return;
   // Keep Tab inside the dialog: wrap at either end.
-  const items = panel.value.querySelectorAll<HTMLElement>(FOCUSABLE);
+  const items = dialog.querySelectorAll<HTMLElement>(FOCUSABLE);
   const first = items[0];
   const last = items[items.length - 1];
   if (e.shiftKey && document.activeElement === first) {
@@ -54,7 +59,7 @@ watch(
       window.addEventListener("keydown", onKey);
       wide?.addEventListener("change", onWide);
       await nextTick();
-      panel.value?.querySelector<HTMLElement>("a[href]")?.focus();
+      panelEl()?.querySelector<HTMLElement>("a[href]")?.focus();
     } else {
       release();
       previousFocus?.focus?.();
@@ -69,7 +74,7 @@ onBeforeUnmount(release);
 </script>
 
 <template>
-  <div v-if="open" ref="panel" role="dialog" aria-modal="true" aria-label="Menu" class="lt-menu">
+  <div v-if="open" :id="panelId" ref="panel" role="dialog" aria-modal="true" aria-label="Menu" class="lt-menu">
     <div class="lt-wrap lt-menu__top">
       <span class="lt-wordmark">David Miller</span>
       <button type="button" class="m-btn m-btn--secondary" @click="$emit('close')">Close</button>

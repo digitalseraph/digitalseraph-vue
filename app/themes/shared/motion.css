@@ -12,7 +12,8 @@
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* Entrance */
+/* Entrance. Fill mode is backwards, not both: the end state equals the natural state, and a held
+   end value would outrank the hover and press transforms on the same element. */
 .m-line {
   display: block;
   overflow: hidden;
@@ -30,15 +31,15 @@
 }
 
 [data-enter] .m-line > span {
-  animation: m-rise 700ms var(--ease-enter) both;
+  animation: m-rise 700ms var(--ease-enter) backwards;
   animation-delay: calc(var(--d, 0) * 1ms);
 }
 [data-enter] .m-up {
-  animation: m-fade-up 520ms var(--ease-enter) both;
+  animation: m-fade-up 520ms var(--ease-enter) backwards;
   animation-delay: calc(var(--d, 0) * 1ms);
 }
 [data-enter] .m-rule {
-  animation: m-scale-in 700ms var(--ease-io) both;
+  animation: m-scale-in 700ms var(--ease-io) backwards;
   animation-delay: calc(var(--d, 0) * 1ms);
 }
 

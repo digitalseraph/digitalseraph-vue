@@ -5,10 +5,6 @@ async function openLivingType(page: Page, path = "/") {
   await page.goto(path);
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await expect(page.locator("html[data-theme-name='living-type']")).toBeAttached();
-  // The head script sets the attribute before the theme's views load, so wait for the swap itself
-  // and for the page view inside it: while an async page view is pending, the layout's template refs
-  // are not set yet (the picker could not return focus).
-  await expect(page.locator(".lt-shell #main > *").first()).toBeAttached();
 }
 
 test.describe("living type", () => {
@@ -65,6 +61,25 @@ test.describe("living type", () => {
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("David Miller");
+  });
+
+  test.describe("with motion and a fine pointer", () => {
+    test.use({ reducedMotion: "no-preference", hasTouch: false });
+
+    test("home: hero buttons still step on hover and press after the entrance", async ({ page }) => {
+      await openLivingType(page);
+      const button = page.getByRole("link", { name: "View résumé", exact: true });
+      // The entrance ends by 1.07s; nothing may hold its end transform after that.
+      await expect.poll(() => button.evaluate((el) => el.getAnimations().length)).toBe(0);
+      const transform = () => button.evaluate((el) => getComputedStyle(el).transform);
+      const rest = await transform();
+      await button.hover();
+      await expect.poll(transform).not.toBe(rest);
+      const hovered = await transform();
+      await page.mouse.down();
+      await expect.poll(transform).not.toBe(hovered);
+      await page.mouse.up();
+    });
   });
 
   test("home: the weight slider sets the specimen weight", async ({ page }) => {

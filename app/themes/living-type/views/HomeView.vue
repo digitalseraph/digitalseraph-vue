@@ -40,7 +40,7 @@ const mailto = computed(() => (header.value ? `mailto:${header.value.email}` : u
           <h2 id="work-title" class="lt-section__title">Selected work</h2>
           <NuxtLink to="/work" class="m-link lt-section__more">All work</NuxtLink>
         </div>
-        <ul class="lt-rows">
+        <ul class="lt-rows" role="list">
           <li v-for="p in projects" :key="p.id">
             <LtRow :to="`/work/${stemToSlug(p.stem)}`" :title="p.title" :meta="[String(p.year), p.role]" heading-level="h3" />
           </li>
@@ -56,7 +56,7 @@ const mailto = computed(() => (header.value ? `mailto:${header.value.email}` : u
           <h2 id="writing-title" class="lt-section__title">Writing</h2>
           <NuxtLink to="/writing" class="m-link lt-section__more">All writing</NuxtLink>
         </div>
-        <ul class="lt-rows" style="--lt-row-cells: 1">
+        <ul class="lt-rows" role="list">
           <li v-for="p in posts" :key="p.id">
             <LtRow :to="`/writing/${stemToSlug(p.stem)}`" :title="p.title" :meta="[fmtPostDate(p.date)]" heading-level="h3" />
           </li>
@@ -68,7 +68,7 @@ const mailto = computed(() => (header.value ? `mailto:${header.value.email}` : u
       <div class="lt-wrap">
         <h2 id="contact-title" class="lt-section__title">Get in touch</h2>
         <a v-if="header && mailto" :href="mailto" class="m-link lt-close__email">{{ header.email }}</a>
-        <ul v-if="contact" class="lt-close__links">
+        <ul v-if="contact" class="lt-close__links" role="list">
           <li>
             <a :href="`https://github.com/${contact.github}`" class="m-link" target="_blank" rel="noopener noreferrer">GitHub</a>
           </li>
