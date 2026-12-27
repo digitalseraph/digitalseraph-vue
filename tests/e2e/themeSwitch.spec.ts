@@ -16,6 +16,20 @@ test("default visitor never sees theme-pending", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
 });
 
+test("stored theme equal to the site default never sees theme-pending", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("ds-theme-name", "default");
+    document.addEventListener("DOMContentLoaded", () => {
+      (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl =
+        document.documentElement.classList.contains("theme-pending");
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  expect(await page.evaluate(() => (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl)).toBe(false);
+  await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+});
+
 test("failsafe un-hides when the theme cannot load", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ds-theme-name", "living-type"));
   await page.route("**/_nuxt/**", (route) => route.abort());
