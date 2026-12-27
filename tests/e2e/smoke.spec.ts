@@ -69,3 +69,26 @@ test.fixme("writing post renders meta, prose, and nav", async ({ page }) => {
   // Prose container (from @tailwindcss/typography + our overrides)
   await expect(page.locator("article .prose")).toBeVisible();
 });
+
+test.describe("light OS preference, nothing stored", () => {
+  test.use({ colorScheme: "light" });
+
+  test("first visit is light before hydration, no dark flash", async ({ page }) => {
+    // Init script runs before page scripts: clear storage, then record the theme
+    // at DOMContentLoaded, when the head script has run but Vue has not hydrated.
+    await page.addInitScript(() => {
+      localStorage.removeItem("ds-theme");
+      document.addEventListener("DOMContentLoaded", () => {
+        (window as unknown as { __themeAtDcl: string | undefined }).__themeAtDcl =
+          document.documentElement.dataset.theme;
+      });
+    });
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const atDcl = await page.evaluate(
+      () => (window as unknown as { __themeAtDcl: string | undefined }).__themeAtDcl,
+    );
+    expect(atDcl).toBe("light");
+  });
+});

@@ -4,9 +4,13 @@ import { fmtDatePrint } from "~/utils/resumeDate";
 const resume = useResume();
 const r = computed(() => resume.value);
 
-function today(): string {
+function formatToday(): string {
   return new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
+
+// Build date for the static HTML; replaced with the visitor's date once mounted.
+const today = ref(formatToday());
+onMounted(() => { today.value = formatToday(); });
 </script>
 
 <template>
@@ -62,7 +66,7 @@ function today(): string {
       </div>
     </section>
 
-    <footer class="doc-footer">digitalseraph.com · generated {{ today() }}</footer>
+    <footer class="doc-footer">digitalseraph.com · generated {{ today }}</footer>
   </div>
 </template>
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Window } from "happy-dom";
 import { setActivePinia, createPinia } from "pinia";
 import { useThemeStore } from "~/stores/theme";
@@ -22,6 +22,8 @@ describe("theme store", () => {
       dispatchEvent: () => false,
     }));
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it("defaults to dark", () => {
     const theme = useThemeStore();
@@ -55,5 +57,16 @@ describe("theme store", () => {
     expect(store.mode).toBe("dark");
     expect(localStorage.getItem("ds-theme")).toBe("dark");
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+  });
+
+  it("theme store survives storage that throws", () => {
+    const blocked = () => { throw new Error("blocked"); };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, clear() {} });
+    const theme = useThemeStore();
+    expect(() => theme.init()).not.toThrow();
+    expect(theme.mode).toBe("dark");
+    expect(() => theme.toggle()).not.toThrow();
+    expect(theme.mode).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 });

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const year = new Date().getFullYear();
+// Build year for the static HTML; replaced with the visitor's year once mounted.
+const year = ref(new Date().getFullYear());
+onMounted(() => { year.value = new Date().getFullYear(); });
 </script>
 
 <template>
