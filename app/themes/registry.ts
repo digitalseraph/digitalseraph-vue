@@ -45,7 +45,9 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     resume: () => import("./living-type/views/ResumeView.vue"),
     error: () => import("./living-type/views/ErrorView.vue"),
   },
-  "departures-board": {},
+  "departures-board": {
+    layout: () => import("./departures-board/views/LayoutView.vue"),
+  },
 };
 
 let views: Readonly<ThemeViews> = THEME_VIEWS;

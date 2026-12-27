@@ -1,0 +1,366 @@
+/* Departures board chrome: body, header, menu, picker, footer, and the page styles later views share.
+   Every rule is scoped to the theme because CSS from an async chunk stays loaded after the visitor switches away.
+   Colours come from tokens.css only. Controls are 4px-radius and at least 44px tall. */
+
+:root[data-theme-name="departures-board"] body {
+  background: var(--db-ground);
+  color: var(--db-ink);
+  font-family: var(--font-display);
+  font-feature-settings: normal;
+}
+
+:root[data-theme-name="departures-board"] .db-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+:root[data-theme-name="departures-board"] .db-wrap {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+@media (min-width: 768px) {
+  :root[data-theme-name="departures-board"] .db-wrap {
+    padding-inline: 2rem;
+  }
+}
+
+/* Buttons here are squared-off, not pills. */
+:root[data-theme-name="departures-board"] .m-btn {
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Skip link: off-screen until focused, then pinned top left above the header. */
+:root[data-theme-name="departures-board"] .db-skip {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 60;
+  padding: 0.75rem 1.25rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+:root[data-theme-name="departures-board"] .db-skip:focus-visible {
+  transform: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Header */
+:root[data-theme-name="departures-board"] .db-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--db-ground);
+  border-bottom: 1px solid var(--db-line);
+}
+:root[data-theme-name="departures-board"] .db-header__bar {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  min-height: 4.5rem;
+}
+:root[data-theme-name="departures-board"] .db-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--db-ink);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+:root[data-theme-name="departures-board"] .db-wordmark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root[data-theme-name="departures-board"] .db-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+:root[data-theme-name="departures-board"] .db-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+:root[data-theme-name="departures-board"] .db-nav__link[aria-current="page"] {
+  color: var(--db-ink);
+}
+/* Current page: a 2px amber bar under the label, in place of the hover underline. */
+:root[data-theme-name="departures-board"] .db-nav__link[aria-current="page"],
+:root[data-theme-name="departures-board"] .db-menu__link[aria-current="page"] {
+  background-image: none;
+}
+:root[data-theme-name="departures-board"] .db-nav__link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.75rem 0.5rem;
+  height: 2px;
+  background: var(--accent);
+}
+
+:root[data-theme-name="departures-board"] .db-header__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+:root[data-theme-name="departures-board"] .db-icon-btn {
+  width: 44px;
+  padding: 0;
+}
+:root[data-theme-name="departures-board"] .db-menu-btn {
+  display: none;
+  margin-left: auto;
+}
+
+/* Picker */
+:root[data-theme-name="departures-board"] .db-picker {
+  position: relative;
+}
+:root[data-theme-name="departures-board"] .db-picker__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 50;
+  min-width: 14rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--db-line);
+  border-radius: 4px;
+  background: var(--db-tile);
+}
+:root[data-theme-name="departures-board"] .db-picker__menu--up {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+  right: auto;
+  left: 0;
+}
+:root[data-theme-name="departures-board"] .db-picker__item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: 3px;
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color var(--m-out) var(--ease), background-color var(--m-out) var(--ease);
+}
+:root[data-theme-name="departures-board"] .db-picker__item[aria-checked="true"] {
+  color: var(--db-ink);
+  font-weight: 600;
+}
+:root[data-theme-name="departures-board"] .db-picker__mark {
+  color: var(--accent);
+}
+:root[data-theme-name="departures-board"] .db-picker__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme-name="departures-board"] .db-picker__item:hover {
+    color: var(--db-ink);
+    background: var(--db-ground);
+  }
+}
+
+/* Menu: full screen below 768px */
+:root[data-theme-name="departures-board"] .db-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--db-ground);
+  overflow-y: auto;
+}
+:root[data-theme-name="departures-board"] .db-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4.5rem;
+  border-bottom: 1px solid var(--db-line);
+}
+:root[data-theme-name="departures-board"] .db-menu__nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-block: 2rem;
+}
+:root[data-theme-name="departures-board"] .db-menu__link {
+  position: relative;
+  align-self: flex-start;
+  padding-block: 0.25rem;
+  color: var(--db-ink);
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 7vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+:root[data-theme-name="departures-board"] .db-menu__link[aria-current="page"] {
+  color: var(--accent);
+}
+:root[data-theme-name="departures-board"] .db-menu__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:root[data-theme-name="departures-board"] .db-menu__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--db-line);
+}
+
+/* Main and footer */
+:root[data-theme-name="departures-board"] .db-main {
+  flex: 1;
+}
+:root[data-theme-name="departures-board"] .db-footer {
+  margin-top: 6rem;
+  border-top: 1px solid var(--db-line);
+  color: var(--db-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+:root[data-theme-name="departures-board"] .db-footer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.5rem;
+}
+:root[data-theme-name="departures-board"] .db-footer__name {
+  margin: 0;
+  color: var(--db-ink);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root[data-theme-name="departures-board"] .db-footer__year {
+  color: var(--db-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+:root[data-theme-name="departures-board"] .db-footer__links {
+  display: flex;
+  gap: 0.5rem;
+  /* Pull the last link's padding back so its text meets the content edge. */
+  margin: 0 -0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-theme-name="departures-board"] .db-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  :root[data-theme-name="departures-board"] .db-nav,
+  :root[data-theme-name="departures-board"] .db-header__tools {
+    display: none;
+  }
+  :root[data-theme-name="departures-board"] .db-menu-btn {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-name="departures-board"] .db-picker__item {
+    transition: none;
+  }
+}
+
+/* Inner pages: a page title in the title-row size, ink, in the mono face. */
+:root[data-theme-name="departures-board"] .db-page {
+  padding-block: clamp(2.5rem, 6vw, 5rem) 0;
+}
+:root[data-theme-name="departures-board"] .db-page__title {
+  margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
+  color: var(--db-ink);
+  font-family: var(--font-mono);
+  font-size: clamp(1rem, 2.6vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* The timetable list container shared by the work and writing views. */
+:root[data-theme-name="departures-board"] .db-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--db-line);
+}
+
+/* Shared by the work detail and post views: prev/next rows and the heading-anchor toast. */
+:root[data-theme-name="departures-board"] .db-article__nav {
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+:root[data-theme-name="departures-board"] .db-toast {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 40;
+  padding: 0.625rem 1.25rem;
+  border-radius: 4px;
+  background: var(--db-tile);
+  border: 1px solid var(--accent);
+  color: var(--db-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+:root[data-theme-name="departures-board"] .db-toast-enter-active {
+  transition: opacity var(--m-in) var(--ease);
+}
+:root[data-theme-name="departures-board"] .db-toast-leave-active {
+  transition: opacity 300ms var(--ease);
+}
+:root[data-theme-name="departures-board"] .db-toast-enter-from,
+:root[data-theme-name="departures-board"] .db-toast-leave-to {
+  opacity: 0;
+}
+
+/* Print: the page is paper; /resume prints its own document. */
+@media print {
+  :root[data-theme-name="departures-board"] .db-header,
+  :root[data-theme-name="departures-board"] .db-skip,
+  :root[data-theme-name="departures-board"] .db-toast {
+    display: none !important;
+  }
+}
