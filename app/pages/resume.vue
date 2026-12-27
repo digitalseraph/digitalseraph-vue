@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import ResumeTerminal from "~/components/resume/ResumeTerminal.vue";
-import ResumePrintView from "~/components/resume/ResumePrintView.vue";
-
 useSeoMeta({
   title: "Résumé — digitalseraph",
   ogTitle: "Résumé — digitalseraph",
@@ -13,8 +10,5 @@ useSeoMeta({
 </script>
 
 <template>
-  <div>
-    <ResumeTerminal class="print:hidden" />
-    <ResumePrintView />
-  </div>
+  <ThemedView name="resume" />
 </template>
