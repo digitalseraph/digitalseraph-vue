@@ -103,11 +103,35 @@ test.describe("living type", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toBeVisible();
     await expect(page.getByRole("link", { name: /@/ }).first()).toHaveAttribute("href", /^mailto:/);
     await page.getByRole("button", { name: "Copy email" }).click();
-    await expect(page.locator("[aria-live='polite']")).toHaveText("Copied");
-    await expect(page.locator("[aria-live='polite']")).toHaveText("", { timeout: 4000 });
+    await expect(page.locator(".lt-contact__status")).toHaveText("Copied");
+    await expect(page.locator(".lt-contact__status")).toHaveText("", { timeout: 4000 });
     await expect(page.getByRole("link", { name: "GitHub" }).last()).toBeVisible();
     await expect(page.getByRole("link", { name: "LinkedIn" }).last()).toBeVisible();
   });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test.describe(`link hover colour (${reducedMotion})`, () => {
+      test.use({ reducedMotion, hasTouch: false });
+
+      test("contact: the email link takes the accent colour on hover", async ({ page }) => {
+        await openLivingType(page, "/contact");
+        const email = page.locator(".lt-contact__email");
+        const colour = () => email.evaluate((el) => getComputedStyle(el).color);
+        const rest = await colour();
+        await email.hover();
+        await expect.poll(colour).not.toBe(rest);
+        const accent = await page.evaluate(() => {
+          const probe = document.createElement("i");
+          probe.style.color = "var(--accent)";
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        });
+        await expect.poll(colour).toBe(accent);
+      });
+    });
+  }
 
   test("résumé: name h1, one h3 per role, skills as a dl, hidden in print in favour of the print view", async ({ page }) => {
     await openLivingType(page, "/resume");
@@ -128,6 +152,8 @@ test.describe("living type", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
     expect(font.startsWith('"Bricolage Grotesque"')).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
     await page.getByRole("link", { name: "Home", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: "David Miller" })).toBeVisible();

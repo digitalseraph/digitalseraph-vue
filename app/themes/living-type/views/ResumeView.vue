@@ -119,7 +119,6 @@ function downloadPdf() {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lt-ink);
   font-weight: 600;
 }
 

@@ -51,7 +51,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 :root[data-theme-name="living-type"] .lt-contact__email {
   display: inline-block;
   max-width: 100%;
-  color: var(--lt-ink);
   font-size: clamp(1.375rem, 6.4vw, 5.25rem);
   font-weight: 800;
   font-variation-settings: "opsz" 96;

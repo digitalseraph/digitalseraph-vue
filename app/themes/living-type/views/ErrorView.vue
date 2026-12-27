@@ -31,6 +31,7 @@ const LINKS = [
 
 <template>
   <div class="lt-shell">
+    <a href="#main" class="lt-skip">Skip to content</a>
     <header class="lt-header">
       <div class="lt-wrap lt-header__bar">
         <NuxtLink to="/" class="lt-wordmark" @click="onLinkClick($event, '/')">David Miller</NuxtLink>
@@ -88,7 +89,6 @@ const LINKS = [
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lt-ink);
   font-size: var(--lt-step-1);
   font-weight: 600;
 }

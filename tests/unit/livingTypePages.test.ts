@@ -145,6 +145,7 @@ describe("living type error", () => {
     expect(wrapper.find("main#main").exists()).toBe(true);
     expect(wrapper.findAll("h1")).toHaveLength(1);
     expect(wrapper.get("h1").text()).toBe("This page doesn't exist.");
+    expect(wrapper.get("a.lt-skip").attributes("href")).toBe("#main");
   });
 
   it("uses the error message, else a fallback, for other statuses", async () => {
