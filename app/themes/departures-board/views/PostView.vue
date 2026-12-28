@@ -5,9 +5,9 @@ import { usePostSiblings } from "~/composables/useSiblings";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
 import { readingMinutes } from "~/utils/readingTime";
 import { fmtPostDate } from "~/utils/postDate";
-import type { WritingCollectionItem } from "@nuxt/content";
+import type { PostItem } from "#shared/types/content";
 
-const props = defineProps<{ post: WritingCollectionItem }>();
+const props = defineProps<{ post: PostItem }>();
 
 const siblings = usePostSiblings(() => props.post);
 // Scoped to the body so only article headings get permalinks.
@@ -30,7 +30,7 @@ const facts = computed(() => {
       <DbArticle :title="post.title" :facts="facts">
         <template #body>
           <div ref="bodyRef">
-            <ContentRenderer :value="post" />
+            <ContentBody :value="post" />
           </div>
         </template>
       </DbArticle>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import type { WorkItem } from "#shared/types/content";
+
 const route = useRoute();
 const slug = route.params.slug as string;
 
 const { data: project } = await useAsyncData(`work-${slug}`, () =>
-  queryCollection("work").where("stem", "=", `work/${slug}`).first()
+  fetchOrNull<WorkItem>(`/api/content/work/${encodeURIComponent(slug)}`)
 );
 if (!project.value) {
   throw createError({ statusCode: 404, statusMessage: "Project not found", fatal: true });

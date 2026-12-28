@@ -3,9 +3,9 @@ import LtArticle from "../components/LtArticle.vue";
 import LtRow from "../components/LtRow.vue";
 import { useProjectSiblings } from "~/composables/useSiblings";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
-import type { WorkCollectionItem } from "@nuxt/content";
+import type { WorkItem } from "#shared/types/content";
 
-const props = defineProps<{ project: WorkCollectionItem }>();
+const props = defineProps<{ project: WorkItem }>();
 
 const siblings = useProjectSiblings(() => props.project);
 const articleRef = ref<HTMLElement | null>(null);
@@ -42,7 +42,7 @@ const links = computed(() =>
           </ul>
         </template>
         <template #body>
-          <ContentRenderer :value="project" />
+          <ContentBody :value="project" />
         </template>
       </LtArticle>
 

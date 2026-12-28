@@ -1,21 +1,8 @@
+import type { ContentIndexRows } from "#shared/types/content";
 import type { ProjectRef, ResumePostRef } from "~/utils/resumeDispatcher";
 
-interface ProjectRow {
-  stem: string;
-  title: string;
-  year: number;
-  role: string;
-  stack: string[];
-  summary: string;
-}
-
-interface PostRow {
-  stem: string;
-  title: string;
-  date: string;
-  excerpt: string | null;
-  tags: string[];
-}
+type ProjectRow = ContentIndexRows["projects"][number];
+type PostRow = ContentIndexRows["posts"][number];
 
 export function toProjectRef({ stem, ...rest }: ProjectRow): ProjectRef {
   return { slug: stem.replace(/^work\//, ""), ...rest };

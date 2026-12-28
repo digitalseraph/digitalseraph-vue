@@ -98,9 +98,9 @@ test("no JavaScript shows the site default", async ({ browser }) => {
   }
 });
 
-test("built HTML carries HEAD_SCRIPT byte for byte", () => {
-  const built = readFileSync(resolve(process.cwd(), ".output/public/index.html"), "utf8");
-  expect(built).toContain(`>${HEAD_SCRIPT}</script>`);
+test("served HTML carries HEAD_SCRIPT byte for byte", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  expect(html).toContain(`>${HEAD_SCRIPT}</script>`);
 });
 
 test("picker choice persists across reload", async ({ page }) => {

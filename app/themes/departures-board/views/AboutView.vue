@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { AboutCollectionItem } from "@nuxt/content";
+import type { AboutItem } from "#shared/types/content";
 import DbBoard from "../components/DbBoard.vue";
 
-defineProps<{ about?: AboutCollectionItem | null }>();
+defineProps<{ about?: AboutItem | null }>();
 </script>
 
 <template>
@@ -30,7 +30,7 @@ defineProps<{ about?: AboutCollectionItem | null }>();
           />
         </div>
         <div class="prose db-article__body db-about__body">
-          <ContentRenderer v-if="about" :value="about" />
+          <ContentBody v-if="about" :value="about" />
         </div>
       </div>
     </div>

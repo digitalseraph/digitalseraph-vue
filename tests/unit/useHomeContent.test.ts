@@ -1,69 +1,44 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { ref } from "vue";
-import { mockNuxtImport } from "@nuxt/test-utils/runtime";
+// @vitest-environment nuxt
+import { describe, it, expect, beforeEach } from "vitest";
+import { defineComponent, h } from "vue";
+import { getQuery } from "h3";
+import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import { useFeaturedWork, useRecentPosts } from "~/composables/useHomeContent";
 
-const mocks = vi.hoisted(() => ({ queryCollection: vi.fn(), useAsyncData: vi.fn() }));
-mockNuxtImport("queryCollection", () => mocks.queryCollection);
-mockNuxtImport("useAsyncData", () => mocks.useAsyncData);
+// The API lists work newest first.
+registerEndpoint("/api/content/work", () => [
+  { stem: "work/c", year: 2025, featured: true },
+  { stem: "work/b", year: 2024, featured: false },
+  { stem: "work/a", year: 2023, featured: true },
+]);
+let limits: unknown[] = [];
+registerEndpoint("/api/content/writing", (event) => {
+  limits.push(getQuery(event).limit);
+  return [{ stem: "writing/new" }, { stem: "writing/old" }];
+});
 
-function query(rows: unknown[]) {
-  const q = {
-    where: vi.fn(() => q),
-    order: vi.fn(() => q),
-    limit: vi.fn(() => q),
-    all: vi.fn(async () => rows),
-  };
-  return q;
+async function run<T>(fn: () => Promise<T>): Promise<T> {
+  let out!: T;
+  await mountSuspended(defineComponent({ async setup() { out = await fn(); return () => h("div"); } }));
+  return out;
 }
 
 describe("home content", () => {
   beforeEach(() => {
-    mocks.queryCollection.mockReset();
-    mocks.useAsyncData.mockReset();
+    clearNuxtData();
+    limits = [];
   });
 
-  it("useRecentPosts returns [] when the query resolves empty", async () => {
-    mocks.useAsyncData.mockResolvedValue({ data: ref([]) });
-    expect((await useRecentPosts()).value).toEqual([]);
+  it("useFeaturedWork returns only featured, newest first", async () => {
+    const work = await run(() => useFeaturedWork());
+    expect(work.value.map((w) => w.stem)).toEqual(["work/c", "work/a"]);
+    expect(useNuxtData("featured-work").data.value).toBeTruthy();
   });
 
-  it("useRecentPosts returns [] while data is null", async () => {
-    mocks.useAsyncData.mockResolvedValue({ data: ref(null) });
-    expect((await useRecentPosts()).value).toEqual([]);
-  });
-
-  it("useRecentPosts uses the 'writing-teaser' key and limit", async () => {
-    const q = query([]);
-    mocks.queryCollection.mockReturnValue(q);
-    mocks.useAsyncData.mockImplementation(() => ({ data: ref([]) }));
-    await useRecentPosts(2);
-    const [key, fn] = mocks.useAsyncData.mock.calls[0]!;
-    expect(key).toBe("writing-teaser");
-    await fn();
-    expect(q.where).toHaveBeenCalledWith("draft", "=", false);
-    expect(q.limit).toHaveBeenCalledWith(2);
-  });
-
-  it("awaits useAsyncData before returning", async () => {
-    let resolved = false;
-    mocks.useAsyncData.mockReturnValue(
-      new Promise((res) => setTimeout(() => { resolved = true; res({ data: ref([{ id: 1 }]) }); }, 5)),
-    );
-    const posts = await useRecentPosts();
-    expect(resolved).toBe(true);
-    expect(posts.value).toEqual([{ id: 1 }]);
-  });
-
-  it("useFeaturedWork uses the 'featured-work' key and featured filter", async () => {
-    const q = query([]);
-    mocks.queryCollection.mockReturnValue(q);
-    mocks.useAsyncData.mockImplementation(() => ({ data: ref(null) }));
-    expect((await useFeaturedWork()).value).toEqual([]);
-    const [key, fn] = mocks.useAsyncData.mock.calls[0]!;
-    expect(key).toBe("featured-work");
-    await fn();
-    expect(q.where).toHaveBeenCalledWith("featured", "=", true);
-    expect(q.order).toHaveBeenCalledWith("year", "DESC");
+  it("useRecentPosts asks the API for `limit` posts under the 'writing-teaser' key", async () => {
+    const posts = await run(() => useRecentPosts(2));
+    expect(limits).toEqual(["2"]);
+    expect(posts.value.map((p) => p.stem)).toEqual(["writing/new", "writing/old"]);
+    expect(useNuxtData("writing-teaser").data.value).toBeTruthy();
   });
 });

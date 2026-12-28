@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import type { PostItem } from "#shared/types/content";
+
 const route = useRoute();
 const slug = route.params.slug as string;
 
 const { data: post } = await useAsyncData(`post-${slug}`, () =>
-  queryCollection("writing").where("stem", "=", `writing/${slug}`).where("draft", "=", false).first()
+  fetchOrNull<PostItem>(`/api/content/writing/${encodeURIComponent(slug)}`)
 );
 if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: "Post not found", fatal: true });

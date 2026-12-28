@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,19 +7,15 @@ const publicDir = resolve(process.cwd(), ".output/public");
 const read = (file: string) => readFileSync(resolve(publicDir, file), "utf8");
 
 describe.skipIf(!existsSync(publicDir))(".output/public after pnpm build", () => {
-  it.each(["index.html", "work/01-jump/index.html", "writing/index.html", "404.html", "_headers"])(
-    "contains %s",
-    (file) => {
-      expect(existsSync(resolve(publicDir, file))).toBe(true);
-    },
-  );
+  it("contains _headers", () => {
+    expect(existsSync(resolve(publicDir, "_headers"))).toBe(true);
+  });
 
-  it("inlines the head script whose hash _headers pins", () => {
-    const pinned = read("_headers").match(/'sha256-([A-Za-z0-9+/=]+)'/)?.[1];
-    const inline = [...read("index.html").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "");
-    const hashes = inline.map((src) => createHash("sha256").update(src).digest("base64"));
-    expect(pinned).toBeTruthy();
-    expect(hashes).toContain(pinned);
+  // The Worker renders every page from D1.
+  it("has no prerendered pages", () => {
+    for (const file of ["index.html", "work/01-jump/index.html"]) {
+      expect(existsSync(resolve(publicDir, file)), file).toBe(false);
+    }
   });
 
   it("ships public/_headers unchanged (Nitro's own rules are dropped)", () => {

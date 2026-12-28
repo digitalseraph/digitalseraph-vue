@@ -8,7 +8,7 @@ import { stemToSlug } from "~/utils/slug";
 
 const { enter } = useEntrance("living-type");
 const resume = useResume();
-const { data: about } = await useAsyncData("about-summary", () => queryCollection("about").select("summary").first());
+const summary = await useAboutSummary();
 const projects = await useFeaturedWork();
 const posts = await useRecentPosts(3);
 
@@ -25,7 +25,7 @@ const mailto = computed(() => (header.value ? `mailto:${header.value.email}` : u
         <LtHeroName v-if="header" :name="header.name" />
         <div class="m-rule lt-hero__rule" style="--d: 300" />
         <div class="lt-hero__under">
-          <p v-if="about?.summary" class="m-up lt-hero__lead" style="--d: 430">{{ about.summary }}</p>
+          <p v-if="summary" class="m-up lt-hero__lead" style="--d: 430">{{ summary }}</p>
           <div class="lt-hero__actions">
             <NuxtLink to="/resume" class="m-btn m-btn--primary m-up" style="--d: 490">View résumé</NuxtLink>
             <a v-if="mailto" :href="mailto" class="m-btn m-btn--secondary m-up" style="--d: 550">Email me</a>

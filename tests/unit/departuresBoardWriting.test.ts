@@ -5,15 +5,15 @@ import { mountSuspended } from "@nuxt/test-utils/runtime";
 import WritingIndexView from "~/themes/departures-board/views/WritingIndexView.vue";
 import PostView from "~/themes/departures-board/views/PostView.vue";
 import { THEME_VIEWS } from "~/themes/registry";
-import type { WritingCollectionItem } from "@nuxt/content";
+import type { PostItem } from "#shared/types/content";
 
 const siblings = ref<Record<string, unknown>>({ prev: null, next: null });
 vi.mock("~/composables/useSiblings", () => ({ usePostSiblings: () => siblings }));
 
 const post = (stem: string, title: string, date: string, extra: Record<string, unknown> = {}) =>
-  ({ id: stem, stem, title, date, excerpt: "e", tags: ["vue", "nuxt"], body: { value: ["one two three"] }, ...extra }) as unknown as WritingCollectionItem;
+  ({ id: stem, stem, title, date, excerpt: "e", tags: ["vue", "nuxt"], body: { value: ["one two three"] }, ...extra }) as unknown as PostItem;
 
-const stubs = { ContentRenderer: { template: "<h2 id='sec'><a href='#sec'>Sec</a></h2><p class='body'>Body</p>" } };
+const stubs = { ContentBody: { template: "<h2 id='sec'><a href='#sec'>Sec</a></h2><p class='body'>Body</p>" } };
 
 describe("departures board writing index", () => {
   const posts = [post("writing/c", "Gamma", "2026-03-12"), post("writing/b", "Beta", "2026-01-02"), post("writing/a", "Alpha", "2025-07-04")];
@@ -47,7 +47,7 @@ describe("departures board writing index", () => {
 
 describe("departures board post", () => {
   const p = post("writing/c", "Gamma", "2026-03-12");
-  const mountPost = (item: WritingCollectionItem) => mountSuspended(PostView, { props: { post: item }, global: { stubs } });
+  const mountPost = (item: PostItem) => mountSuspended(PostView, { props: { post: item }, global: { stubs } });
 
   it("shows Published, Reading time and Tags facts", async () => {
     siblings.value = { prev: null, next: null };

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { AboutCollectionItem } from "@nuxt/content";
+import type { AboutItem } from "#shared/types/content";
 
-defineProps<{ about?: AboutCollectionItem | null }>();
+defineProps<{ about?: AboutItem | null }>();
 </script>
 
 <template>
@@ -20,7 +20,7 @@ defineProps<{ about?: AboutCollectionItem | null }>();
           >
         </div>
         <div class="prose lt-about__body">
-          <ContentRenderer v-if="about" :value="about" />
+          <ContentBody v-if="about" :value="about" />
         </div>
       </div>
     </div>

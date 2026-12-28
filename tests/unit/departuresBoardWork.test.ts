@@ -6,15 +6,15 @@ import WorkIndexView from "~/themes/departures-board/views/WorkIndexView.vue";
 import WorkDetailView from "~/themes/departures-board/views/WorkDetailView.vue";
 import DbRow from "~/themes/departures-board/components/DbRow.vue";
 import { THEME_VIEWS } from "~/themes/registry";
-import type { WorkCollectionItem } from "@nuxt/content";
+import type { WorkItem } from "#shared/types/content";
 
 const siblings = ref<Record<string, unknown>>({ prev: null, next: null });
 vi.mock("~/composables/useSiblings", () => ({ useProjectSiblings: () => siblings }));
 
 const project = (stem: string, title: string, year: number, extra: Record<string, unknown> = {}) =>
-  ({ id: stem, stem, title, year, role: "Lead Engineer", stack: ["Vue 3", "Vite"], summary: "s", ...extra }) as unknown as WorkCollectionItem;
+  ({ id: stem, stem, title, year, role: "Lead Engineer", stack: ["Vue 3", "Vite"], summary: "s", ...extra }) as unknown as WorkItem;
 
-const stubs = { ContentRenderer: { template: "<p class='body'>Body</p>" } };
+const stubs = { ContentBody: { template: "<p class='body'>Body</p>" } };
 
 describe("departures board row with three cells", () => {
   it("uses the three-cell class and renders every cell with a screen-reader label", async () => {
@@ -66,7 +66,7 @@ describe("departures board work index", () => {
 
 describe("departures board work detail", () => {
   const p = project("work/01-jump", "Jump", 2021, { links: { live: "https://x.test", repo: "https://r.test" } });
-  const mountDetail = (proj: WorkCollectionItem) => mountSuspended(WorkDetailView, { props: { project: proj }, global: { stubs } });
+  const mountDetail = (proj: WorkItem) => mountSuspended(WorkDetailView, { props: { project: proj }, global: { stubs } });
 
   it("gives the h1 the project title as accessible text", async () => {
     siblings.value = { prev: null, next: null };

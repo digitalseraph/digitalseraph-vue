@@ -3,12 +3,11 @@ compatibility_date = "2026-04-18"
 compatibility_flags = ["nodejs_compat"]
 main = "./.output/server/index.mjs"
 
-# Prerendered pages are static assets, served without running the Worker.
+# Build assets are served without running the Worker; every other request, pages included, runs it.
 [assets]
 directory = "./.output/public"
 binding = "ASSETS"
 html_handling = "drop-trailing-slash"
-not_found_handling = "404-page"
 
 # D1 binding DB: holds the content tables (Drizzle migrations) and @nuxt/content's own.
 [[d1_databases]]

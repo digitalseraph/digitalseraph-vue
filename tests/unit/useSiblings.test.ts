@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { computed, defineComponent, h } from "vue";
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime";
 import { useProjectSiblings, usePostSiblings } from "~/composables/useSiblings";
-import type { WorkCollectionItem, WritingCollectionItem } from "@nuxt/content";
+import type { PostItem, WorkItem } from "#shared/types/content";
 
 const mocks = vi.hoisted(() => ({ useContentIndex: vi.fn() }));
 mockNuxtImport("useContentIndex", () => mocks.useContentIndex);
@@ -28,8 +28,8 @@ async function run<T>(fn: () => T): Promise<T> {
   return out;
 }
 
-const project = (slug: string) => ({ stem: `work/${slug}` }) as WorkCollectionItem;
-const post = (slug: string) => ({ stem: `writing/${slug}` }) as WritingCollectionItem;
+const project = (slug: string) => ({ stem: `work/${slug}` }) as WorkItem;
+const post = (slug: string) => ({ stem: `writing/${slug}` }) as PostItem;
 
 describe("useProjectSiblings", () => {
   it("middle project: prev is the older, next the newer", async () => {

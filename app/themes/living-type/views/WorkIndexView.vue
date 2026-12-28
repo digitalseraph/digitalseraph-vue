@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import LtRow from "../components/LtRow.vue";
 import { stemToSlug } from "~/utils/slug";
-import type { WorkCollectionItem } from "@nuxt/content";
+import type { WorkItem } from "#shared/types/content";
 
-defineProps<{ projects: WorkCollectionItem[] }>();
+defineProps<{ projects: WorkItem[] }>();
 </script>
 
 <template>

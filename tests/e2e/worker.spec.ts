@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { readHeaderRule } from "../../app/utils/headersFile";
@@ -71,20 +72,28 @@ test("GET /api/content/writing?limit=0 is 400", async ({ request }) => {
 });
 
 // Edge cache: Miniflare implements caches.default under wrangler dev.
-// /work is still prerendered (served by assets, not the Worker) until Task 9, so this uses the API.
-test("a second GET /api/content/work is an edge cache HIT with max-age=0", async ({ request }) => {
-  // A unique query gives a fresh key, so an earlier run's cached copy cannot make the first GET a HIT.
-  const path = `/api/content/work?run=${Date.now()}`;
-  const first = await request.get(path);
+// Pages with a query are never stored, so this requests the bare path. An earlier request in this
+// build may already have stored it, so the first GET may be a MISS or a HIT.
+test("a second GET /work is an edge cache HIT with max-age=0", async ({ request }) => {
+  const first = await request.get("/work");
   expect(first.status()).toBe(200);
-  expect(first.headers()["x-edge-cache"]).toBe("MISS");
+  expect(["MISS", "HIT"]).toContain(first.headers()["x-edge-cache"]);
   expect(first.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
 
-  await expect.poll(async () => (await request.get(path)).headers()["x-edge-cache"]).toBe("HIT");
-  const second = await request.get(path);
+  await expect.poll(async () => (await request.get("/work")).headers()["x-edge-cache"]).toBe("HIT");
+  const second = await request.get("/work");
   expect(second.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
-  expect(await second.json()).toEqual(await first.json());
+  expect(await second.text()).toEqual(await first.text());
   for (const [name, value] of Object.entries(securityHeaders)) {
     expect(second.headers()[name.toLowerCase()], name).toBe(value);
   }
+});
+
+test("GET / inlines the head script whose hash _headers pins", async ({ request }) => {
+  const pinned = readFileSync("public/_headers", "utf8").match(/'sha256-([A-Za-z0-9+/=]+)'/)?.[1];
+  const html = await (await request.get("/")).text();
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "");
+  const hashes = inline.map((src) => createHash("sha256").update(src).digest("base64"));
+  expect(pinned).toBeTruthy();
+  expect(hashes).toContain(pinned);
 });

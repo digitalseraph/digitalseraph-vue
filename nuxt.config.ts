@@ -125,10 +125,5 @@ export default defineNuxtConfig({
     // Nitro reads nodejs_compat from wrangler.toml; without it node:crypto is an
     // unenv stub and @nuxt/content's D1 queries fail on createHash.
     cloudflare: { nodeCompat: true },
-    prerender: {
-      crawlLinks: true,
-      // 404.html is the assets 404 page (not_found_handling = "404-page").
-      routes: ["/", "/404.html", "/feed.xml", "/sitemap.xml"],
-    },
   },
 });

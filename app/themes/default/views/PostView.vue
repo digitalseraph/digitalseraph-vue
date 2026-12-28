@@ -9,9 +9,9 @@ import { readingMinutes } from "~/utils/readingTime";
 import { extractHeadings } from "~/utils/extractHeadings";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
 import { usePostSiblings } from "~/composables/useSiblings";
-import type { WritingCollectionItem } from "@nuxt/content";
+import type { PostItem } from "#shared/types/content";
 
-const props = defineProps<{ post: WritingCollectionItem }>();
+const props = defineProps<{ post: PostItem }>();
 
 const siblings = usePostSiblings(() => props.post);
 
@@ -37,7 +37,7 @@ const { toast } = useHeadingAnchors(articleRef);
         </h1>
         <PostMetaTags :tags="post.tags ?? []" class="mb-10" />
         <div class="prose prose-invert max-w-none">
-          <ContentRenderer :value="post" />
+          <ContentBody :value="post" />
         </div>
         <PostNav class="mt-16" :prev="siblings.prev" :next="siblings.next" />
       </article>

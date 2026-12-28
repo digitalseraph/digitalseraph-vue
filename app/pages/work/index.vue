@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const { data: projects } = await useAsyncData("all-work", () =>
-  queryCollection("work").order("year", "DESC").all()
-);
+import type { WorkItem } from "#shared/types/content";
+
+const { data: projects } = await useAsyncData("all-work", () => fetchContent<WorkItem[]>("/api/content/work"));
 
 useSeoMeta({
   title: "Work — digitalseraph",

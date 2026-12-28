@@ -13,7 +13,7 @@ const VIEWS = [
 
 const portrait = { src: "/images/portrait.webp", alt: "David Miller" };
 const body = { type: "minimark", value: [] };
-const stubs = { ContentRenderer: { template: "<p class='body'>Body</p>" } };
+const stubs = { ContentBody: { template: "<p class='body'>Body</p>" } };
 
 function mount(view: (typeof VIEWS)[number][1], withPortrait: boolean) {
   const about = { title: "About", body, ...(withPortrait ? { portrait } : {}) };

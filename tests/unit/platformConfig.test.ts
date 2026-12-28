@@ -61,8 +61,8 @@ describe("wrangler.toml assets", () => {
     expect(wrangler).toContain('html_handling = "drop-trailing-slash"');
   });
 
-  it("serves 404.html for unknown paths", () => {
-    expect(wrangler).toContain('not_found_handling = "404-page"');
+  it("sends unmatched requests to the Worker", () => {
+    expect(wrangler).not.toContain("not_found_handling");
   });
 });
 
@@ -74,8 +74,8 @@ describe("Workers preset", () => {
     expect(nuxtConfig).toContain('preset: "cloudflare_module"');
   });
 
-  it("still prerenders every page by crawling links", () => {
-    expect(nuxtConfig).toContain("crawlLinks: true");
+  it("does not prerender pages", () => {
+    expect(nuxtConfig).not.toMatch(/\bprerender\s*:/);
   });
 
   it("runs the Nitro server entry and serves the prerendered output as assets", () => {

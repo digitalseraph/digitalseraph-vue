@@ -1,54 +1,60 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { ref } from "vue";
-import { mockNuxtImport } from "@nuxt/test-utils/runtime";
+// @vitest-environment nuxt
+import { describe, it, expect, beforeEach } from "vitest";
+import { defineComponent, h, type Ref } from "vue";
+import { createError } from "h3";
+import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import { useResume } from "~/composables/useResume";
 
-// Hoist mock containers so they're initialized before the mockNuxtImport transforms.
-const mocks = vi.hoisted(() => {
-  return {
-    queryCollection: vi.fn(),
-    useAsyncData: vi.fn(),
-  };
+const mockResume = {
+  header: { name: "Test", title: "Test Role", location: "Remote", email: "a@b", github: "x", linkedin: "y" },
+  summary: "test summary",
+  experience: [],
+  education: [],
+  certifications: [],
+  skills: [],
+  contact: { email: "a@b", github: "x", linkedin: "y" },
+};
+let resume: unknown = mockResume;
+registerEndpoint("/api/content/resume", () => {
+  if (!resume) throw createError({ statusCode: 404 });
+  return resume;
 });
 
-mockNuxtImport("queryCollection", () => mocks.queryCollection);
-mockNuxtImport("useAsyncData", () => mocks.useAsyncData);
+async function run(): Promise<ReturnType<typeof useResume>> {
+  let out!: ReturnType<typeof useResume>;
+  await mountSuspended(
+    defineComponent({
+      async setup() {
+        out = useResume();
+        await new Promise((r) => setTimeout(r, 0));
+        return () => h("div");
+      },
+    }),
+  );
+  return out;
+}
+
+async function settled(r: Ref<unknown>) {
+  await expect.poll(() => r.value !== undefined).toBe(true);
+}
 
 describe("useResume", () => {
   beforeEach(() => {
-    mocks.queryCollection.mockReset();
-    mocks.useAsyncData.mockReset();
+    clearNuxtData("resume");
   });
 
-  it("returns the parsed resume shape when queryCollection resolves", () => {
-    const mockResume = {
-      header: { name: "Test", title: "Test Role", location: "Remote", email: "a@b", github: "x", linkedin: "y" },
-      summary: "test summary",
-      experience: [],
-      education: [],
-      certifications: [],
-      skills: [],
-      contact: { email: "a@b", github: "x", linkedin: "y" },
-    };
-    mocks.queryCollection.mockImplementation((name: string) => {
-      expect(name).toBe("resume");
-      return { first: async () => mockResume };
-    });
-    mocks.useAsyncData.mockImplementation((_key: string, _fn: () => unknown) => ({
-      data: ref(mockResume),
-    }));
-
-    const resume = useResume();
-    expect(resume.value?.header.name).toBe("Test");
-    expect(resume.value?.summary).toBe("test summary");
+  it("returns the parsed resume shape from /api/content/resume", async () => {
+    resume = mockResume;
+    const r = await run();
+    await settled(r);
+    expect(r.value?.header.name).toBe("Test");
+    expect(r.value?.summary).toBe("test summary");
   });
 
-  it("returns null when the underlying data is null", () => {
-    mocks.queryCollection.mockImplementation(() => ({ first: async () => null }));
-    mocks.useAsyncData.mockImplementation((_key: string, _fn: () => unknown) => ({
-      data: ref(null),
-    }));
-    const resume = useResume();
-    expect(resume.value).toBeNull();
+  it("returns null when the API 404s (no resume row)", async () => {
+    resume = null;
+    const r = await run();
+    await settled(r);
+    expect(r.value).toBeNull();
   });
 });
