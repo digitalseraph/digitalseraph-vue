@@ -1,0 +1,182 @@
+import type {
+  AdminLists,
+  AdminSessionInfo,
+  DeleteResponse,
+  EditableItem,
+  Issue,
+  PublishResponse,
+  PurgeResponse,
+  SaveDraftInput,
+  SaveDraftResult,
+  UploadResult,
+} from "#shared/types/admin";
+import type { ContentRef, MinimarkBody } from "#shared/types/content";
+
+type ItemType = Extract<ContentRef, { slug: string }>["type"];
+type Write = { method: "POST" | "PUT" | "DELETE"; body?: Blob | Record<string, unknown>; query?: Record<string, string> };
+
+/** Every answered error of a publish; `status` is 401 or 403 when the session was refused. */
+export type PublishFailure = { ok: false; status: number; issues?: Issue[] };
+export type PreviewFailure = { ok: false; issues: Issue[] };
+
+export interface AdminApi {
+  session(): Promise<AdminSessionInfo>;
+  lists(): Promise<AdminLists>;
+  item(ref: ContentRef): Promise<EditableItem>;
+  /** Throws a 409 when the slug is taken. */
+  create(type: ItemType, slug: string, title: string): Promise<EditableItem>;
+  /** Show `purge` when it is not "ok" or null: visitors may still see the deleted page. */
+  remove(type: ItemType, slug: string): Promise<DeleteResponse>;
+  /** Throws for anything but success, a conflict and a missing item, so autosave counts it as failed. */
+  saveDraft(ref: ContentRef, input: SaveDraftInput): Promise<SaveDraftResult>;
+  discard(ref: ContentRef, base: number | null): Promise<"ok" | "conflict">;
+  purge(): Promise<PurgeResponse>;
+  /** Throws only when there was no answer. */
+  publish(ref: ContentRef, base: number | null): Promise<PublishResponse | PublishFailure>;
+  preview(bodyMd: string): Promise<MinimarkBody | PreviewFailure>;
+  upload(file: Blob): Promise<UploadResult>;
+  /** Ends the session, then loads the public site: /admin would start a new sign-in at once. Throws when it may still be open. */
+  signOut(): Promise<void>;
+}
+
+/** The path form of a ref: `about`, `work/<slug>`. Encoded, so a slug from the address bar cannot name another item. */
+export const refPath = (ref: ContentRef): string => ("slug" in ref ? `${ref.type}/${encodeURIComponent(ref.slug)}` : ref.type);
+
+const statusOf = (error: unknown): number | undefined => (error as { statusCode?: number } | null)?.statusCode;
+
+const issuesOf = (error: unknown): Issue[] | undefined => (error as { data?: { issues?: Issue[] } } | null)?.data?.issues;
+
+// Browser only (see `guarded`), so these are never shared between visitors.
+let pendingSession: Promise<AdminSessionInfo> | null = null;
+let signInRedirects = 0;
+let hasSignedOut = false;
+
+/** Loads sign-in, which comes back to this page. The query is left out: the server only accepts a plain admin path. */
+function goToSignIn(): void {
+  signInRedirects += 1;
+  window.location.assign(`/admin/auth/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+}
+
+/** The session and the requests that need it. */
+function useAdminRequests() {
+  const cached = useState<AdminSessionInfo | null>("admin-session", () => null);
+
+  async function fetchSession(): Promise<AdminSessionInfo> {
+    const session = await $fetch<AdminSessionInfo>("/api/admin/session");
+    cached.value = session;
+    hasSignedOut = false;
+    return session;
+  }
+
+  async function currentSession(): Promise<AdminSessionInfo> {
+    if (cached.value) return cached.value;
+    pendingSession ??= fetchSession().finally(() => {
+      pendingSession = null;
+    });
+    return pendingSession;
+  }
+
+  async function send<T>(path: string, { method, body, query }: Write): Promise<T> {
+    const { csrf } = await currentSession();
+    return $fetch<T>(`/api/admin/${path}`, { method, body, query, headers: { "x-csrf-token": csrf } });
+  }
+
+  /**
+   * Runs a call. A refused session is forgotten, so the next call asks for a new token; a 401 also starts
+   * a sign-in, once for all the calls that were already running.
+   */
+  async function guarded<T>(call: () => Promise<T>): Promise<T> {
+    if (import.meta.server) throw new Error("The admin API is only called in the browser.");
+    const redirectsBefore = signInRedirects;
+    try {
+      return await call();
+    } catch (error) {
+      const status = statusOf(error);
+      if (status === 401 || status === 403) cached.value = null;
+      if (status === 401 && !hasSignedOut && signInRedirects === redirectsBefore) goToSignIn();
+      throw error;
+    }
+  }
+
+  async function signOut(): Promise<void> {
+    // The remembered token may be from before a sign-in in another tab.
+    cached.value = null;
+    try {
+      await send("logout", { method: "POST" });
+    } catch (error) {
+      if (statusOf(error) !== 401) throw error;
+    }
+    cached.value = null;
+    // Until the next session, so an autosave that runs while the public site loads starts no sign-in.
+    hasSignedOut = true;
+    window.location.assign("/");
+  }
+
+  return {
+    session: () => guarded(currentSession),
+    read: <T>(path: string) => guarded(() => $fetch<T>(`/api/admin/${path}`)),
+    write: <T>(path: string, options: Write) => guarded(() => send<T>(path, options)),
+    signOut,
+  };
+}
+
+/** The browser's side of /api/admin. An error that is not part of a method's result is thrown, for the caller to show. */
+export function useAdminApi(): AdminApi {
+  const { session, read, write, signOut } = useAdminRequests();
+
+  async function saveDraft(ref: ContentRef, input: SaveDraftInput): Promise<SaveDraftResult> {
+    try {
+      return await write<SaveDraftResult>(`draft/${refPath(ref)}`, { method: "PUT", body: input });
+    } catch (error) {
+      if (statusOf(error) === 409) return { ok: false, reason: "conflict" };
+      if (statusOf(error) === 404) return { ok: false, reason: "not-found" };
+      throw error;
+    }
+  }
+
+  async function discard(ref: ContentRef, base: number | null): Promise<"ok" | "conflict"> {
+    try {
+      await write(`draft/${refPath(ref)}`, { method: "DELETE", query: { base: String(base) } });
+      return "ok";
+    } catch (error) {
+      if (statusOf(error) === 409) return "conflict";
+      throw error;
+    }
+  }
+
+  async function publish(ref: ContentRef, base: number | null): Promise<PublishResponse | PublishFailure> {
+    try {
+      return await write<PublishResponse>(`publish/${refPath(ref)}`, { method: "POST", body: { base } });
+    } catch (error) {
+      const status = statusOf(error);
+      if (status === undefined) throw error;
+      const issues = issuesOf(error);
+      return { ok: false, status, ...(issues && { issues }) };
+    }
+  }
+
+  async function preview(bodyMd: string): Promise<MinimarkBody | PreviewFailure> {
+    try {
+      return await write<MinimarkBody>("preview", { method: "POST", body: { bodyMd } });
+    } catch (error) {
+      const issues = issuesOf(error);
+      if (issues) return { ok: false, issues };
+      throw error;
+    }
+  }
+
+  return {
+    session,
+    lists: () => read("items"),
+    item: (ref) => read(`items/${refPath(ref)}`),
+    create: (type, slug, title) => write(`items/${refPath({ type, slug })}`, { method: "POST", body: { title } }),
+    remove: (type, slug) => write(`items/${refPath({ type, slug })}`, { method: "DELETE" }),
+    saveDraft,
+    discard,
+    purge: () => write("purge", { method: "POST" }),
+    publish,
+    preview,
+    upload: (file) => write("media", { method: "POST", body: file }),
+    signOut,
+  };
+}

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import "~/assets/css/admin.css";
 import { computed, onMounted, ref } from "vue";
+import { useAdminApi } from "~/composables/useAdminApi";
 import { useThemeStore } from "~/stores/theme";
 import { THEME_PENDING_CLASS } from "~/themes/headScript";
 import { ADMIN_SECTIONS, currentSection } from "~/utils/admin/sections";
-import { signOut } from "~/utils/admin/signOut";
 
 const theme = useThemeStore();
 const route = useRoute();
+const { signOut } = useAdminApi();
 const section = computed(() => currentSection(route.path, route.hash));
 const otherMode = computed(() => (theme.mode === "dark" ? "light" : "dark"));
 const signOutFailed = ref(false);
