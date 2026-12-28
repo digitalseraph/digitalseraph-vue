@@ -10,12 +10,12 @@ binding = "ASSETS"
 html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
 
-# @nuxt/content uses D1 with binding DB on the Cloudflare presets.
-# Placeholder id: replaced with the real database id at the production switch.
+# D1 binding DB: holds the content tables (Drizzle migrations) and @nuxt/content's own.
 [[d1_databases]]
 binding = "DB"
 database_name = "digitalseraph-vue-content"
 database_id = "b0956393-69db-4e8f-959b-6a38eff73e47"
+migrations_dir = "server/db/migrations"
 
 [vars]
 SITE_URL = "https://digitalseraph.com"
