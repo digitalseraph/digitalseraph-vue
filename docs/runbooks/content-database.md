@@ -25,6 +25,14 @@ pnpm db:migrate:remote   # production - ask first
 
 The import reads a content directory (markdown with frontmatter, plus `resume.yml` and `site.yml`) and writes it to D1. Take it from a worktree of `master`, which still has the files:
 
+1. Migrate the remote database first (ask David before running it). The import fails on an unmigrated database:
+
+```bash
+pnpm db:migrate:remote
+```
+
+2. Import:
+
 ```bash
 git worktree add ../dsv-content master
 pnpm content:import --from ../dsv-content/content --remote --yes
@@ -41,7 +49,19 @@ pnpm exec wrangler d1 time-travel info digitalseraph-vue-content
 pnpm exec wrangler d1 time-travel restore digitalseraph-vue-content --timestamp <ISO>
 ```
 
-Purge the cache after every restore, or visitors keep seeing the pages stored before it.
+Purge the cache after every restore, or visitors keep seeing the pages stored before it. Nothing calls `purgeSiteCache()` until plan 2, so purge by hand, either way:
+
+- Dashboard: select `digitalseraph.com`, then Caching, Configuration, Purge Everything.
+- API: read the values from the shell environment, never paste them into this doc or the shell history (`read -s` keeps them out of both):
+
+```bash
+read -s CLOUDFLARE_PURGE_TOKEN
+export CLOUDFLARE_PURGE_TOKEN CLOUDFLARE_ZONE_ID
+curl -X POST "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache" \
+  -H "Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data '{"purge_everything":true}'
+```
 
 ## Secrets
 
@@ -80,5 +100,5 @@ pnpm exec wrangler d1 execute DB --remote --command "SELECT name FROM sqlite_mas
 
 ## Troubleshooting
 
-- Stale page after a publish: check the purge result in `pnpm exec wrangler tail`. A `not-configured` result means a purge secret is missing.
+- Stale page after a publish (once plan 2's publish exists, which is the first caller of the purge): check `pnpm exec wrangler tail`. The log line `[purgeSiteCache] CLOUDFLARE_ZONE_ID or CLOUDFLARE_PURGE_TOKEN is not set` means a purge secret is missing.
 - 500 on every page: the D1 binding or the migrations are missing. Check `[[d1_databases]]` in `wrangler.toml` and run `pnpm db:migrate:remote`.

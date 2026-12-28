@@ -3,7 +3,7 @@
 ## Commands
 
 - `pnpm dev` — local dev server (http://localhost:3000)
-- `pnpm build` - production build (Nitro `cloudflare_module`): Worker in `.output/server`, prerendered pages in `.output/public`
+- `pnpm build` - production build (Nitro `cloudflare_module`): Worker in `.output/server`, static assets in `.output/public`
 - `pnpm test:unit` — vitest
 - `pnpm test:e2e` - playwright against `wrangler dev` with a seeded local D1 in `.wrangler/e2e` (run `pnpm build` first; `E2E_PORT` changes the port)
 - `pnpm e2e:serve` - migrate and seed `.wrangler/e2e`, then serve the built Worker on port 3000
