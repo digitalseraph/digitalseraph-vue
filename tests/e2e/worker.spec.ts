@@ -69,3 +69,22 @@ test("GET /api/content/writing?limit=0 is 400", async ({ request }) => {
   const res = await request.get("/api/content/writing?limit=0");
   expect(res.status()).toBe(400);
 });
+
+// Edge cache: Miniflare implements caches.default under wrangler dev.
+// /work is still prerendered (served by assets, not the Worker) until Task 9, so this uses the API.
+test("a second GET /api/content/work is an edge cache HIT with max-age=0", async ({ request }) => {
+  // A unique query gives a fresh key, so an earlier run's cached copy cannot make the first GET a HIT.
+  const path = `/api/content/work?run=${Date.now()}`;
+  const first = await request.get(path);
+  expect(first.status()).toBe(200);
+  expect(first.headers()["x-edge-cache"]).toBe("MISS");
+  expect(first.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
+
+  await expect.poll(async () => (await request.get(path)).headers()["x-edge-cache"]).toBe("HIT");
+  const second = await request.get(path);
+  expect(second.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
+  expect(await second.json()).toEqual(await first.json());
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    expect(second.headers()[name.toLowerCase()], name).toBe(value);
+  }
+});
