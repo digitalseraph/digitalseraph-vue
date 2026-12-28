@@ -1,3 +1,5 @@
+import type { H3Event } from "h3";
+
 /** Sent on every admin response, errors and redirects included. */
 export const ADMIN_HEADERS = { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" } as const;
 
@@ -26,6 +28,22 @@ export function adminArea(path: string): AdminArea | null {
   if (isUnder(subject, "/api/admin")) return "api";
   if (normalized !== undefined && isUnder(normalized, "/admin/auth")) return "auth";
   return isUnder(subject, "/admin") ? "page" : null;
+}
+
+/**
+ * The guarded area of a request. Also "page" for any other spelling that Nuxt's route rules render in the
+ * browser only (nuxt.config.ts does that for the admin alone), so its page is never served outside the guard.
+ */
+export function requestArea(event: H3Event): AdminArea | null {
+  const isClientRendered = event.context._nitro?.routeRules?.ssr === false;
+  return adminArea(event.path) ?? (isClientRendered ? "page" : null);
+}
+
+const SIGN_IN_PATHS = ["/admin/auth/login", "/admin/auth/callback"];
+
+/** The only requests that may pass without a session, spelled exactly as the server routes match them. */
+export function isSignInRequest(event: H3Event): boolean {
+  return event.method === "GET" && SIGN_IN_PATHS.includes(event.path.split("?")[0] ?? "");
 }
 
 const ADMIN_REDIRECT = /^\/admin(\/[a-z0-9-]+)*$/;

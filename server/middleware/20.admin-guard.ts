@@ -1,12 +1,12 @@
 import { createError, defineEventHandler, sendRedirect, setResponseHeader, setResponseHeaders } from "h3";
 import { useAdminConfig } from "../utils/adminConfig";
-import { ADMIN_HEADERS, adminArea, normalizePath, safeAdminRedirect } from "../utils/adminPaths";
+import { ADMIN_HEADERS, isSignInRequest, normalizePath, requestArea, safeAdminRedirect } from "../utils/adminPaths";
 import { readAdminSession } from "../utils/adminSession";
 import { checkCsrf } from "../utils/csrf";
 
 // The door to /admin and /api/admin: handlers behind it rely on the session and CSRF checks made here.
 export default defineEventHandler(async (event) => {
-  const area = adminArea(event.path);
+  const area = requestArea(event);
   if (area === null) return;
 
   const path = normalizePath(event.path);
@@ -15,7 +15,11 @@ export default defineEventHandler(async (event) => {
   if (path === "/admin/preview") setResponseHeader(event, "x-frame-options", "SAMEORIGIN");
 
   const config = useAdminConfig(event);
-  if (area === "auth") return;
+  if (area === "auth") {
+    // Anything else here would reach the page renderer without a session.
+    if (!isSignInRequest(event)) throw createError({ statusCode: 404, statusMessage: "Not Found" });
+    return;
+  }
 
   const session = await readAdminSession(event, config);
   if (!session) {

@@ -1,6 +1,9 @@
 import { test, expect, type APIResponse } from "@playwright/test";
 import { signIn } from "./session";
 
+/** Only a page rendered in the browser (`ssr: false`, the admin) has this in its HTML. */
+const CLIENT_RENDERED = 'data-ssr="false"';
+
 function expectPrivate(res: APIResponse) {
   expect(res.headers()["cache-control"]).toBe("private, no-store");
   expect(res.headers()["x-robots-tag"]).toBe("noindex, nofollow");
@@ -43,13 +46,62 @@ test("a callback without the sign-in cookie is a plain 400", async ({ request })
   expectPrivate(res);
 });
 
-// The /admin page does not exist yet, so the session API stands in for it.
-test("signed in, /api/admin/session answers 200 with private, no-store and noindex", async ({ baseURL, context }) => {
+test("signed in, /admin answers 200 with private, no-store and noindex", async ({ baseURL, context }) => {
+  await signIn(context, baseURL!);
+  const res = await context.request.get("/admin");
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain(CLIENT_RENDERED);
+  expectPrivate(res);
+});
+
+test("signed in, /api/admin/session answers with the login and the CSRF token", async ({ baseURL, context }) => {
   const { csrf } = await signIn(context, baseURL!);
   const res = await context.request.get("/api/admin/session");
-  expect(res.status()).toBe(200);
   expect(await res.json()).toEqual({ login: "e2e", csrf });
   expectPrivate(res);
+});
+
+// The router, the route rules and the guard each read the path their own way: none of these may
+// get the admin's page without a session.
+for (const path of [
+  "/%61dmin",
+  "/%2561dmin",
+  "/admin%2Fwork",
+  "/admin%252Fwork",
+  "/admin%23x",
+  "/admin%3Fx",
+  "/admin/",
+  "/admin//",
+  "//admin//work",
+  "/AdMiN/preview",
+  "/admin/./work",
+  "/work/..%2Fadmin",
+  "/admin/%E0%A4%A",
+  "/admin/auth%2Flogin",
+  "/admin/auth%2Fnope",
+  "/ADMIN/auth/login",
+  "/admin//auth/login",
+  "/admin/auth/..%2F..%2Fadmin",
+]) {
+  test(`signed out, ${path} does not serve the admin page`, async ({ baseURL, request }) => {
+    const res = await request.get(`${baseURL}${path}`, { maxRedirects: 0 });
+    expect(res.status()).not.toBe(200);
+    expect(await res.text()).not.toContain(CLIENT_RENDERED);
+  });
+}
+
+test("an unknown path or method under /admin/auth is a private 404, not the admin page", async ({ baseURL, request }) => {
+  const sent = [
+    await request.get("/admin/auth/nope", { headers: { accept: "text/html" } }),
+    await request.get("/admin/auth/nope", { headers: { accept: "application/json" } }),
+    await request.get(`${baseURL}/admin/auth%2Fnope`, { headers: { accept: "text/html" } }),
+    await request.post("/admin/auth/login", { headers: { accept: "text/html" } }),
+  ];
+  for (const res of sent) {
+    expect(res.status(), res.url()).toBe(404);
+    expect(await res.text(), res.url()).not.toContain(CLIENT_RENDERED);
+    expectPrivate(res);
+  }
 });
 
 test("/api/admin/items is 401 without a session", async ({ request }) => {

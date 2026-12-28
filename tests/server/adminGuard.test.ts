@@ -79,6 +79,34 @@ describe("admin guard", () => {
     expect(event.context.adminSession).toBeUndefined();
   });
 
+  // Nothing but the two sign-in routes may pass without a session: any other spelling or method would
+  // fall through to the page renderer, which answers with the admin's client bundle.
+  it.each([
+    ["GET", "/admin/auth"],
+    ["GET", "/admin/auth/nope"],
+    ["GET", "/admin/auth/login/x"],
+    ["GET", "/admin/auth%2Flogin"],
+    ["GET", "/admin/auth%2Fnope"],
+    ["GET", "/ADMIN/auth/login"],
+    ["GET", "/admin//auth/login"],
+    ["GET", "/admin/auth/%6Cogin"],
+    ["POST", "/admin/auth/login"],
+    ["HEAD", "/admin/auth/callback"],
+  ])("404 on %s %s, signed in or not", async (method, path) => {
+    for (const headers of [{}, { cookie: await sessionCookie() }]) {
+      const { res, error } = await run(path, { method, headers });
+      expect(error).toMatchObject({ statusCode: 404 });
+      expect(res.getHeader("cache-control")).toBe("private, no-store");
+      expect(res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+    }
+  });
+
+  it("passes the sign-in routes with a query", async () => {
+    for (const path of ["/admin/auth/login?redirect=%2Fadmin", "/admin/auth/callback?code=x&state=y"]) {
+      expect((await run(path)).error, path).toBeUndefined();
+    }
+  });
+
   it("sets no-store and noindex on every admin response, including the 503", async () => {
     spyOnError();
     const results = [
@@ -111,6 +139,17 @@ describe("admin guard", () => {
     expect((await run("/Admin/preview?theme=default")).res.getHeader("x-frame-options")).toBe("SAMEORIGIN");
     expect((await run("/admin")).res.getHeader("x-frame-options")).toBeUndefined();
     expect((await run("/admin/preview/x")).res.getHeader("x-frame-options")).toBeUndefined();
+  });
+
+  // Nuxt matches route rules on more spellings than the router: /work/..%2Fadmin gets the admin's
+  // `ssr: false`, so without this it would answer 200 with the admin's client bundle.
+  it("needs a session for any path Nuxt would render in the browser only", async () => {
+    const { event, res } = adminEvent("/work/..%2Fadmin");
+    event.context._nitro = { routeRules: { ssr: false } };
+    await guard(event);
+    expect(res.statusCode).toBe(302);
+    expect(res.getHeader("location")).toBe("/admin/auth/login?redirect=%2Fadmin");
+    expect(res.getHeader("cache-control")).toBe("private, no-store");
   });
 
   it("leaves /work and /administrator untouched", async () => {

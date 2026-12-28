@@ -1,0 +1,233 @@
+/* The admin: a dense, calm tool for one person, outside the themes. Colours come only from the site tokens.
+   Type: display for headings and section links, mono for labels, status, tools and the editor.
+   Layout: one bar, then the page. Editor pages (.admin-split) are two columns from 1100px, else stacked, preview last.
+   Focus is a 2px outline and targets are at least 32px. Only colour and opacity move, under 150ms,
+   and not at all with reduced motion. */
+:root[data-admin] {
+  --admin-bg: var(--canvas);
+  --admin-panel: var(--canvas-raised);
+  --admin-line: var(--line);
+  --admin-text: var(--text);
+  --admin-muted: var(--text-muted);
+  --admin-accent: var(--accent);
+  --admin-danger: var(--danger);
+  --admin-warning: var(--warning);
+  --admin-focus: var(--accent);
+
+  --admin-edge: 1.5rem;
+  --admin-bar-height: 3rem;
+  --admin-target: 2rem;
+}
+
+:root[data-admin] :focus-visible {
+  outline-color: var(--admin-focus);
+}
+
+.admin-skip {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 20;
+  padding: 0.5rem 0.75rem;
+  background: var(--admin-panel);
+  color: var(--admin-accent);
+}
+.admin-skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* Name, sections, status, tools. The status sits against the tools, so its text can change without moving a link. */
+.admin-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-areas:
+    "name sections status tools"
+    "error error error error";
+  align-items: center;
+  column-gap: 2rem;
+  padding-inline: var(--admin-edge);
+  background: var(--admin-panel);
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.admin-bar__name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  min-height: var(--admin-target);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.admin-bar__sections {
+  grid-area: sections;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  /* The links' padding is for the target and the focus ring; their text still lines up with the rows around it. */
+  margin-inline: -0.5rem;
+}
+.admin-bar__sections a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--admin-bar-height);
+  padding-inline: 0.5rem;
+  color: var(--admin-muted);
+  font-family: var(--font-display);
+}
+/* Inside the link, clear of the window's top edge and the marker below. */
+.admin-bar__sections a:focus-visible {
+  outline-offset: -5px;
+}
+.admin-bar__sections a:hover,
+.admin-bar__sections a[aria-current] {
+  color: var(--admin-text);
+}
+/* The current section is marked by this bar on the header's edge, not by colour alone. */
+.admin-bar__sections a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.5rem -1px;
+  height: 2px;
+  background: var(--admin-accent);
+}
+
+.admin-bar__status {
+  grid-area: status;
+}
+
+.admin-bar__tools {
+  grid-area: tools;
+  display: flex;
+  gap: 1.25rem;
+}
+.admin-bar__tools button {
+  min-height: var(--admin-target);
+  color: var(--admin-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  cursor: pointer;
+}
+.admin-bar__tools button:hover {
+  color: var(--admin-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.admin-bar__error {
+  grid-area: error;
+  margin-inline: calc(-1 * var(--admin-edge));
+  padding: 0.5rem var(--admin-edge);
+  border-top: 1px solid var(--admin-line);
+  color: var(--admin-danger);
+  text-align: right;
+}
+
+.admin-status {
+  color: var(--admin-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+.admin-status--unsaved {
+  color: var(--admin-text);
+}
+.admin-status--failed,
+.admin-status--conflict {
+  color: var(--admin-danger);
+  font-weight: 700;
+}
+
+.admin-main {
+  padding: 1.5rem var(--admin-edge) 4rem;
+  font-size: var(--text-body);
+}
+/* A focus target for the skip link only, so it needs no outline of its own. */
+.admin-main:focus {
+  outline: none;
+}
+.admin-main h1,
+.admin-main h2 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+.admin-main h1 {
+  font-size: var(--text-display-m);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.admin-main h2 {
+  margin-top: 2rem;
+  font-size: var(--text-body-l);
+  font-weight: 600;
+}
+
+.admin-split {
+  display: grid;
+  gap: 1.5rem;
+}
+/* Lets a long line of code or a wide preview scroll inside its column instead of widening the page. */
+.admin-split > * {
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .admin-split {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* The save status stays in view while a long form scrolls. */
+  .admin-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  :root[data-admin] {
+    scroll-padding-top: calc(var(--admin-bar-height) + 1.5rem);
+  }
+}
+
+@media (max-width: 1099px) {
+  .admin-bar {
+    grid-template-areas:
+      "name sections sections tools"
+      "status status status status"
+      "error error error error";
+  }
+  /* Always its own row, so a longer status never pushes the page down. Its rule is the edge the section marker sits on. */
+  .admin-bar__status:not(:empty) {
+    margin-inline: calc(-1 * var(--admin-edge));
+    padding: 0.5rem var(--admin-edge);
+    border-top: 1px solid var(--admin-line);
+  }
+}
+
+@media (max-width: 699px) {
+  .admin-bar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "name tools"
+      "sections sections"
+      "status status"
+      "error error";
+    column-gap: 1rem;
+    /* Tab follows the rows above, not the source order. */
+    reading-flow: grid-rows;
+    padding-top: 0.5rem;
+  }
+  .admin-bar__error {
+    text-align: left;
+  }
+  :root[data-admin] {
+    --admin-edge: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-bar a,
+  .admin-bar button {
+    transition: color 120ms;
+  }
+}

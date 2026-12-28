@@ -1,11 +1,15 @@
 import { startClientTheme } from "~/themes/startClient";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 import { useThemeStore } from "~/stores/theme";
+import { isAdminPath } from "~/utils/admin/adminPath";
 
 // Runs on server and client so SSR and hydration both start on the site theme (initName), read
 // from D1 per request. The client then moves to the visitor's stored theme once its views are
 // loaded (startClientTheme).
 export default defineNuxtPlugin(async (nuxtApp) => {
+  // The admin is outside the theme system; AdminShell sets light or dark itself.
+  if (isAdminPath(useRequestURL().pathname)) return;
+
   const store = useThemeStore();
   const site = await useSiteSettings();
   store.initName(site.value.theme);

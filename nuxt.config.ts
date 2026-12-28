@@ -78,6 +78,9 @@ export default defineNuxtConfig({
   // answered by the Worker, so it sends the same security headers, read from _headers.
   routeRules: {
     "/**": { headers: readHeaderRule(readFileSync(headersFile, "utf8"), "/*") },
+    // The admin renders in the browser only. It stays behind the guard (server/middleware/20.admin-guard.ts).
+    "/admin": { ssr: false },
+    "/admin/**": { ssr: false },
   },
 
   nitro: {
