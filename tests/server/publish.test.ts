@@ -101,6 +101,14 @@ describe("publish", () => {
     expect((await readPost("race")).status).toBe("draft");
   });
 
+  it("a second publish of the same read is a conflict when draft_updated_at was null", async () => {
+    await db.insert(writing).values({ slug: "twice", draft: { data: postData } });
+    const ref = { type: "writing", slug: "twice" } as const;
+    const raced = dbWithUpdateRace(() => publish(db, ref, now));
+    expect(await publish(raced, ref, new Date(now.getTime() + 1))).toEqual({ ok: false, reason: "conflict" });
+    expect((await readPost("twice")).publishedAt).toEqual(now);
+  });
+
   it("publishing a draft-only post makes it visible to listPosts", async () => {
     await db.insert(writing).values({ slug: "new", draft: { data: postData, bodyMd: "Hi" }, draftUpdatedAt: edited });
     expect(await listPosts(db)).toHaveLength(0);

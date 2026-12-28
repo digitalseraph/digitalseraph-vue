@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import { SINGLETON_ID, about, resume, site, work, writing, type Draft } from "../db/schema";
 import { aboutSchema, resumeSchema, siteSchema, workSchema, writingSchema } from "../../shared/schemas";
@@ -14,7 +14,7 @@ export type PublishResult =
 type ContentTable = typeof about | typeof site | typeof resume | typeof work | typeof writing;
 
 /** How one content type maps a validated draft onto its published columns. */
-type Target = {
+export type Target = {
   table: ContentTable;
   key: SQL;
   schema: z.ZodType;
@@ -27,7 +27,7 @@ const target = <T>(t: Omit<Target, "schema" | "columns"> & { schema: z.ZodType<T
 
 const asData = (data: unknown) => ({ data });
 
-function targetFor(ref: ContentRef): Target {
+export function targetFor(ref: ContentRef): Target {
   switch (ref.type) {
     case "about":
       return target({ table: about, key: eq(about.id, SINGLETON_ID), schema: aboutSchema, hasBody: true, columns: asData });
@@ -86,7 +86,10 @@ export async function publish(db: Db, ref: ContentRef, now: Date = new Date()): 
 
   const body = t.hasBody ? await renderBody(row.draft.bodyMd ?? row.bodyMd ?? "") : {};
   const { table } = t;
-  const unchanged = row.draftUpdatedAt ? eq(table.draftUpdatedAt, row.draftUpdatedAt) : isNull(table.draftUpdatedAt);
+  // A null stamp cannot tell two publishes of the same read apart, so also require the draft to still exist.
+  const unchanged = row.draftUpdatedAt
+    ? eq(table.draftUpdatedAt, row.draftUpdatedAt)
+    : and(isNull(table.draftUpdatedAt), isNotNull(table.draft));
   const updated = await db
     .update(table as typeof about)
     .set({ ...t.columns(parsed.data), ...body, draft: null, draftUpdatedAt: null, publishedAt: now })

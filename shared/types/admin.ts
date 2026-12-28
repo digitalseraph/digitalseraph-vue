@@ -1,2 +1,50 @@
+import type { PublishStatus } from "../../server/db/schema";
+import type { ThemeId } from "../themeIds";
+import type { ContentRef } from "./content";
+
 /** What the admin UI knows about its session: `csrf` goes in the x-csrf-token header of every write. */
 export type AdminSessionInfo = { login: string; csrf: string };
+
+export type Issue = { path: (string | number)[]; message: string };
+
+/** `title` is the draft's, else the published one, else the slug; `date` is a post's date or a project's year. */
+export type AdminListItem = {
+  slug: string;
+  title: string;
+  status: PublishStatus;
+  hasDraft: boolean;
+  date: string | null;
+  draftUpdatedAt: number | null;
+  publishedAt: number | null;
+};
+
+/** Never-published items first, then writing by date and work by year, newest first. */
+export type AdminLists = { work: AdminListItem[]; writing: AdminListItem[] };
+
+/** `data` and `bodyMd` are the draft's when one exists, else rebuilt from the published columns. */
+export type EditableItem = {
+  ref: ContentRef;
+  status: PublishStatus;
+  data: Record<string, unknown>;
+  bodyMd: string | null;
+  hasDraft: boolean;
+  neverPublished: boolean;
+  draftUpdatedAt: number | null;
+  publishedAt: number | null;
+};
+
+export type SaveDraftInput = { data: Record<string, unknown>; bodyMd?: string; base: number | null };
+
+export type SaveDraftResult =
+  | { ok: true; draftUpdatedAt: number; issues: Issue[] }
+  | { ok: false; reason: "conflict" | "not-found" };
+
+export type PublishResponse = { ok: true; publishedAt: number; purge: "ok" | "not-configured" | "failed" };
+
+export type UploadResult = { key: string; url: string };
+
+export type PreviewView = "post" | "workDetail" | "about";
+
+export type PreviewMessage =
+  | { type: "preview"; view: PreviewView; theme: ThemeId; mode: "dark" | "light"; props: Record<string, unknown> }
+  | { type: "ready" };
