@@ -30,3 +30,9 @@
 2. Add the page's view to the `default` theme in `app/themes/default/views/` and register it in `app/themes/registry.ts`. A page's view falls back to `default`, so another theme only adds the views it restyles.
 3. Register the route in `app/components/layout/TheCommandPalette.vue` `routes` array.
 4. Update `TheNavBar` if it belongs in top-level nav.
+
+## Admin
+
+- Content is editable in the browser with Nuxt Studio at `/_studio`. Production setup and troubleshooting: `docs/runbooks/studio-production.md`.
+- The guard (`server/utils/studioGuard.ts`) fails closed: `/_studio` returns 503 unless all four Worker secrets are set (GitHub client ID, client secret, moderators, session secret).
+- Drafts in `content/writing/_drafts/` are not shown in Studio; edit them in the repo.

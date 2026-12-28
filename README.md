@@ -42,7 +42,7 @@ pnpm test:e2e    # playwright: 14 E2E scenarios across smoke + résumé terminal
 
 > **Do not deploy this build to production yet.** `wrangler.toml` binds D1 as `DB` with a
 > placeholder `database_id`. Production deploys wait for the Studio production runbook
-> (`docs/runbooks/studio-production.md`, added in a later task), which creates the database,
+> (`docs/runbooks/studio-production.md`), which creates the database,
 > fills in the id and switches the Cloudflare build to `pnpm build`.
 
 `pnpm build` writes a Worker (`main = "./.output/server/index.mjs"`) and the prerendered
@@ -90,6 +90,8 @@ Performance, Best Practices, and SEO audit below their thresholds as warnings bu
 - `content/resume.yml` — Résumé data powering both the interactive terminal and the print view
 - `content/work/*.md` — Project case studies (5 real entries as of this writing)
 - `content/writing/*.md` — Blog posts. Drafts go in `content/writing/_drafts/` (`draft: true`); production builds exclude them entirely
+
+Edit content in the browser with Nuxt Studio at `/_studio` (GitHub sign-in, commits to `master`). Setup: `docs/runbooks/studio-production.md`.
 
 Frontmatter schemas are zod-validated in `content.config.ts` — typos fail the build.
 
