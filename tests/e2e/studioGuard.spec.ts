@@ -35,6 +35,26 @@ test("/_studio refuses a redirect that leaves the site", async ({ request }) => 
   }
 });
 
+// nuxt-studio decodes the stored redirect once more on the callback, so an encoded "\"
+// or tab would turn into "/\evil.example" there. The trailing-slash route reaches the same handler.
+test("/_studio refuses encoded and trailing-slash redirect bypasses", async ({ request }) => {
+  for (const url of ["/_studio?redirect=%2F%255Cevil.example", "/_studio?redirect=%2F%2509%2Fevil.example", "/_studio/?redirect=%2F%5Cevil.example"]) {
+    const res = await get(request, url);
+    expect(res.status(), url).toBe(400);
+    expect(res.headers().location, url).toBeUndefined();
+  }
+});
+
+test("the sign-in callback drops an unsafe stored redirect", async ({ request }) => {
+  const res = await request.get("/__nuxt_studio/auth/github?code=x&state=y", {
+    maxRedirects: 0,
+    headers: { Cookie: "studio-redirect=%2F%255Cevil.example" },
+  });
+  const cleared = res.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith("studio-redirect=;"));
+  expect(cleared.length).toBeGreaterThan(0);
+  expect(cleared[0]?.value).toMatch(/Path=\//);
+});
+
 test("/_studio accepts a site path as redirect", async ({ request }) => {
   const res = await get(request, "/_studio?redirect=%2Fwork%2F01-jump");
   expect(res.status()).toBe(302);

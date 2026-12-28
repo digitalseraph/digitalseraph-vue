@@ -30,9 +30,11 @@ export function studioConfigProblem(auth: StudioAuth | undefined): string | null
   return null;
 }
 
-// A same-site path: one leading slash, then no slash or backslash (browsers read "/\" as
-// "//"), and no backslashes or whitespace anywhere. Checked on the decoded value.
-const SAFE_REDIRECT = /^\/(?![/\\])[^\\\s]*$/;
+// A same-site path of plain URL characters: one leading slash, not followed by another
+// slash or a backslash (browsers read "/\" as "//"). No "%": nuxt-studio decodes the stored
+// value once more before redirecting, so "%5C" would become "\" there. No query either:
+// Studio only ever sends window.location.pathname, and site slugs use [a-z0-9-].
+const SAFE_REDIRECT = /^\/(?![/\\])[A-Za-z0-9\-._~/]*$/;
 
 export function isSafeRedirect(path: string): boolean {
   return SAFE_REDIRECT.test(path);

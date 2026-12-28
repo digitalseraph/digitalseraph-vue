@@ -39,11 +39,13 @@ describe("studioConfigProblem", () => {
 });
 
 describe("isSafeRedirect", () => {
-  it.each(["/", "/work/x", "/writing?tag=a#top"])("accepts %s", (path) => {
+  // Studio only ever sends window.location.pathname, and decodes the value a second time.
+  it.each(["/", "/work/x", "/work/01-jump", "/writing/2026-03-12-first-post"])("accepts %s", (path) => {
     expect(isSafeRedirect(path)).toBe(true);
   });
 
-  it.each(["//e.com", "/\\e.com", decodeURIComponent("/%5Ce.com"), "/\t/e.com", "https://e.com", "e.com", ""])(
+  it.each(["//e.com", "/\\e.com", decodeURIComponent("/%5Ce.com"), "/\t/e.com", "https://e.com", "e.com", "",
+    "/%5Cevil.example", "/%09/evil.example", "/%2F%2Fevil.example", "/writing?tag=a"])(
     "rejects %j",
     (path) => {
       expect(isSafeRedirect(path)).toBe(false);
