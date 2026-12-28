@@ -30,6 +30,13 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     baseURL: `http://localhost:${port}`,
+    // Every visitor starts on the default (terminal) theme, so the suite does not depend on the
+    // site default in content/site.yml, which is edited in Studio. Specs about the site default
+    // start empty (see themeSwitch.spec.ts); theme specs set their own theme.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: "ds-theme-name", value: "default" }] }],
+    },
     // Playwright defaults to light; the site is dark-first when no preference is stored.
     colorScheme: "dark",
     trace: "retain-on-failure",

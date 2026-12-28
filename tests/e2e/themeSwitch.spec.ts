@@ -2,32 +2,79 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test, expect } from "@playwright/test";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
+import { THEME_IDS } from "../../app/themes/ids";
+import { readSiteTheme } from "../../app/themes/siteSettings";
 
-test("default visitor never sees theme-pending", async ({ page }) => {
-  await page.addInitScript(() => {
-    document.addEventListener("DOMContentLoaded", () => {
-      (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl =
-        document.documentElement.classList.contains("theme-pending");
-    });
-  });
-  await page.goto("/");
-  await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  expect(await page.evaluate(() => (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl)).toBe(false);
-  await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
-});
+const STORAGE_KEY = "ds-theme-name";
+// The site default is content, edited in Studio; these specs follow whatever it is.
+const SITE_DEFAULT = readSiteTheme(readFileSync(resolve(process.cwd(), "content/site.yml"), "utf8"));
+const NOT_SITE_DEFAULT = THEME_IDS.find((t) => t !== SITE_DEFAULT)!;
 
-test("stored theme equal to the site default never sees theme-pending", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("ds-theme-name", "default");
-    document.addEventListener("DOMContentLoaded", () => {
-      (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl =
-        document.documentElement.classList.contains("theme-pending");
+test.describe("site default", () => {
+  // A fresh visitor: no stored theme (the config seeds one for every other spec).
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("default visitor never sees theme-pending", async ({ page }) => {
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl =
+          document.documentElement.classList.contains("theme-pending");
+      });
     });
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-theme-name", SITE_DEFAULT);
+    expect(await page.evaluate(() => (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl)).toBe(false);
+    await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
   });
-  await page.goto("/");
-  await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  expect(await page.evaluate(() => (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl)).toBe(false);
-  await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+
+  test("stored theme equal to the site default never sees theme-pending", async ({ page }) => {
+    await page.addInitScript(
+      ([k, theme]) => {
+        localStorage.setItem(k, theme);
+        document.addEventListener("DOMContentLoaded", () => {
+          (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl =
+            document.documentElement.classList.contains("theme-pending");
+        });
+      },
+      [STORAGE_KEY, SITE_DEFAULT],
+    );
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    expect(await page.evaluate(() => (window as unknown as { pendingAtDcl: boolean }).pendingAtDcl)).toBe(false);
+    await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+  });
+
+  test("use site default clears the choice", async ({ page }) => {
+    await page.addInitScript(
+      ([k, theme]) => {
+        // Seed once so the reload-free flow below is not overwritten on later navigations.
+        if (!sessionStorage.getItem("seeded")) {
+          sessionStorage.setItem("seeded", "1");
+          localStorage.setItem(k, theme);
+        }
+      },
+      [STORAGE_KEY, NOT_SITE_DEFAULT],
+    );
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-theme-name", NOT_SITE_DEFAULT);
+
+    await page.getByRole("button", { name: "Theme" }).first().focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitemradio", { name: "Use site default" }).first().click();
+
+    await expect(page.locator("html")).toHaveAttribute("data-theme-name", SITE_DEFAULT);
+    expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
+  });
+
+  test("stored theme that no longer exists is ignored", async ({ page }) => {
+    await page.addInitScript((k) => localStorage.setItem(k, "retired-theme"), STORAGE_KEY);
+    await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await expect(page.locator("html")).toHaveAttribute("data-theme-name", SITE_DEFAULT);
+    await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+  });
 });
 
 test("failsafe un-hides when the theme cannot load", async ({ page }) => {
@@ -56,8 +103,6 @@ test("built HTML carries HEAD_SCRIPT byte for byte", () => {
   expect(built).toContain(`>${HEAD_SCRIPT}</script>`);
 });
 
-const STORAGE_KEY = "ds-theme-name";
-
 test("picker choice persists across reload", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
@@ -78,34 +123,21 @@ test("picker choice persists across reload", async ({ page }) => {
   await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
 });
 
-test("use site default clears the choice", async ({ page }) => {
-  await page.addInitScript((k) => {
-    // Seed once so the reload-free flow below is not overwritten on later navigations.
-    if (!sessionStorage.getItem("seeded")) {
-      sessionStorage.setItem("seeded", "1");
-      localStorage.setItem(k, "departures-board");
-    }
-  }, STORAGE_KEY);
-  await page.goto("/");
-  await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "departures-board");
-
-  await page.getByRole("button", { name: "Theme" }).first().focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("menuitemradio", { name: "Use site default" }).first().click();
-
-  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
-  expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
-});
-
 test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   await page.goto("/work/01-jump");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  await page.evaluate(() => {
-    (window as unknown as { __marker: number }).__marker = 1;
-    window.scrollTo(0, 600);
-  });
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(550);
+  // The stored default theme swaps in after hydration; its command palette exists only after that.
+  await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+  await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
+  // Scroll inside the poll: the swapped-in view may still be growing to its full height.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        window.scrollTo(0, 600);
+        return window.scrollY;
+      }),
+    )
+    .toBeGreaterThan(550);
   const before = await page.evaluate(() => window.scrollY);
 
   const accel = process.platform === "darwin" ? "Meta" : "Control";
@@ -121,14 +153,6 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 50);
   const after = await page.evaluate(() => window.scrollY);
   expect(Math.abs(after - before)).toBeLessThanOrEqual(50);
-});
-
-test("stored theme that no longer exists is ignored", async ({ page }) => {
-  await page.addInitScript((k) => localStorage.setItem(k, "retired-theme"), STORAGE_KEY);
-  await page.goto("/");
-  await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
-  await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
 });
 
 test("picking Living type on a project page swaps in place without a reload", async ({ page }) => {

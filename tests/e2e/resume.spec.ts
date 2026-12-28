@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./themeReady";
 
 // The résumé page renders two trees simultaneously: the on-screen terminal
 // (inside a role="log" region) and a hidden .print-view that duplicates the

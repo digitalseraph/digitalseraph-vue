@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./themeReady";
 
 test.describe("command palette", () => {
   test("opens with Ctrl+K (Cmd+K on Mac) and closes with Escape", async ({ page }) => {
