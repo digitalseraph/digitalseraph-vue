@@ -5,7 +5,13 @@ import { describe, expect, it } from "vitest";
 // Checks the output of a build made with the dummy Studio secrets below
 // (NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID=test-client-id and so on); skipped until a build has run.
 const publicDir = resolve(process.cwd(), ".output/public");
-const FORBIDDEN = ["test-client-id", "test-client-secret", "moderator@example.com", process.cwd()];
+const FORBIDDEN = [
+  "test-client-id",
+  "test-client-secret",
+  "moderator@example.com",
+  "dummy-session-secret-for-tests-0123456789",
+  process.cwd(),
+];
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

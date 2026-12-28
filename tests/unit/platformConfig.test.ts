@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
+import { readHeaderRule } from "../../app/utils/headersFile";
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
 
@@ -31,6 +32,10 @@ describe("public/_headers", () => {
     expect(headers).toContain("X-Content-Type-Options: nosniff");
     expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
     expect(headers).toContain("Permissions-Policy: camera=(), microphone=(), geolocation=()");
+  });
+
+  it("forbids framing on every path (Studio overlays public pages once signed in)", () => {
+    expect(readHeaderRule(headers, "/*")["X-Frame-Options"]).toBe("DENY");
   });
 });
 

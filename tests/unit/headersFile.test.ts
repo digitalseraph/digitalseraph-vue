@@ -34,6 +34,7 @@ describe("readHeaderRule", () => {
       "X-Content-Type-Options",
       "Referrer-Policy",
       "Permissions-Policy",
+      "X-Frame-Options",
       "Content-Security-Policy-Report-Only",
     ]);
   });

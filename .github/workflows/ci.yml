@@ -109,12 +109,6 @@ jobs:
       - name: Install Playwright system dependencies
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
-      # Dummy Studio secrets so /_studio has a sign-in provider (wrangler dev reads .dev.vars).
-      - name: Write dummy .dev.vars
-        run: |
-          printf '%s\n' NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID=test-client-id \
-            NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET=test-client-secret \
-            NUXT_STUDIO_AUTH_GITHUB_MODERATORS=moderator@example.com > .dev.vars
       - run: pnpm test:e2e:worker
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
@@ -140,6 +134,7 @@ jobs:
           NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID: test-client-id
           NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET: test-client-secret
           NUXT_STUDIO_AUTH_GITHUB_MODERATORS: moderator@example.com
+          NUXT_STUDIO_AUTH_SESSION_SECRET: dummy-session-secret-for-tests-0123456789
       - name: Check route JS budget
         run: node scripts/check-route-budget.mjs .output/public/index.html 122880
       - name: Check build output

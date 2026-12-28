@@ -34,7 +34,8 @@ describe.skipIf(!existsSync(dumpFile))("Studio saving a work file", () => {
 
   it("writes no description into the frontmatter", async () => {
     expect(row).toBeTruthy();
-    const markdown = await contentFromDocument(toDocument(row as Record<string, unknown>));
+    const document = toDocument(row as Record<string, unknown>);
+    const markdown = await contentFromDocument(document as unknown as Parameters<typeof contentFromDocument>[0]);
     const frontmatter = markdown?.split(/^---$/m)[1] ?? "";
     expect(frontmatter).toContain("title: Jump");
     expect(frontmatter).not.toMatch(/^\s*description:/m);

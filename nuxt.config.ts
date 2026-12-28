@@ -12,6 +12,8 @@ import digitalseraphDarkRaw from "./app/assets/shiki/digitalseraph-dark.json";
 // normalization.
 const digitalseraphDark = JSON.parse(JSON.stringify(digitalseraphDarkRaw));
 
+const STUDIO_HEADERS = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
+
 const headersFile = fileURLToPath(new URL("./public/_headers", import.meta.url));
 
 // Build-time default theme; a bad value fails the build.
@@ -157,9 +159,11 @@ export default defineNuxtConfig({
   // answered by the Worker, so it sends the same security headers, read from _headers.
   routeRules: {
     "/**": { headers: readHeaderRule(readFileSync(headersFile, "utf8"), "/*") },
-    // The editor is not a page for search engines (merged with the headers above).
-    "/_studio": { headers: { "X-Robots-Tag": "noindex, nofollow" } },
-    "/_studio/**": { headers: { "X-Robots-Tag": "noindex, nofollow" } },
+    // Studio is not for search engines, and its responses (session JSON with the
+    // GitHub token) must not be cached. Merged with the headers above.
+    "/_studio": { headers: STUDIO_HEADERS },
+    "/_studio/**": { headers: STUDIO_HEADERS },
+    "/__nuxt_studio/**": { headers: STUDIO_HEADERS },
   },
 
   nitro: {

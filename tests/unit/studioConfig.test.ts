@@ -18,7 +18,8 @@ describe("Nuxt Studio config", () => {
         provider: "github",
         owner: "digitalseraph",
         repo: "digitalseraph-vue",
-        branch: "master",
+        // Read at build time; defaults to master.
+        branch: process.env.NUXT_PUBLIC_STUDIO_REPOSITORY_BRANCH || "master",
         rootDir: "",
         private: false,
       },
@@ -34,8 +35,9 @@ describe("Nuxt Studio config", () => {
     const routes = config.nitro?.prerender?.routes ?? [];
     expect(routes.some((r: string) => r.startsWith("/_studio"))).toBe(false);
     expect(config.nitro?.prerender?.ignore).toContain("/_studio");
-    expect(config.routeRules?.["/_studio/**"]?.headers?.["X-Robots-Tag"]).toBe("noindex, nofollow");
-    expect(config.routeRules?.["/_studio"]?.headers?.["X-Robots-Tag"]).toBe("noindex, nofollow");
+    for (const rule of ["/_studio", "/_studio/**", "/__nuxt_studio/**"]) {
+      expect(config.routeRules?.[rule]?.headers, rule).toEqual({ "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" });
+    }
   });
 
   it("is not listed in the sitemap", () => {
@@ -63,6 +65,7 @@ describe(".env.example", () => {
       "NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID",
       "NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET",
       "NUXT_STUDIO_AUTH_GITHUB_MODERATORS",
+      "NUXT_STUDIO_AUTH_SESSION_SECRET",
     ]) {
       expect(text).toMatch(new RegExp(`^${name}=$`, "m"));
     }
