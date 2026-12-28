@@ -22,7 +22,7 @@ function serialize(body: unknown, headers: Headers): string | undefined {
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook("beforeResponse", (event, { body }) => {
     const cache = workerCache();
-    if (!cache || !isCacheableRequest(event.method, event.path)) return;
+    if (!cache || !isCacheableRequest(event.method, event.path, event.headers)) return;
 
     const headers = new Headers();
     for (const [name, value] of Object.entries(getResponseHeaders(event))) {
@@ -37,10 +37,7 @@ export default defineNitroPlugin((nitroApp) => {
 
     setResponseHeaders(event, browserHeaders("MISS"));
     const edge = createEdgeCache(cache, useRuntimeConfig(event).app.buildId);
-    event.waitUntil(
-      edge.put(getRequestURL(event).toString(), text, headers).catch((error: unknown) => {
-        console.error("[edge-cache] put failed:", error instanceof Error ? error.message : error);
-      }),
-    );
+    // put() logs and swallows its own failures, so a failed store never touches the response.
+    event.waitUntil(edge.put(getRequestURL(event).toString(), text, headers));
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BROWSER_CACHE_CONTROL,
   EDGE_TTL_SECONDS,
@@ -26,6 +26,9 @@ function fakeCache() {
 }
 
 const url = "https://digitalseraph.com/work";
+const none = () => new Headers();
+
+afterEach(() => vi.restoreAllMocks());
 const html = () => new Headers({ "content-type": "text/html;charset=utf-8", "x-frame-options": "DENY" });
 
 describe("createEdgeCache", () => {
@@ -52,6 +55,20 @@ describe("createEdgeCache", () => {
     expect(await hit?.text()).toBe("<p>a</p>");
   });
 
+  it("a match() that rejects is a miss, so the request renders normally", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = { match: () => Promise.reject(new Error("cache down")) } as unknown as Cache;
+    expect(await createEdgeCache(broken, "a").match(url)).toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it("a put() that rejects does not throw", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = { put: () => Promise.reject(new Error("cache down")) } as unknown as Cache;
+    await expect(createEdgeCache(broken, "a").put(url, "x", html())).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
   it("is a no-op without a cache", async () => {
     const edge = createEdgeCache(undefined, "a");
     await expect(edge.put(url, "x", html())).resolves.toBeUndefined();
@@ -71,8 +88,21 @@ describe("createEdgeCache", () => {
 });
 
 describe("cacheKey", () => {
+  const key = (u: string) => cacheKey(`https://x.test${u}`, "abc").url;
+
   it("adds __build to the query", () => {
-    expect(cacheKey("https://x.test/a?b=1", "abc").url).toBe("https://x.test/a?b=1&__build=abc");
+    expect(key("/api/a?b=1")).toBe("https://x.test/api/a?b=1&__build=abc");
+    expect(key("/work")).toBe("https://x.test/work?__build=abc");
+  });
+
+  it("keys pages on the pathname only", () => {
+    expect(key("/work?utm_source=x")).toBe(key("/work"));
+    expect(key("/work?fbclid=1&a=2")).toBe(key("/work"));
+  });
+
+  it("keys the API on its sorted query", () => {
+    expect(key("/api/content/writing?limit=3&b=1")).toBe(key("/api/content/writing?b=1&limit=3"));
+    expect(key("/api/content/writing?limit=3")).not.toBe(key("/api/content/writing?limit=4"));
   });
 });
 
@@ -94,19 +124,33 @@ describe("isCacheableResponse", () => {
 
 describe("isCacheableRequest", () => {
   it("skips POST, /_nuxt/, /admin and /api/admin/x", () => {
-    expect(isCacheableRequest("POST", "/work")).toBe(false);
-    expect(isCacheableRequest("GET", "/_nuxt/entry.js")).toBe(false);
-    expect(isCacheableRequest("GET", "/admin")).toBe(false);
-    expect(isCacheableRequest("GET", "/admin/posts?x=1")).toBe(false);
-    expect(isCacheableRequest("GET", "/api/admin")).toBe(false);
-    expect(isCacheableRequest("GET", "/api/admin/x")).toBe(false);
+    expect(isCacheableRequest("POST", "/work", none())).toBe(false);
+    expect(isCacheableRequest("GET", "/_nuxt/entry.js", none())).toBe(false);
+    expect(isCacheableRequest("GET", "/admin", none())).toBe(false);
+    expect(isCacheableRequest("GET", "/admin/posts?x=1", none())).toBe(false);
+    expect(isCacheableRequest("GET", "/api/admin", none())).toBe(false);
+    expect(isCacheableRequest("GET", "/api/admin/x", none())).toBe(false);
   });
 
   it("caches GET pages and the public API", () => {
-    expect(isCacheableRequest("GET", "/work")).toBe(true);
-    expect(isCacheableRequest("GET", "/api/content/work")).toBe(true);
+    expect(isCacheableRequest("GET", "/work", none())).toBe(true);
+    expect(isCacheableRequest("GET", "/api/content/work", none())).toBe(true);
     // Only the exact segment is excluded.
-    expect(isCacheableRequest("GET", "/administrator")).toBe(true);
+    expect(isCacheableRequest("GET", "/administrator", none())).toBe(true);
+  });
+
+  // vue-router matches case-insensitively, so each of these could reach the admin page.
+  it.each(["/ADMIN", "/Admin/x", "//admin", "/%61dmin", "/API/ADMIN/x", "/%E0%A4%A", "/_NUXT/x.js"])(
+    "never caches %s",
+    (path) => {
+      expect(isCacheableRequest("GET", path, none())).toBe(false);
+    },
+  );
+
+  it("never caches a request with a Cookie or Authorization header", () => {
+    expect(isCacheableRequest("GET", "/", new Headers({ cookie: "session=1" }))).toBe(false);
+    expect(isCacheableRequest("GET", "/", new Headers({ authorization: "Bearer x" }))).toBe(false);
+    expect(isCacheableRequest("GET", "/", none())).toBe(true);
   });
 });
 

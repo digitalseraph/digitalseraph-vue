@@ -13,9 +13,25 @@ export interface EdgeCache {
 // Hashed build assets are served by the assets layer; admin pages and API are per user.
 const NEVER_CACHED = ["/_nuxt", "/api/admin", "/admin"];
 
-export function isCacheableRequest(method: string, path: string): boolean {
-  if (method !== "GET") return false;
-  const pathname = path.split("?")[0] ?? "";
+/**
+ * The pathname as the router could see it: decoded, repeated slashes collapsed, lowercased
+ * (vue-router matches case-insensitively). Undefined when it does not decode.
+ */
+function normalizePath(path: string): string | undefined {
+  try {
+    return decodeURIComponent(path.split("?")[0] ?? "")
+      .replace(/\/{2,}/g, "/")
+      .toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
+/** GETs only, never per-user requests (any Cookie or Authorization) or the never-cached paths. Fails closed. */
+export function isCacheableRequest(method: string, path: string, headers: Headers): boolean {
+  if (method !== "GET" || headers.has("cookie") || headers.has("authorization")) return false;
+  const pathname = normalizePath(path);
+  if (pathname === undefined) return false;
   return !NEVER_CACHED.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
@@ -25,9 +41,15 @@ export function isCacheableResponse(status: number, headers: Headers): boolean {
   return !cacheControl.includes("private") && !cacheControl.includes("no-store");
 }
 
-/** The cache key: a new build id means a new set of keys, so a deploy never serves stale pages. */
+/**
+ * The cache key: a new build id means a new set of keys, so a deploy never serves stale pages.
+ * Pages read no query, so they key on the pathname alone (utm_* and fbclid links share a copy);
+ * the API keys on its sorted query.
+ */
 export function cacheKey(url: string, buildId: string): Request {
   const key = new URL(url);
+  if (key.pathname.startsWith("/api/")) key.searchParams.sort();
+  else key.search = "";
   key.searchParams.set("__build", buildId);
   return new Request(key.toString(), { method: "GET" });
 }
@@ -42,6 +64,11 @@ export function workerCache(): Cache | undefined {
   return (globalThis as { caches?: { default?: Cache } }).caches?.default;
 }
 
+// Only the message: never the request, its headers or the body.
+function logCacheError(op: "match" | "put", error: unknown): void {
+  console.error(`[edge-cache] ${op} failed:`, error instanceof Error ? error.message : "unknown error");
+}
+
 /** A Cache API wrapper; a no-op when there is no cache (Node dev, prerender, tests). */
 export function createEdgeCache(cache: Cache | undefined, buildId: string): EdgeCache {
   if (!cache) {
@@ -49,7 +76,11 @@ export function createEdgeCache(cache: Cache | undefined, buildId: string): Edge
   }
   return {
     async match(url) {
-      const hit = await cache.match(cacheKey(url, buildId));
+      // A failing cache is a miss: the request renders as if there were no cache.
+      const hit = await cache.match(cacheKey(url, buildId)).catch((error: unknown) => {
+        logCacheError("match", error);
+        return undefined;
+      });
       if (!hit) return undefined;
       const headers = new Headers(hit.headers);
       for (const [name, value] of Object.entries(browserHeaders("HIT"))) headers.set(name, value);
@@ -58,7 +89,9 @@ export function createEdgeCache(cache: Cache | undefined, buildId: string): Edge
     async put(url, body, headers) {
       const stored = new Headers(headers);
       stored.set("cache-control", `public, s-maxage=${EDGE_TTL_SECONDS}`);
-      await cache.put(cacheKey(url, buildId), new Response(body, { status: 200, headers: stored }));
+      await cache
+        .put(cacheKey(url, buildId), new Response(body, { status: 200, headers: stored }))
+        .catch((error: unknown) => logCacheError("put", error));
     },
   };
 }
