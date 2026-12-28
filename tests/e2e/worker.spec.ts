@@ -37,18 +37,3 @@ test("a 404 from the Worker carries the site's security headers", async ({ reque
   }
   expect(headers["content-security-policy"]).toBeUndefined();
 });
-
-// Studio routes have no asset; run_worker_first sends them to the Worker.
-test("/_studio starts the GitHub sign-in and is not indexed", async ({ request }) => {
-  const res = await request.get("/_studio", { maxRedirects: 0 });
-  expect(res.status()).toBe(302);
-  expect(res.headers().location).toBe("/__nuxt_studio/auth/github");
-  expect(res.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  expect(res.headers()["strict-transport-security"]).toBe(securityHeaders["Strict-Transport-Security"]);
-});
-
-test("/sw.js is Studio's service worker, not the 404 page", async ({ request }) => {
-  const res = await request.get("/sw.js");
-  expect(res.status()).toBe(200);
-  expect(res.headers()["content-type"]).toContain("javascript");
-});

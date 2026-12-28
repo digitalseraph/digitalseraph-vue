@@ -21,7 +21,6 @@
     "@nuxt/content": "^3.17.1",
     "@pinia/nuxt": "^0.11.3",
     "nuxt": "^4.7.1",
-    "nuxt-studio": "^1.8.2",
     "pinia": "^3.0.4",
     "vue": "^3.5.48",
     "vue-router": "^5.4.0"

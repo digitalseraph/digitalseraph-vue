@@ -41,9 +41,8 @@ pnpm test:e2e    # playwright: static E2E scenarios
 ## Deploy (Cloudflare Workers)
 
 > **Do not deploy this build to production yet.** `wrangler.toml` binds D1 as `DB` with a
-> placeholder `database_id`. Production deploys wait for the Studio production runbook
-> (`docs/runbooks/studio-production.md`), which creates the database,
-> fills in the id and switches the Cloudflare build to `pnpm build`.
+> placeholder `database_id`. Production deploys wait until the real database is created,
+> its id filled in and the Cloudflare build switched to `pnpm build`.
 
 `pnpm build` writes a Worker (`main = "./.output/server/index.mjs"`) and the prerendered
 site (`[assets] directory = "./.output/public"`). Prerendered pages are served as assets
@@ -91,7 +90,7 @@ Performance, Best Practices, and SEO audit below their thresholds as warnings bu
 - `content/work/*.md` — Project case studies (5 real entries as of this writing)
 - `content/writing/*.md` — Blog posts. Drafts go in `content/writing/_drafts/` (`draft: true`); production builds exclude them entirely
 
-Edit content in the browser with Nuxt Studio at `/_studio` (GitHub sign-in, commits to `master`). Setup: `docs/runbooks/studio-production.md`.
+Content editing returns with the custom admin (plan 2).
 
 Frontmatter schemas are zod-validated in `content.config.ts` — typos fail the build.
 

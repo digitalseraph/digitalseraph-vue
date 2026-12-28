@@ -92,4 +92,10 @@ describe("Workers preset", () => {
     expect(block).toMatch(/^binding = "DB"$/m);
     expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);
   });
+
+  it("has no Studio routes or module", () => {
+    expect(read("wrangler.toml")).not.toContain("run_worker_first");
+    expect(read("nuxt.config.ts")).not.toMatch(/nuxt-studio|_studio/);
+    expect(JSON.parse(read("package.json")).dependencies).not.toHaveProperty("nuxt-studio");
+  });
 });

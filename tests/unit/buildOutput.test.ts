@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -34,14 +34,5 @@ describe.skipIf(!existsSync(publicDir))(".output/public after pnpm build", () =>
       .filter((line) => line.trim() && !/^\s/.test(line) && !line.startsWith("#"));
     expect(patterns.length).toBeGreaterThan(0);
     expect(new Set(patterns).size).toBe(patterns.length);
-  });
-
-  // Studio builds its forms from the collection JSON schema shipped in the client bundle.
-  it("gives Studio a media picker and a required value for the About portrait src", () => {
-    const chunks = readdirSync(resolve(publicDir, "_nuxt")).filter((f) => f.endsWith(".js"));
-    const schema = /portrait:\{type:.object.,properties:\{src:\{([^}]*\}){0,3}[^}]*\}/;
-    const src = chunks.map((f) => read(`_nuxt/${f}`).match(schema)?.[0]).find(Boolean) ?? "";
-    expect(src).toMatch(/minLength:1/);
-    expect(src).toMatch(/\$content:\{editor:\{input:.media.\}\}/);
   });
 });

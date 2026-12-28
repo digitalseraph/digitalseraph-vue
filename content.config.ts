@@ -1,4 +1,4 @@
-import { defineCollection, defineContentConfig, property, z } from "@nuxt/content";
+import { defineCollection, defineContentConfig, z } from "@nuxt/content";
 import { THEME_IDS } from "./app/themes/ids";
 
 // Drafts live in writing/_drafts/. @nuxt/content writes every collection row into the
@@ -14,10 +14,9 @@ export default defineContentConfig({
       // The portrait is shown on the About page in every theme.
       schema: z.object({
         summary: z.string(),
-        // min(1): a cleared Studio field must fail the build, not render a broken image.
-        // property() is how @nuxt/content attaches Studio editor metadata to a zod 4 schema.
+        // min(1): an empty src must fail the build, not render a broken image.
         portrait: z.object({
-          src: property(z.string().min(1)).editor({ input: "media" }),
+          src: z.string().min(1),
           alt: z.string().min(1),
         }).optional(),
       }),
@@ -58,12 +57,11 @@ export default defineContentConfig({
       type: "data",
       source: "site.yml",
       schema: z.object({
-        // Descriptions are the field labels in Studio's form.
-        theme: z.enum(THEME_IDS).default("default").describe("Default theme for visitors"),
+        theme: z.enum(THEME_IDS).default("default"),
         board: z.object({
-          name: z.string().describe("Board line 1: name"),
-          title: z.string().describe("Board line 2: title"),
-          status: z.string().describe("Board line 3: status"),
+          name: z.string(),
+          title: z.string(),
+          status: z.string(),
         }),
       }),
     }),

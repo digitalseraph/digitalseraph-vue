@@ -33,6 +33,4 @@
 
 ## Admin
 
-- Content is editable in the browser with Nuxt Studio at `/_studio`. Production setup and troubleshooting: `docs/runbooks/studio-production.md`.
-- The guard (`server/utils/studioGuard.ts`) fails closed: `/_studio` returns 503 unless all four Worker secrets are set (GitHub client ID, client secret, moderators, session secret).
-- Drafts in `content/writing/_drafts/` are not shown in Studio; edit them in the repo.
+- Content editing returns with the custom admin (plan 2).
