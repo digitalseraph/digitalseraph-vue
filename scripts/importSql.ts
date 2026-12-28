@@ -37,7 +37,8 @@ function validate<T>(schema: ZodType<T>, data: unknown, path: string, c: Collect
 /** Reads and parses one file, recording any failure against its `path`. */
 async function readParsed<T>(root: string, path: string, c: Collector, parse: (text: string) => T): Promise<T | undefined> {
   try {
-    return parse(await readFile(join(root, path), "utf8"));
+    // A CRLF checkout must not leak `\r` into stored bodies and strings.
+    return parse((await readFile(join(root, path), "utf8")).replace(/\r\n?/g, "\n"));
   } catch (error) {
     c.errors.push(`${path}\n  - ${error instanceof Error ? error.message : String(error)}`);
     return undefined;

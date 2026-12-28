@@ -74,6 +74,26 @@ describe("import SQL", () => {
     expect(() => toImportSql(rows)).toThrow(/NUL/);
   });
 
+  it("normalizes CRLF files so no \\r is stored", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "import-"));
+    try {
+      await cp(FIXTURES, dir, { recursive: true });
+      await writeFile(
+        join(dir, "work/01-alpha.md"),
+        "---\r\ntitle: Alpha\r\nyear: 2024\r\nrole: Engineer\r\nstack: []\r\nsummary: |-\r\n  line one\r\n  line two\r\n---\r\n\r\nFirst.\r\n\r\nSecond.\r\n",
+      );
+      await writeFile(join(dir, "site.yml"), "theme: default\r\nboard:\r\n  name: A\r\n  title: B\r\n  status: C\r\n");
+      const rows = await readContentDir(dir);
+      expect(JSON.stringify(rows)).not.toContain("\\r");
+      expect(toImportSql(rows)).not.toContain("\r");
+      const alpha = rows.find((r) => r.values.slug === "01-alpha");
+      expect(alpha?.values.body_md).toBe("First.\n\nSecond.");
+      expect(alpha?.values.summary).toBe("line one\nline two");
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  });
+
   it("names every invalid file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "import-"));
     try {
