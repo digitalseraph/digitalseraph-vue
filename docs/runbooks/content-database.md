@@ -2,6 +2,8 @@
 
 Site content lives in the Cloudflare D1 database `digitalseraph-vue-content` (binding `DB`). The `content/` folder is gone. Plan 2 (the `/admin` editor) is not built yet, so until then content changes go through the import script or D1 directly.
 
+Purge the cache after any direct D1 edit or import, or visitors keep seeing the stored pages (see the purge steps under [Backups and restore](#backups-and-restore)).
+
 ## Overview
 
 - Tables: `about`, `site` and `resume` hold one row each (id 1). `work` and `writing` hold one row per slug.
@@ -55,8 +57,8 @@ Purge the cache after every restore, or visitors keep seeing the pages stored be
 - API: read the values from the shell environment, never paste them into this doc or the shell history (`read -s` keeps them out of both):
 
 ```bash
+read CLOUDFLARE_ZONE_ID
 read -s CLOUDFLARE_PURGE_TOKEN
-export CLOUDFLARE_PURGE_TOKEN CLOUDFLARE_ZONE_ID
 curl -X POST "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache" \
   -H "Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN" \
   -H "Content-Type: application/json" \
