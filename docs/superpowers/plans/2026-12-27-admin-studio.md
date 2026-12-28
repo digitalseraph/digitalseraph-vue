@@ -24,7 +24,8 @@
 
 - **Studio config (`nuxt.config.ts`):**
   - `studio.route: "/_studio"`
-  - `studio.repository: { provider: "github", owner: "digitalseraph", repo: "digitalseraph-vue", branch: "master", rootDir: "" }`
+  - `studio.repository: { provider: "github", owner: "digitalseraph", repo: "digitalseraph-vue", branch: process.env.NUXT_PUBLIC_STUDIO_REPOSITORY_BRANCH || "master", rootDir: "", private: false }`
+  - The branch is read at **build time**: prerendered pages bake the public config, so a runtime-only var never reaches the Studio client (spike finding 1). `private: false` keeps the OAuth scope at `public_repo` (the repo is public).
   - `studio.git.commit.messagePrefix: "content:"`
   - Set the repository explicitly: Studio's CI auto-detection does not cover Cloudflare.
 - **Login (secrets, never in the repo):** `NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID`, `NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET`, `NUXT_STUDIO_AUTH_GITHUB_MODERATORS` (David's email only; it is a comma-separated email list). OAuth callback path: `/__nuxt_studio/auth/github`.
@@ -43,6 +44,7 @@
   - `/_studio` is excluded from the route budget, the sitemap and indexing (`noindex`).
 - **Workers settings kept:** `html_handling = "drop-trailing-slash"`, `not_found_handling = "404-page"`.
 - **No secrets in the repo**, including in tests, fixtures and docs (use placeholders).
+- **Spike findings are binding:** `docs/superpowers/specs/2026-12-27-studio-spike-findings.md`. Its "Working config" section is the config to use.
 - **Gates for every code task:** `pnpm typecheck`, `pnpm lint` and `pnpm test:unit` stay green. Coverage stays at 80 (branches 75).
 
 ## Review Focus
@@ -115,6 +117,9 @@ Uses the spike's recorded config. No Studio yet.
     - `index.html` contains the head script whose hash `_headers` pins
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.** Switch the preset, update `wrangler.toml`, and update the CI `build` job to `pnpm build`, keeping the route budget step on `.output/public/index.html`. The e2e job keeps serving `.output/public` statically: the prerendered HTML is what visitors get.
+  - Carry the spike's fixes (findings doc, "Working config"): `build.transpile: ["pinia"]`; `"/404.html"` in `prerender.routes`; `nitro.cloudflare.nodeCompat: true`; `compatibility_flags = ["nodejs_compat"]` in `wrangler.toml`; `[[d1_databases]]` binding `DB` (D1 is needed) with a placeholder `database_id`; `.wrangler/` in `.gitignore`. `platformConfig.test.ts` also asserts the `nodejs_compat` flag and the `DB` binding.
+  - **Hydration mismatch on `/`** (finding 8): the Workers build logs `Hydration completed but contains mismatches.` on `/`; the static build does not. Find the cause and fix it. Add an e2e assertion (static and worker projects) that `/` logs no hydration mismatch warning.
+  - **Duplicate `_headers` rule** (finding 9): Nitro appends its own rules, including a second `/_nuxt/builds/*`. Ruling: our `public/_headers` wins; turn off or override Nitro's generated rules so `.output/public/_headers` has one rule per path. `buildOutput.test.ts` asserts no path pattern appears twice in `_headers`.
 - [ ] **Step 4: Add a Worker-runtime e2e smoke test.**
   - A Playwright project `worker` (not in the default run) uses `wrangler dev --port 3200` as its `webServer`.
   - It checks: `/` 200; `/work` → click `/work/01-jump` (client navigation) shows the project h1; `/nope` shows the 404 page.
@@ -146,6 +151,10 @@ Uses the spike's recorded config. No Studio yet.
   - Add `.describe()` text to the `site` schema fields so Studio's form labels read well: "Default theme for visitors", "Board line 1: name", "Board line 2: title", "Board line 3: status".
   - Add `.env.example` with the three variable names and empty values.
   - Make sure the route budget, e2e and theme boundary tests ignore `/_studio`.
+  - Carry the spike's Studio fixes (findings doc): `$production: { studio: { media: { publicUrl: "/" } } }`; the inline module that strips the repo root from @nuxt/content's `content/preview.mjs` `cwd` values; `run_worker_first = ["/_studio", "/_studio/*", "/__nuxt_studio/*"]` in `wrangler.toml`. `noSecretsInBuild.test.ts` also asserts no file under `.output/public` contains the absolute repo root path (`process.cwd()`).
+  - **Block `description` (David's decision):** a Studio save must not add a `description` field to a file's frontmatter (finding 3: Studio writes the description @nuxt/content derives from the first paragraph). Find where it comes from and stop it, without changing how pages render. Pin it with a unit test on the code path Studio uses to serialize a document (a work file round-trips with no `description` key).
+  - **Double sign-in** (finding 2): every login hit `/__nuxt_studio/auth/github` twice in the same second, and GitHub returned 429 on the token exchange. Find the cause (Studio client, our route config, `run_worker_first`, or a redirect) and fix it if it is ours. If it is inside nuxt-studio, record it in the runbook with the workaround (clear site data, wait a minute) and link an upstream issue search; do not patch `node_modules`.
+  - Accepted as-is (David): Studio sorts frontmatter keys, rewrites inline arrays as block lists, and adds a `Co-authored-by: Nuxt Studio` trailer.
 - [ ] **Step 4: Run locally.**
   - `pnpm dev`: `/_studio` opens in dev mode and edits write to local files. Check by editing a draft's title, then revert with git.
   - `pnpm build` plus all gates, including the static e2e and the worker smoke test.
