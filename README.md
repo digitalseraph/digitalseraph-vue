@@ -35,7 +35,7 @@ pnpm build   # Worker in .output/server, prerendered pages in .output/public
 
 ```bash
 pnpm test:unit   # vitest: unit + component tests
-pnpm test:e2e    # playwright: static E2E scenarios
+pnpm test:e2e    # playwright against `wrangler dev` (run `pnpm build` first)
 ```
 
 ## Deploy (Cloudflare Workers)
@@ -76,10 +76,9 @@ Custom Domains: `digitalseraph.com` and `www.digitalseraph.com`.
 | Job | Runs | Blocks on |
 | --- | --- | --- |
 | `unit` | `pnpm test:unit` | Any failure |
-| `e2e` | Playwright chromium against `.output/public` served statically | Any failure |
-| `e2e-worker` | Playwright `worker` project against `wrangler dev` | Any failure |
-| `build` | `pnpm build` + route JS budget + build output checks | Any failure or overshoot |
-| `lighthouse` | LHCI on 6 audited routes, mobile form factor | Accessibility < 100 on any route |
+| `e2e` | Playwright chromium against `wrangler dev` on the built Worker with a seeded local D1 | Any failure |
+| `build` | `pnpm build` + build output checks | Any failure |
+| `lighthouse` | Route JS budget, then LHCI on the Worker (`pnpm e2e:serve`) for 7 routes, mobile form factor | Accessibility < 100 on any route |
 
 Performance, Best Practices, and SEO audit below their thresholds as warnings but don't block.
 

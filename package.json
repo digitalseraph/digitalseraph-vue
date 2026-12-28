@@ -20,7 +20,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "content:import": "tsx scripts/import-content.ts",
     "e2e:db": "wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && wrangler d1 execute DB --local --persist-to .wrangler/e2e --file tests/e2e/fixtures/seed.sql",
-    "test:e2e:worker": "E2E_TARGET=worker playwright test --config tests/e2e/playwright.config.ts"
+    "e2e:serve": "pnpm e2e:db && wrangler dev --port ${E2E_PORT:-3000} --persist-to .wrangler/e2e"
   },
   "dependencies": {
     "@nuxt/content": "^3.17.1",
