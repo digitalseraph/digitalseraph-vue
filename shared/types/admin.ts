@@ -33,7 +33,13 @@ export type EditableItem = {
   publishedAt: number | null;
 };
 
-export type SaveDraftInput = { data: Record<string, unknown>; bodyMd?: string; base: number | null };
+/** `base` and `basePublishedAt` are the stamps the editor loaded; a change in either is a conflict. */
+export type SaveDraftInput = {
+  data: Record<string, unknown>;
+  bodyMd?: string;
+  base: number | null;
+  basePublishedAt: number | null;
+};
 
 export type SaveDraftResult =
   | { ok: true; draftUpdatedAt: number; issues: Issue[] }

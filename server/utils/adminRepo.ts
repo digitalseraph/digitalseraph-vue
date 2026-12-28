@@ -23,6 +23,9 @@ const isSingleton = (ref: ContentRef): boolean => !("slug" in ref);
 const ms = (d: Date | null): number | null => d?.getTime() ?? null;
 const itemTable = (type: ItemType) => (type === "work" ? work : writing);
 
+const isNeverPublished = (ref: ContentRef, row: Row): boolean =>
+  isSingleton(ref) ? row.data == null : row.status !== "published";
+
 /** Full row of one content item, whichever table it lives in. */
 async function readRow(db: Db, t: Target): Promise<Row | undefined> {
   const [row] = await db.select().from(t.table as typeof writing).where(t.key);
@@ -53,7 +56,7 @@ export async function getEditable(db: Db, ref: ContentRef): Promise<EditableItem
   const t = targetFor(ref);
   const row = await readRow(db, t);
   if (!row) return null;
-  const neverPublished = isSingleton(ref) ? row.data == null : row.status !== "published";
+  const neverPublished = isNeverPublished(ref, row);
   return {
     ref,
     status: neverPublished ? "draft" : "published",
@@ -71,9 +74,11 @@ function listItem(row: Row, dateOf: (data: Record<string, unknown>) => unknown):
   const slug = row.slug as string;
   const data = { ...row, ...row.draft?.data };
   const date = dateOf(data);
+  // The first non-empty title wins: draft, then published, then the slug.
+  const title = [row.draft?.data.title, row.title].find((t): t is string => typeof t === "string" && t !== "");
   return {
     slug,
-    title: typeof data.title === "string" && data.title ? data.title : slug,
+    title: title ?? slug,
     status: row.status as AdminListItem["status"],
     hasDraft: row.draft != null,
     date: date == null ? null : String(date),
@@ -106,8 +111,10 @@ function toIssues(t: Target, data: unknown): Issue[] {
 }
 
 /**
- * Saves the draft if `draft_updated_at` still equals `base`. `IS` matches NULL, so a first save
- * (`base` null) works where `=` never would. The new stamp is at least `base + 1`, so two saves in
+ * Saves the draft if `draft_updated_at` still equals `base` and `published_at` still equals
+ * `basePublishedAt`. `IS` matches NULL, so a first save (`base` null) works where `=` never would.
+ * The published stamp catches a publish since the editor loaded: publishing resets
+ * `draft_updated_at` to null, so `base` alone cannot tell. The new stamp is at least `base + 1`, so two saves in
  * one millisecond still differ and the second editor's stale `base` is caught.
  */
 export async function saveDraft(
@@ -117,7 +124,7 @@ export async function saveDraft(
   now: Date = new Date(),
 ): Promise<SaveDraftResult> {
   const t = targetFor(ref);
-  const { base } = input;
+  const { base, basePublishedAt } = input;
   const stamp = new Date(Math.max(now.getTime(), (base ?? Number.NEGATIVE_INFINITY) + 1));
   const draft: AnyDraft = { data: input.data, bodyMd: input.bodyMd };
   const issues = toIssues(t, input.data);
@@ -126,13 +133,13 @@ export async function saveDraft(
   const updated = await db
     .update(t.table as typeof writing)
     .set({ draft: draft as never, draftUpdatedAt: stamp })
-    .where(and(t.key, sql`${t.table.draftUpdatedAt} IS ${base}`))
+    .where(and(t.key, sql`${t.table.draftUpdatedAt} IS ${base}`, sql`${t.table.publishedAt} IS ${basePublishedAt}`))
     .returning({ stamp: t.table.draftUpdatedAt });
   if (updated.length) return ok;
 
   // Nothing matched: either the row is missing or its stamp moved on.
   if (await readRow(db, t)) return { ok: false, reason: "conflict" };
-  if (!isSingleton(ref) || base !== null) return { ok: false, reason: "not-found" };
+  if (!isSingleton(ref) || base !== null || basePublishedAt !== null) return { ok: false, reason: "not-found" };
   const inserted = await db
     .insert(t.table as typeof writing)
     .values({ id: SINGLETON_ID, draft, draftUpdatedAt: stamp } as never)
@@ -145,15 +152,23 @@ export async function saveDraft(
 const hasPublished = (ref: ContentRef, t: Target): SQL =>
   "slug" in ref ? eq((t.table as typeof work).status, "published") : isNotNull((t.table as typeof site).data);
 
-export async function discardDraft(db: Db, ref: ContentRef): Promise<"ok" | "not-found" | "never-published"> {
+export async function discardDraft(
+  db: Db,
+  ref: ContentRef,
+  base: number | null,
+): Promise<"ok" | "not-found" | "never-published" | "conflict"> {
   const t = targetFor(ref);
   const cleared = await db
     .update(t.table as typeof writing)
     .set({ draft: null, draftUpdatedAt: null })
-    .where(and(t.key, hasPublished(ref, t)))
+    .where(and(t.key, hasPublished(ref, t), sql`${t.table.draftUpdatedAt} IS ${base}`))
     .returning({ stamp: t.table.draftUpdatedAt });
   if (cleared.length) return "ok";
-  return (await readRow(db, t)) ? "never-published" : "not-found";
+
+  // Nothing matched: say why.
+  const row = await readRow(db, t);
+  if (!row) return "not-found";
+  return isNeverPublished(ref, row) ? "never-published" : "conflict";
 }
 
 const DEFAULT_DRAFTS = {

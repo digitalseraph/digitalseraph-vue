@@ -5,6 +5,7 @@ import { SINGLETON_ID, site, work, writing } from "../../server/db/schema";
 import type { Db } from "../../server/utils/db";
 import { createItem, deleteItem, discardDraft, getEditable, listItems, saveDraft } from "../../server/utils/adminRepo";
 import { getPost, listPosts } from "../../server/utils/contentRepo";
+import { publish } from "../../server/utils/publish";
 import { createTestDb } from "./testDb";
 
 const t0 = new Date("2026-12-28T12:00:00.000Z");
@@ -38,6 +39,19 @@ describe("listItems", () => {
     expect(lists.writing.find((i) => i.slug === "fresh")).toMatchObject({ title: "Fresh draft", hasDraft: true, status: "draft" });
     expect(lists.writing.find((i) => i.slug === "untitled")?.title).toBe("untitled");
     expect(lists.work.map((i) => [i.slug, i.date])).toEqual([["b", "2024"], ["a", "2020"]]);
+  });
+});
+
+describe("listItems titles", () => {
+  it("falls back to the published title when the draft title is empty", async () => {
+    await db.insert(writing).values({
+      slug: "p",
+      status: "published",
+      ...postData,
+      draft: { data: { ...postData, title: "" } },
+      draftUpdatedAt: t0,
+    });
+    expect((await listItems(db)).writing[0]?.title).toBe("Hello");
   });
 });
 
@@ -91,7 +105,7 @@ describe("saveDraft", () => {
     await db.insert(writing).values({ slug: "p", status: "published", ...postData });
     const bodyMd = "# T\n\n\tcode  \n- x";
     const data = { tags: [], title: "Z", excerpt: "", date: "2026-12-02" };
-    const res = await saveDraft(db, postRef, { data, bodyMd, base: null }, t0);
+    const res = await saveDraft(db, postRef, { data, bodyMd, base: null, basePublishedAt: null }, t0);
     expect(res).toEqual({ ok: true, draftUpdatedAt: t0.getTime(), issues: [] });
     const row = await readPost("p");
     expect(row.draft?.bodyMd).toBe(bodyMd);
@@ -101,23 +115,44 @@ describe("saveDraft", () => {
   it("with a stale base is a conflict and keeps the newer draft", async () => {
     await db.insert(writing).values({ slug: "p", draft: { data: postData }, draftUpdatedAt: t0 });
     const later = new Date(t0.getTime() + 5000);
-    const stale = await saveDraft(db, postRef, { data: { title: "Mine" }, base: t0.getTime() - 1 }, later);
+    const stale = await saveDraft(db, postRef, { data: { title: "Mine" }, base: t0.getTime() - 1, basePublishedAt: null }, later);
     expect(stale).toEqual({ ok: false, reason: "conflict" });
-    const nullBase = await saveDraft(db, postRef, { data: { title: "Mine" }, base: null }, later);
+    const nullBase = await saveDraft(db, postRef, { data: { title: "Mine" }, base: null, basePublishedAt: null }, later);
     expect(nullBase).toEqual({ ok: false, reason: "conflict" });
     expect((await readPost("p")).draft?.data).toEqual(postData);
   });
 
+  it("from a tab opened before another tab's publish is a conflict", async () => {
+    await db.insert(writing).values({ slug: "p", status: "published", ...postData, publishedAt: t0 });
+    const loaded = { base: null, basePublishedAt: t0.getTime() };
+    const later = new Date(t0.getTime() + 1000);
+    const b = await saveDraft(db, postRef, { data: { ...postData, title: "From B" }, ...loaded }, later);
+    expect(b).toMatchObject({ ok: true });
+    await publish(db, postRef, later);
+    const a = await saveDraft(db, postRef, { data: { ...postData, title: "From A" }, ...loaded }, later);
+    expect(a).toEqual({ ok: false, reason: "conflict" });
+    expect(await readPost("p")).toMatchObject({ title: "From B", draft: null, draftUpdatedAt: null });
+  });
+
+  it("right after your own publish works with base null and the new publishedAt", async () => {
+    await db.insert(writing).values({ slug: "p", status: "published", ...postData, publishedAt: t0 });
+    const later = new Date(t0.getTime() + 1000);
+    await saveDraft(db, postRef, { data: postData, base: null, basePublishedAt: t0.getTime() }, later);
+    await publish(db, postRef, later);
+    const next = { data: { ...postData, title: "Again" }, base: null, basePublishedAt: later.getTime() };
+    expect(await saveDraft(db, postRef, next, later)).toMatchObject({ ok: true });
+  });
+
   it("matches a null base against a null draft_updated_at", async () => {
     await db.insert(writing).values({ slug: "p", status: "published", ...postData });
-    expect(await saveDraft(db, postRef, { data: postData, base: null }, t0)).toMatchObject({ ok: true });
+    expect(await saveDraft(db, postRef, { data: postData, base: null, basePublishedAt: null }, t0)).toMatchObject({ ok: true });
   });
 
   it("two saves in the same millisecond get increasing draft_updated_at", async () => {
     await db.insert(writing).values({ slug: "p", status: "published", ...postData });
-    const first = await saveDraft(db, postRef, { data: postData, base: null }, t0);
+    const first = await saveDraft(db, postRef, { data: postData, base: null, basePublishedAt: null }, t0);
     if (!first.ok) throw new Error("expected ok");
-    const second = await saveDraft(db, postRef, { data: postData, base: first.draftUpdatedAt }, t0);
+    const second = await saveDraft(db, postRef, { data: postData, base: first.draftUpdatedAt, basePublishedAt: null }, t0);
     if (!second.ok) throw new Error("expected ok");
     expect(second.draftUpdatedAt).toBeGreaterThan(first.draftUpdatedAt);
     expect((await readPost("p")).draftUpdatedAt?.getTime()).toBe(second.draftUpdatedAt);
@@ -125,7 +160,7 @@ describe("saveDraft", () => {
 
   it("saves an invalid draft and returns its issues", async () => {
     await db.insert(writing).values({ slug: "p", status: "published", ...postData });
-    const res = await saveDraft(db, postRef, { data: { ...postData, date: "2026-1-2" }, base: null }, t0);
+    const res = await saveDraft(db, postRef, { data: { ...postData, date: "2026-1-2" }, base: null, basePublishedAt: null }, t0);
     if (!res.ok) throw new Error("expected ok");
     expect(res.issues.map((i) => i.path)).toEqual([["date"]]);
     expect((await readPost("p")).draft?.data).toMatchObject({ date: "2026-1-2" });
@@ -133,24 +168,24 @@ describe("saveDraft", () => {
 
   it("inserts a missing singleton", async () => {
     const data = { theme: "default", board: { name: "N", title: "T", status: "S" } };
-    expect(await saveDraft(db, { type: "site" }, { data, base: null }, t0)).toMatchObject({ ok: true, issues: [] });
+    expect(await saveDraft(db, { type: "site" }, { data, base: null, basePublishedAt: null }, t0)).toMatchObject({ ok: true, issues: [] });
     const [row] = await db.select().from(site);
     expect(row).toMatchObject({ id: SINGLETON_ID, data: null, draft: { data } });
-    expect(await saveDraft(db, { type: "site" }, { data, base: 123 }, t0)).toEqual({ ok: false, reason: "conflict" });
+    expect(await saveDraft(db, { type: "site" }, { data, base: 123, basePublishedAt: null }, t0)).toEqual({ ok: false, reason: "conflict" });
   });
 
   it("is not-found for a missing post or a missing singleton with a base", async () => {
-    expect(await saveDraft(db, postRef, { data: postData, base: null }, t0)).toEqual({ ok: false, reason: "not-found" });
-    expect(await saveDraft(db, { type: "resume" }, { data: {}, base: 5 }, t0)).toEqual({ ok: false, reason: "not-found" });
+    expect(await saveDraft(db, postRef, { data: postData, base: null, basePublishedAt: null }, t0)).toEqual({ ok: false, reason: "not-found" });
+    expect(await saveDraft(db, { type: "resume" }, { data: {}, base: 5, basePublishedAt: null }, t0)).toEqual({ ok: false, reason: "not-found" });
   });
 });
 
 describe("discardDraft", () => {
   it("refuses a never-published post", async () => {
     await db.insert(writing).values({ slug: "p", draft: { data: postData }, draftUpdatedAt: t0 });
-    expect(await discardDraft(db, postRef)).toBe("never-published");
+    expect(await discardDraft(db, postRef, t0.getTime())).toBe("never-published");
     expect((await readPost("p")).draft).not.toBeNull();
-    expect(await discardDraft(db, { type: "writing", slug: "ghost" })).toBe("not-found");
+    expect(await discardDraft(db, { type: "writing", slug: "ghost" }, null)).toBe("not-found");
   });
 
   it("on a published post restores the published values", async () => {
@@ -162,9 +197,24 @@ describe("discardDraft", () => {
       draft: { data: { ...postData, title: "Edited" }, bodyMd: "new" },
       draftUpdatedAt: t0,
     });
-    expect(await discardDraft(db, postRef)).toBe("ok");
+    expect(await discardDraft(db, postRef, t0.getTime())).toBe("ok");
     const item = await getEditable(db, postRef);
     expect(item).toMatchObject({ hasDraft: false, draftUpdatedAt: null, bodyMd: "old", data: postData });
+  });
+});
+
+describe("discardDraft stamps", () => {
+  it("with a stale base is a conflict and keeps the newer draft", async () => {
+    await db.insert(writing).values({
+      slug: "p",
+      status: "published",
+      ...postData,
+      draft: { data: { ...postData, title: "Newer" } },
+      draftUpdatedAt: t0,
+    });
+    expect(await discardDraft(db, postRef, t0.getTime() - 1)).toBe("conflict");
+    expect(await discardDraft(db, postRef, null)).toBe("conflict");
+    expect((await readPost("p")).draft?.data).toMatchObject({ title: "Newer" });
   });
 });
 
