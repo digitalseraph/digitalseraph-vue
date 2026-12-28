@@ -129,10 +129,20 @@ describe("admin guard", () => {
     expect(admin.res.getHeader("cache-control")).toBe("private, no-store");
     expect(admin.res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
 
+    // A spelling only Nuxt's route rules take for the admin.
+    const odd = adminEvent("/work/..%2Fadmin/");
+    odd.event.context._nitro = { routeRules: { ssr: false } };
+    await trailingSlash(odd.event);
+    expect(odd.res.statusCode).toBe(301);
+    expect(odd.res.getHeader("cache-control")).toBe("private, no-store");
+    expect(odd.res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+
     const site = adminEvent("/work/");
+    site.event.context._nitro = { routeRules: { headers: {} } };
     await trailingSlash(site.event);
     expect(site.res.statusCode).toBe(301);
     expect(site.res.getHeader("cache-control")).toBeUndefined();
+    expect(site.res.getHeader("x-robots-tag")).toBeUndefined();
   });
 
   it("allows same-origin framing on /admin/preview only", async () => {

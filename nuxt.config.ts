@@ -48,6 +48,13 @@ export default defineNuxtConfig({
   build: { transpile: ["pinia"] },
 
   hooks: {
+    // error.vue is loaded on every page and imports the admin's error page on demand.
+    // Without this, every public page would prefetch it.
+    "build:manifest"(manifest) {
+      for (const chunk of Object.values(manifest)) {
+        chunk.dynamicImports = chunk.dynamicImports?.filter((src) => !src.startsWith("components/admin/"));
+      }
+    },
     // Nitro's Cloudflare preset appends rules from its own asset cache settings
     // to _headers, including a second /_nuxt/builds/* that overrides ours.
     // public/_headers is the source of truth: restore it after Nitro writes.

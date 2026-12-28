@@ -165,6 +165,20 @@
   font-weight: 600;
 }
 
+.admin-error p {
+  max-width: 60ch;
+  margin-block: 0.75rem 1rem;
+  color: var(--admin-muted);
+}
+.admin-error a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--admin-target);
+  color: var(--admin-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 .admin-split {
   display: grid;
   gap: 1.5rem;

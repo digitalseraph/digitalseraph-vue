@@ -139,11 +139,21 @@ test("logout needs the CSRF token and a same-origin request", async ({ baseURL, 
   expect((await context.request.get("/api/admin/session")).status()).toBe(401);
 });
 
-test("a trailing-slash admin path redirects with the admin headers", async ({ request }) => {
-  const res = await request.get("/admin/work/", { maxRedirects: 0 });
+for (const path of ["/admin/work", "/work/..%2Fadmin", "/x%2F..%2Fadmin", "/work/..%2Fadmin/auth/login"]) {
+  test(`${path}/ redirects with the admin headers`, async ({ baseURL, request }) => {
+    const res = await request.get(`${baseURL}${path}/`, { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers()["location"]).toBe(path);
+    expectPrivate(res);
+  });
+}
+
+test("a public trailing-slash redirect has no admin headers", async ({ request }) => {
+  const res = await request.get("/work/", { maxRedirects: 0 });
   expect(res.status()).toBe(301);
-  expect(res.headers()["location"]).toBe("/admin/work");
-  expectPrivate(res);
+  expect(res.headers()["location"]).toBe("/work");
+  expect(res.headers()["cache-control"] ?? "").not.toContain("private");
+  expect(res.headers()["x-robots-tag"]).toBeUndefined();
 });
 
 test("/admin/preview sends x-frame-options SAMEORIGIN", async ({ request }) => {

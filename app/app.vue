@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { isAdminPath } from "~/utils/admin/adminPath";
+import { useIsAdmin } from "~/composables/useIsAdmin";
 
 // The admin has its own shell, outside the themes, and reads none of the public data below. Decided
 // once per page load: links between the admin and the public site are full page loads.
-const isAdmin = isAdminPath(useRequestURL().pathname);
+const isAdmin = useIsAdmin();
 
 // Held by the shell, not only by the views that use them, so every server-rendered payload carries
 // this data whatever the site default theme is, and a theme swap keeps it: the swap remounts
