@@ -17,8 +17,32 @@ import type { Db } from "./db";
 const EMPTY_BODY: MinimarkBody = { type: "minimark", value: [] };
 const DEFAULT_SITE: SiteSettings = { theme: "default", board: null };
 
-type WorkRow = typeof work.$inferSelect;
-type WritingRow = typeof writing.$inferSelect;
+// Public reads select these projections, never `select()`, so draft and markdown columns
+// (`draft`, `draft_updated_at`, `body_md`) are never even loaded for a page or API response.
+const publishedWork = {
+  slug: work.slug,
+  title: work.title,
+  year: work.year,
+  role: work.role,
+  stack: work.stack,
+  cover: work.cover,
+  featured: work.featured,
+  summary: work.summary,
+  links: work.links,
+  bodyAst: work.bodyAst,
+};
+const publishedPost = {
+  slug: writing.slug,
+  title: writing.title,
+  date: writing.date,
+  tags: writing.tags,
+  excerpt: writing.excerpt,
+  bodyAst: writing.bodyAst,
+};
+const publishedAbout = { data: about.data, bodyAst: about.bodyAst };
+
+type WorkRow = Pick<typeof work.$inferSelect, keyof typeof publishedWork>;
+type WritingRow = Pick<typeof writing.$inferSelect, keyof typeof publishedPost>;
 
 const isPublishedWork = eq(work.status, "published");
 const isPublishedPost = eq(writing.status, "published");
@@ -55,28 +79,28 @@ function toPostItem(row: WritingRow): PostItem {
 }
 
 export async function getAbout(db: Db): Promise<AboutItem | null> {
-  const [row] = await db.select().from(about).where(eq(about.id, SINGLETON_ID));
+  const [row] = await db.select(publishedAbout).from(about).where(eq(about.id, SINGLETON_ID));
   return row?.data ? { ...row.data, body: row.bodyAst ?? EMPTY_BODY } : null;
 }
 
 export async function listWork(db: Db): Promise<WorkItem[]> {
-  const rows = await db.select().from(work).where(isPublishedWork).orderBy(desc(work.year), asc(work.slug));
+  const rows = await db.select(publishedWork).from(work).where(isPublishedWork).orderBy(desc(work.year), asc(work.slug));
   return rows.map(toWorkItem);
 }
 
 export async function getWork(db: Db, slug: string): Promise<WorkItem | null> {
-  const [row] = await db.select().from(work).where(and(isPublishedWork, eq(work.slug, slug)));
+  const [row] = await db.select(publishedWork).from(work).where(and(isPublishedWork, eq(work.slug, slug)));
   return row ? toWorkItem(row) : null;
 }
 
 export async function listPosts(db: Db, opts: { limit?: number } = {}): Promise<PostItem[]> {
-  const query = db.select().from(writing).where(isPublishedPost).orderBy(desc(writing.date), asc(writing.slug));
+  const query = db.select(publishedPost).from(writing).where(isPublishedPost).orderBy(desc(writing.date), asc(writing.slug));
   const rows = opts.limit === undefined ? await query : await query.limit(opts.limit);
   return rows.map(toPostItem);
 }
 
 export async function getPost(db: Db, slug: string): Promise<PostItem | null> {
-  const [row] = await db.select().from(writing).where(and(isPublishedPost, eq(writing.slug, slug)));
+  const [row] = await db.select(publishedPost).from(writing).where(and(isPublishedPost, eq(writing.slug, slug)));
   return row ? toPostItem(row) : null;
 }
 
@@ -113,9 +137,16 @@ export async function getContentIndex(db: Db): Promise<ContentIndexRows> {
   };
 }
 
-/** The site settings; a missing or invalid row falls back to the default theme with no board. */
+/** The site settings; a failed query or a missing or invalid row falls back to the default theme with no board. */
 export async function getSite(db: Db): Promise<SiteSettings> {
-  const [row] = await db.select({ data: site.data }).from(site).where(eq(site.id, SINGLETON_ID));
+  let row: { data: unknown } | undefined;
+  try {
+    [row] = await db.select({ data: site.data }).from(site).where(eq(site.id, SINGLETON_ID));
+  } catch (error) {
+    // Every page needs the theme, so a D1 failure must not take the site down.
+    console.error("[contentRepo] site settings query failed, using defaults", error);
+    return DEFAULT_SITE;
+  }
   const parsed = siteSchema.safeParse(row?.data);
   if (!parsed.success) {
     console.error("[contentRepo] site settings missing or invalid, using defaults", parsed.error.issues);

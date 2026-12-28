@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { D1Database } from "@cloudflare/workers-types";
 import { SINGLETON_ID, about, resume, site, work, writing } from "../../server/db/schema";
-import type { Db } from "../../server/utils/db";
+import { createDb, type Db } from "../../server/utils/db";
 import {
   getAbout,
   getContentIndex,
@@ -19,10 +20,29 @@ const body: MinimarkBody = { type: "minimark", value: [["p", {}, "Hi"]] };
 const post = (title: string, date: string) => ({ title, date, tags: ["t"], excerpt: "e" });
 
 let db: Db;
+let d1: D1Database;
 let dispose: () => Promise<void>;
 beforeEach(async () => {
-  ({ db, dispose } = await createTestDb());
+  ({ db, d1, dispose } = await createTestDb());
 });
+
+/** A db over the same D1 that records every SQL string it prepares. */
+function recordingDb(sqls: string[]): Db {
+  return createDb(
+    new Proxy(d1, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (prop === "prepare") {
+          return (sql: string) => {
+            sqls.push(sql);
+            return value.call(target, sql);
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    }),
+  );
+}
 afterEach(() => dispose());
 
 async function seedPosts() {
@@ -110,6 +130,43 @@ describe("contentRepo", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const data = { theme: "neon", board: { name: "N", title: "T", status: "S" } } as never;
     await db.insert(site).values({ id: SINGLETON_ID, data });
+    expect(await getSite(db)).toEqual({ theme: "default", board: null });
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("public reads never load draft columns", async () => {
+    await seedPosts();
+    const pending = { draft: { data: { ...workRow("jump", 2021), featured: false } }, draftUpdatedAt: new Date() };
+    await db.insert(work).values({ ...workRow("jump", 2021), bodyMd: "secret", ...pending });
+    await db.insert(about).values({
+      id: SINGLETON_ID,
+      data: { title: "About", summary: "s" },
+      bodyMd: "secret",
+      bodyAst: body,
+      draft: { data: { title: "Draft about", summary: "d" } },
+      draftUpdatedAt: new Date(),
+    });
+    const sqls: string[] = [];
+    const rdb = recordingDb(sqls);
+    const items = [
+      await getAbout(rdb),
+      ...(await listWork(rdb)),
+      await getWork(rdb, "jump"),
+      ...(await listPosts(rdb)),
+      await getPost(rdb, "c"),
+    ];
+    for (const item of items) {
+      expect(item).not.toBeNull();
+      for (const key of ["draft", "draftUpdatedAt", "bodyMd"]) expect(item).not.toHaveProperty(key);
+    }
+    expect(sqls).toHaveLength(5);
+    for (const sql of sqls) expect(sql).not.toMatch(/"(draft|draft_updated_at|body_md)"/);
+  });
+
+  it("getSite falls back to default when the query fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await d1.exec("DROP TABLE site");
     expect(await getSite(db)).toEqual({ theme: "default", board: null });
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
