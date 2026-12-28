@@ -135,7 +135,8 @@ test.describe("departures board", () => {
     await expect(page.getByRole("link", { name: /Previous project/ })).toBeVisible();
     await page.keyboard.press("ArrowLeft");
     await expect(page).toHaveURL(/\/work\/03-gofan$/);
-    await expect(page.getByRole("link", { name: /Next project/ })).toBeVisible();
+    // The URL changes before the new project loads; wait for its own siblings, not the old page's.
+    await expect(page.getByRole("link", { name: /Previous project/ })).toHaveAttribute("href", "/work/04-trpz");
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(/\/work\/02-thrivee$/);
   });
@@ -168,7 +169,7 @@ test.describe("departures board", () => {
   test("long single-word name wraps tile by tile instead of overflowing at 320px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await openDeparturesBoard(page);
-    // Grow the name's first word to 16 tiles, as a long site.yml name would.
+    // Grow the name's first word to 16 tiles, as a long board name would.
     await page.locator(".db-board__row--name .db-board__word").first().evaluate((word) => {
       const tile = word.firstElementChild!;
       while (word.children.length < 16) word.append(tile.cloneNode(true));

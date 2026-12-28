@@ -14,7 +14,7 @@ for (const theme of THEMES) {
     await openAbout(page, theme);
     const img = page.locator("img.about-portrait");
     await expect(img).toBeVisible();
-    // Shape, not values: Studio may swap the file.
+    // Shape, not values: the portrait file can change.
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
     const box = await img.boundingBox();
     expect(box).not.toBeNull();

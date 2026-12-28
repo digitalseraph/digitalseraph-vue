@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { parse } from "yaml";
 import { portraitUrl } from "~/utils/portraitUrl";
 
 const PORTRAIT_FILE = "public/images/portrait.webp";
@@ -23,10 +22,17 @@ function webpSize(bytes: Buffer): { width: number; height: number } {
   throw new Error(`unknown WebP chunk ${chunk}`);
 }
 
-// Studio may replace the photo or its alt text, so the real content is checked for shape, not values.
+/** The `data` JSON of the about row in the e2e seed (an SQL string literal, quotes doubled). */
+function seedAboutData(): { portrait?: { src?: string; alt?: string } } {
+  const sql = readFileSync("tests/e2e/fixtures/seed.sql", "utf8");
+  const literal = /^INSERT INTO about \([^)]*\) VALUES \(\d+, '((?:[^']|'')*)'/m.exec(sql)?.[1];
+  if (literal === undefined) throw new Error("no about row in tests/e2e/fixtures/seed.sql");
+  return JSON.parse(literal.replaceAll("''", "'"));
+}
+
+// The photo or its alt text may change, so the seeded content is checked for shape, not values.
 describe("About portrait content", () => {
-  const frontmatter = readFileSync("content/about.md", "utf8").split(/^---$/m)[1] ?? "";
-  const portrait = (parse(frontmatter) as { portrait?: { src?: string; alt?: string } }).portrait;
+  const portrait = seedAboutData().portrait;
 
   it("points at a file under public/ when a portrait is set", () => {
     if (!portrait) return;

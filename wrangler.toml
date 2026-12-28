@@ -3,22 +3,18 @@ compatibility_date = "2026-04-18"
 compatibility_flags = ["nodejs_compat"]
 main = "./.output/server/index.mjs"
 
-# Prerendered pages are static assets, served without running the Worker.
+# Build assets are served without running the Worker; every other request, pages included, runs it.
 [assets]
 directory = "./.output/public"
 binding = "ASSETS"
 html_handling = "drop-trailing-slash"
-not_found_handling = "404-page"
-# Studio's editor, auth routes and service worker have no asset: send them to the
-# Worker, not the 404 page.
-run_worker_first = ["/_studio", "/_studio/*", "/__nuxt_studio/*", "/sw.js"]
 
-# @nuxt/content uses D1 with binding DB on the Cloudflare presets.
-# Placeholder id: replaced with the real database id at the production switch.
+# D1 binding DB: holds the content tables (Drizzle migrations).
 [[d1_databases]]
 binding = "DB"
 database_name = "digitalseraph-vue-content"
 database_id = "b0956393-69db-4e8f-959b-6a38eff73e47"
+migrations_dir = "server/db/migrations"
 
 [vars]
 SITE_URL = "https://digitalseraph.com"

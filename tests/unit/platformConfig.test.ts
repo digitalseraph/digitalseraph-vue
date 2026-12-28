@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
@@ -34,7 +34,7 @@ describe("public/_headers", () => {
     expect(headers).toContain("Permissions-Policy: camera=(), microphone=(), geolocation=()");
   });
 
-  it("forbids framing on every path (Studio overlays public pages once signed in)", () => {
+  it("forbids framing on every path (the admin editor will overlay public pages once signed in)", () => {
     expect(readHeaderRule(headers, "/*")["X-Frame-Options"]).toBe("DENY");
   });
 });
@@ -61,8 +61,8 @@ describe("wrangler.toml assets", () => {
     expect(wrangler).toContain('html_handling = "drop-trailing-slash"');
   });
 
-  it("serves 404.html for unknown paths", () => {
-    expect(wrangler).toContain('not_found_handling = "404-page"');
+  it("sends unmatched requests to the Worker", () => {
+    expect(wrangler).not.toContain("not_found_handling");
   });
 });
 
@@ -74,8 +74,8 @@ describe("Workers preset", () => {
     expect(nuxtConfig).toContain('preset: "cloudflare_module"');
   });
 
-  it("still prerenders every page by crawling links", () => {
-    expect(nuxtConfig).toContain("crawlLinks: true");
+  it("does not prerender pages", () => {
+    expect(nuxtConfig).not.toMatch(/\bprerender\s*:/);
   });
 
   it("runs the Nitro server entry and serves the prerendered output as assets", () => {
@@ -87,9 +87,21 @@ describe("Workers preset", () => {
     expect(wrangler).toMatch(/^compatibility_flags = \["nodejs_compat"\]$/m);
   });
 
-  it("binds D1 as DB, the binding @nuxt/content uses on Cloudflare", () => {
+  it("binds D1 as DB, the binding the content API reads", () => {
     const block = wrangler.split("[[d1_databases]]")[1] ?? "";
     expect(block).toMatch(/^binding = "DB"$/m);
     expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);
+  });
+
+  it("has no Studio routes or module", () => {
+    expect(read("wrangler.toml")).not.toContain("run_worker_first");
+    expect(read("nuxt.config.ts")).not.toMatch(/nuxt-studio|_studio/);
+    expect(JSON.parse(read("package.json")).dependencies).not.toHaveProperty("nuxt-studio");
+  });
+});
+
+describe("repo content", () => {
+  it("keeps no content files in the repo", () => {
+    expect(existsSync("content")).toBe(false);
   });
 });

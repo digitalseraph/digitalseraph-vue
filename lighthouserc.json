@@ -1,16 +1,17 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": ".output/public",
+      "startServerCommand": "pnpm e2e:serve",
+      "startServerReadyPattern": "Ready on",
+      "startServerReadyTimeout": 120000,
       "url": [
-        "http://localhost/",
-        "http://localhost/about",
-        "http://localhost/writing",
-        "http://localhost/contact",
-        "http://localhost/resume",
-        "http://localhost/work",
-        "http://localhost/work/01-jump",
-        "http://localhost/404.html"
+        "http://localhost:3000/",
+        "http://localhost:3000/about",
+        "http://localhost:3000/writing",
+        "http://localhost:3000/contact",
+        "http://localhost:3000/resume",
+        "http://localhost:3000/work",
+        "http://localhost:3000/work/01-jump"
       ],
       "settings": {
         "emulatedFormFactor": "mobile",

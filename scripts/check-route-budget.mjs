@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 // Sums the gzip size of every module script a prerendered HTML file loads
 // (<link rel="modulepreload"> and <script type="module" src>) and fails when
-// the total exceeds the budget.
+// the total exceeds the budget. The HTML may be a fetched copy: pass siteRoot to
+// resolve its assets (for example .output/public).
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-const USAGE = 'usage: node scripts/check-route-budget.mjs <htmlFile> <budgetBytes>'
+const USAGE = 'usage: node scripts/check-route-budget.mjs <htmlFile> <budgetBytes> [siteRoot]'
 
-const [htmlFile, budgetArg, ...extra] = process.argv.slice(2)
+const [htmlFile, budgetArg, siteRootArg, ...extra] = process.argv.slice(2)
 const budget = Number(budgetArg)
 if (!htmlFile || extra.length || !/^\d+$/.test(budgetArg ?? '')) {
   console.error(USAGE)
   process.exit(2)
 }
 
-// Site root = nearest ancestor of the HTML file that contains `_nuxt/`.
+// Without a siteRoot argument: nearest ancestor of the HTML file that contains `_nuxt/`.
 function findSiteRoot(file) {
   let dir = dirname(resolve(file))
   while (!existsSync(join(dir, '_nuxt'))) {
@@ -37,7 +38,7 @@ for (const tag of tags) {
   if (ref) refs.add(ref.split(/[?#]/)[0])
 }
 
-const root = findSiteRoot(htmlFile)
+const root = siteRootArg ? resolve(siteRootArg) : findSiteRoot(htmlFile)
 let total = 0
 for (const ref of refs) {
   const path = join(root, ref)

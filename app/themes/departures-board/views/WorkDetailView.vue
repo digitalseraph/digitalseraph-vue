@@ -3,9 +3,9 @@ import DbArticle from "../components/DbArticle.vue";
 import DbRow from "../components/DbRow.vue";
 import { useProjectSiblings } from "~/composables/useSiblings";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
-import type { WorkCollectionItem } from "@nuxt/content";
+import type { WorkItem } from "#shared/types/content";
 
-const props = defineProps<{ project: WorkCollectionItem }>();
+const props = defineProps<{ project: WorkItem }>();
 
 const siblings = useProjectSiblings(() => props.project);
 const bodyRef = ref<HTMLElement | null>(null);
@@ -46,7 +46,7 @@ const links = computed(() =>
         </template>
         <template #body>
           <div ref="bodyRef">
-            <ContentRenderer :value="project" />
+            <ContentBody :value="project" />
           </div>
         </template>
       </DbArticle>

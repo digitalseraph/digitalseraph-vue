@@ -3,13 +3,13 @@ import DbBoard from "../components/DbBoard.vue";
 import DbRow from "../components/DbRow.vue";
 import { stemToSlug } from "~/utils/slug";
 import { fmtPostDate } from "~/utils/postDate";
-import type { WritingCollectionItem } from "@nuxt/content";
+import type { PostItem } from "#shared/types/content";
 
-const props = defineProps<{ posts: WritingCollectionItem[] }>();
+const props = defineProps<{ posts: PostItem[] }>();
 
 // Posts arrive newest first, so the year groups keep that order.
 const postsByYear = computed(() => {
-  const out = new Map<string, WritingCollectionItem[]>();
+  const out = new Map<string, PostItem[]>();
   for (const p of props.posts) {
     const year = p.date.slice(0, 4);
     out.set(year, [...(out.get(year) ?? []), p]);

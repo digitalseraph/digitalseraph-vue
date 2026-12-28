@@ -1,0 +1,101 @@
+import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import type { z } from "zod";
+import { SINGLETON_ID, about, resume, site, work, writing, type Draft } from "../db/schema";
+import { aboutSchema, resumeSchema, siteSchema, workSchema, writingSchema } from "../../shared/schemas";
+import type { ContentRef } from "../../shared/types/content";
+import type { Db } from "./db";
+import { renderMarkdown } from "./markdown";
+
+export type PublishResult =
+  | { ok: true; publishedAt: Date }
+  | { ok: false; reason: "not-found" | "no-draft" | "conflict" }
+  | { ok: false; reason: "invalid"; issues: z.core.$ZodIssue[] };
+
+type ContentTable = typeof about | typeof site | typeof resume | typeof work | typeof writing;
+
+/** How one content type maps a validated draft onto its published columns. */
+type Target = {
+  table: ContentTable;
+  key: SQL;
+  schema: z.ZodType;
+  hasBody: boolean;
+  columns(data: unknown): Record<string, unknown>;
+};
+
+const target = <T>(t: Omit<Target, "schema" | "columns"> & { schema: z.ZodType<T>; columns(data: T): object }) =>
+  t as unknown as Target;
+
+const asData = (data: unknown) => ({ data });
+
+function targetFor(ref: ContentRef): Target {
+  switch (ref.type) {
+    case "about":
+      return target({ table: about, key: eq(about.id, SINGLETON_ID), schema: aboutSchema, hasBody: true, columns: asData });
+    case "site":
+      return target({ table: site, key: eq(site.id, SINGLETON_ID), schema: siteSchema, hasBody: false, columns: asData });
+    case "resume":
+      return target({ table: resume, key: eq(resume.id, SINGLETON_ID), schema: resumeSchema, hasBody: false, columns: asData });
+    case "work":
+      return target({
+        table: work,
+        key: eq(work.slug, ref.slug),
+        schema: workSchema,
+        hasBody: true,
+        // Optional fields become NULL so a field removed in the draft is removed on publish.
+        columns: (d) => ({ status: "published", ...d, cover: d.cover ?? null, links: d.links ?? null }),
+      });
+    case "writing":
+      return target({
+        table: writing,
+        key: eq(writing.slug, ref.slug),
+        schema: writingSchema,
+        hasBody: true,
+        columns: (d) => ({ status: "published", ...d }),
+      });
+  }
+}
+
+type DraftRow = { draft: Draft<unknown> | null; draftUpdatedAt: Date | null; bodyMd: string | null };
+
+async function readDraft(db: Db, t: Target): Promise<DraftRow | undefined> {
+  const { table } = t;
+  const [row] = await db
+    .select({
+      draft: table.draft,
+      draftUpdatedAt: table.draftUpdatedAt,
+      bodyMd: "bodyMd" in table ? table.bodyMd : sql<null>`NULL`,
+    })
+    .from(table as typeof about)
+    .where(t.key);
+  return row as DraftRow | undefined;
+}
+
+/**
+ * Validates and renders the draft, then moves it into the published columns in one UPDATE.
+ * The UPDATE only matches if `draft_updated_at` is unchanged since the read, so a save that
+ * lands in between is never silently published or lost.
+ */
+export async function publish(db: Db, ref: ContentRef, now: Date = new Date()): Promise<PublishResult> {
+  const t = targetFor(ref);
+  const row = await readDraft(db, t);
+  if (!row) return { ok: false, reason: "not-found" };
+  if (!row.draft) return { ok: false, reason: "no-draft" };
+
+  const parsed = t.schema.safeParse(row.draft.data);
+  if (!parsed.success) return { ok: false, reason: "invalid", issues: parsed.error.issues };
+
+  const body = t.hasBody ? await renderBody(row.draft.bodyMd ?? row.bodyMd ?? "") : {};
+  const { table } = t;
+  const unchanged = row.draftUpdatedAt ? eq(table.draftUpdatedAt, row.draftUpdatedAt) : isNull(table.draftUpdatedAt);
+  const updated = await db
+    .update(table as typeof about)
+    .set({ ...t.columns(parsed.data), ...body, draft: null, draftUpdatedAt: null, publishedAt: now })
+    .where(and(t.key, unchanged))
+    .returning({ publishedAt: table.publishedAt });
+
+  return updated.length ? { ok: true, publishedAt: now } : { ok: false, reason: "conflict" };
+}
+
+async function renderBody(bodyMd: string) {
+  return { bodyMd, bodyAst: await renderMarkdown(bodyMd) };
+}

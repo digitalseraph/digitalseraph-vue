@@ -55,7 +55,7 @@ describe("departures board about", () => {
     const about = { title: "About", body: { type: "minimark", value: [] } };
     const wrapper = await mountSuspended(AboutView, {
       props: { about },
-      global: { stubs: { ContentRenderer: { template: "<p class='body'>Body</p>" } } },
+      global: { stubs: { ContentBody: { template: "<p class='body'>Body</p>" } } },
     });
     expect(wrapper.get("h1 .sr-only").text()).toBe("About");
     expect(wrapper.get(".db-board").attributes("data-enter")).toBeUndefined();

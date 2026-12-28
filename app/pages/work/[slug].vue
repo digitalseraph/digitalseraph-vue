@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import type { WorkItem } from "#shared/types/content";
+
 const route = useRoute();
 const slug = route.params.slug as string;
 
-const { data: project } = await useAsyncData(`work-${slug}`, () =>
-  queryCollection("work").where("stem", "=", `work/${slug}`).first()
+const { data: project, error } = await useAsyncData(`work-${slug}`, () =>
+  fetchOrNull<WorkItem>(`/api/content/work/${encodeURIComponent(slug)}`)
 );
+// A failed read is its own error, never "not found".
+throwIfLoadFailed(error);
 if (!project.value) {
   throw createError({ statusCode: 404, statusMessage: "Project not found", fatal: true });
 }

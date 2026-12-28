@@ -1,7 +1,8 @@
 <script setup lang="ts">
-const { data: about } = await useAsyncData("about", () =>
-  queryCollection("about").first()
-);
+import type { AboutItem } from "#shared/types/content";
+
+const { data: about, error } = await useAsyncData("about", () => fetchOrNull<AboutItem>("/api/content/about"));
+throwIfLoadFailed(error);
 useSeoMeta({
   title: "About — digitalseraph",
   ogTitle: "About — digitalseraph",

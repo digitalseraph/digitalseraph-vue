@@ -10,7 +10,7 @@ import { stemToSlug } from "~/utils/slug";
 const { enter } = useEntrance("departures-board");
 const resume = useResume();
 const board = await useBoard();
-const { data: about } = await useAsyncData("about-summary", () => queryCollection("about").select("summary").first());
+const summary = await useAboutSummary();
 const projects = await useFeaturedWork();
 const posts = await useRecentPosts(3);
 
@@ -36,7 +36,7 @@ const boardRows = computed(() =>
       <div class="db-wrap db-hero__inner">
         <DbBoard :rows="boardRows" :enter="enter" />
         <div class="db-hero__foot">
-          <p v-if="about?.summary" class="m-up db-hero__lead" style="--d: 900">{{ about.summary }}</p>
+          <p v-if="summary" class="m-up db-hero__lead" style="--d: 900">{{ summary }}</p>
           <div class="db-hero__actions">
             <NuxtLink to="/resume" class="m-btn m-btn--primary m-up" style="--d: 960">View résumé</NuxtLink>
             <a v-if="mailto" :href="mailto" class="m-btn m-btn--secondary m-up" style="--d: 960">Email me</a>

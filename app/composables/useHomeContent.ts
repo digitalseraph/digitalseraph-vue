@@ -1,9 +1,12 @@
 import { computed } from "vue";
+import { fetchContent } from "~/utils/fetchContent";
+import type { PostItem, WorkItem } from "#shared/types/content";
 
 /** Featured projects for the home page, newest first. Awaited so the component suspends until data is ready. */
 export async function useFeaturedWork() {
-  const { data } = await useAsyncData("featured-work", () =>
-    queryCollection("work").where("featured", "=", true).order("year", "DESC").all(),
+  // The API lists work newest first; filtering keeps that order.
+  const { data } = await useAsyncData("featured-work", async () =>
+    (await fetchContent<WorkItem[]>("/api/content/work")).filter((w) => w.featured),
   );
   return computed(() => data.value ?? []);
 }
@@ -12,7 +15,7 @@ export async function useFeaturedWork() {
 // The key is fixed, so `limit` must not vary between callers.
 export async function useRecentPosts(limit = 3) {
   const { data } = await useAsyncData("writing-teaser", () =>
-    queryCollection("writing").where("draft", "=", false).order("date", "DESC").limit(limit).all(),
+    fetchContent<PostItem[]>("/api/content/writing", { limit }),
   );
   return computed(() => data.value ?? []);
 }

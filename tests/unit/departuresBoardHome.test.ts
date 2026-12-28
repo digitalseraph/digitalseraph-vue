@@ -45,7 +45,7 @@ describe("departures board home", () => {
     expect(h1.get('[aria-hidden="true"]').exists()).toBe(true);
   });
 
-  it("renders the status row from the site board, so site.yml edits show", async () => {
+  it("renders the status row from the site board, so site settings edits show", async () => {
     const first = await mountSuspended(HomeView);
     expect(first.get(".db-board__row--status .sr-only").text()).toBe("NEXT STOP: STAFF ROLE");
     first.unmount();

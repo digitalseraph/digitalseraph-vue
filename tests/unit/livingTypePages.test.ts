@@ -62,7 +62,7 @@ describe("living type about", () => {
     const about = { title: "About", body: { type: "minimark", value: [] } };
     const wrapper = await mountSuspended(AboutView, {
       props: { about },
-      global: { stubs: { ContentRenderer: { template: "<p class='body'>Body</p>" } } },
+      global: { stubs: { ContentBody: { template: "<p class='body'>Body</p>" } } },
     });
     expect(wrapper.get("h1").text()).toBe("About");
     expect(wrapper.get(".prose .body").text()).toBe("Body");

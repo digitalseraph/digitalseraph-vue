@@ -6,9 +6,9 @@ import WorkToc from "~/components/work/WorkToc.vue";
 import { useProjectSiblings } from "~/composables/useSiblings";
 import { useHeadingAnchors } from "~/composables/useHeadingAnchors";
 import { extractHeadings } from "~/utils/extractHeadings";
-import type { WorkCollectionItem } from "@nuxt/content";
+import type { WorkItem } from "#shared/types/content";
 
-const props = defineProps<{ project: WorkCollectionItem }>();
+const props = defineProps<{ project: WorkItem }>();
 
 const siblings = useProjectSiblings(() => props.project);
 
@@ -25,7 +25,7 @@ const { toast } = useHeadingAnchors(articleRef);
         <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-6">{{ project.title }}</h1>
         <WorkMetaHeader :year="project.year" :role="project.role" :stack="project.stack" />
         <div class="prose prose-invert max-w-none mt-8">
-          <ContentRenderer :value="project" />
+          <ContentBody :value="project" />
         </div>
         <WorkNav class="mt-16" :prev="siblings.prev" :next="siblings.next" />
       </article>

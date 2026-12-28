@@ -2,18 +2,18 @@
 
 Personal site for David Miller — [digitalseraph.com](https://digitalseraph.com).
 
-A neo-tech terminal aesthetic over a prerendered Nuxt 4 SPA: custom phosphor-green Shiki syntax theme, self-hosted type, token-driven dual-theme support, an interactive résumé terminal, a writing pipeline with staggered reveal and prev/next navigation, and a full CI pipeline gating accessibility strictly.
+A neo-tech terminal aesthetic over a Nuxt 4 app rendered by a Cloudflare Worker: custom phosphor-green Shiki syntax theme, self-hosted type, token-driven dual-theme support, an interactive résumé terminal, a writing pipeline with staggered reveal and prev/next navigation, and a full CI pipeline gating accessibility strictly.
 
 ## Stack
 
 - **Framework** — Nuxt 4 + Vue 3, TypeScript strict
 - **Styling** — Tailwind CSS v4, `@tailwindcss/typography`, custom design tokens in CSS variables
 - **State** — Pinia (`theme` store with persistence; `motion` store with `prefers-reduced-motion`)
-- **Content** — `@nuxt/content` v3 with `data` + `page` collections, zod-validated schemas
+- **Content** - Cloudflare D1 (Drizzle), served through `/api/content/*`, zod-validated schemas
 - **Syntax highlighting** — custom phosphor-green Shiki theme
 - **Motion** — the project's own composables (`useScrollY`, `useParallax`, `useReveal`, `useTyping`)
 - **Testing** — Vitest (unit + component via `mountSuspended`), Playwright (E2E)
-- **Deploy** - Cloudflare Workers (Nitro `cloudflare_module`) with prerendered pages as static assets, via `wrangler.toml`
+- **Deploy** - Cloudflare Workers (Nitro `cloudflare_module`) rendering pages from D1 with an edge cache, via `wrangler.toml`
 - **CI** - GitHub Actions (unit, E2E, build, Lighthouse CI with a11y = 100 strict)
 
 ## Develop
@@ -28,43 +28,42 @@ Opens at http://localhost:3000.
 ## Build
 
 ```bash
-pnpm build   # Worker in .output/server, prerendered pages in .output/public
+pnpm build   # Worker in .output/server, static assets in .output/public
 ```
 
 ## Tests
 
 ```bash
-pnpm test:unit   # vitest: unit + component tests
-pnpm test:e2e    # playwright: static E2E scenarios
+pnpm test:unit      # vitest: unit + component tests
+pnpm test:coverage  # vitest with coverage thresholds
+pnpm test:e2e       # playwright against `wrangler dev` with a seeded local D1 (run `pnpm build` first)
 ```
 
 ## Deploy (Cloudflare Workers)
 
-> **Do not deploy this build to production yet.** `wrangler.toml` binds D1 as `DB` with a
-> placeholder `database_id`. Production deploys wait for the Studio production runbook
-> (`docs/runbooks/studio-production.md`), which creates the database,
-> fills in the id and switches the Cloudflare build to `pnpm build`.
+`pnpm build` writes a Worker (`main = "./.output/server/index.mjs"`) and static assets
+(`[assets] directory = "./.output/public"`). Every page runs the Worker, which reads the
+published content from D1 (binding `DB`, database `digitalseraph-vue-content`) and stores the
+rendered page in the Cloudflare edge cache. The Worker also sends the security headers from the
+`/*` rule in `public/_headers`.
 
-`pnpm build` writes a Worker (`main = "./.output/server/index.mjs"`) and the prerendered
-site (`[assets] directory = "./.output/public"`). Prerendered pages are served as assets
-without running the Worker; requests with no asset (404s, @nuxt/content queries) run the
-Worker, which sends the same security headers as the `/*` rule in `public/_headers`.
+Workers Paid is required (server rendering needs more than 10 ms of CPU) and is already active.
+The cache only works on the custom domain, not on `workers.dev`.
 
-Run the built Worker locally (local D1, no Cloudflare account needed):
+Run the built Worker locally with a seeded local D1 (no Cloudflare account needed):
 
 ```bash
 pnpm build
-pnpm exec wrangler dev --port 3200
+pnpm e2e:serve
 ```
 
 ### Current Cloudflare setup (manual)
 
 Production deploys from `master` through the Cloudflare Workers Git integration, set up in
-the dashboard as below for the old static build. The runbook above changes the build command;
-until then a deploy of this config fails or binds the placeholder D1 id.
+the dashboard:
 
 1. Workers → Create application → Connect to Git → pick the `digitalseraph-vue` repo
-2. Build command: `pnpm install && pnpm generate`
+2. Build command: `pnpm install && pnpm build`
 3. Deploy command: `pnpm dlx wrangler deploy` (or leave blank to use `wrangler.toml`)
 4. Root directory: repo root (no sub-path)
 
@@ -77,23 +76,23 @@ Custom Domains: `digitalseraph.com` and `www.digitalseraph.com`.
 | Job | Runs | Blocks on |
 | --- | --- | --- |
 | `unit` | `pnpm test:unit` | Any failure |
-| `e2e` | Playwright chromium against `.output/public` served statically | Any failure |
-| `e2e-worker` | Playwright `worker` project against `wrangler dev` | Any failure |
-| `build` | `pnpm build` + route JS budget + build output checks | Any failure or overshoot |
-| `lighthouse` | LHCI on 6 audited routes, mobile form factor | Accessibility < 100 on any route |
+| `e2e` | Playwright chromium against `wrangler dev` on the built Worker with a seeded local D1 | Any failure |
+| `build` | `pnpm build` + build output checks | Any failure |
+| `lighthouse` | Route JS budget, then LHCI on the Worker (`pnpm e2e:serve`) for 7 routes, mobile form factor | Accessibility < 100 on any route |
 
 Performance, Best Practices, and SEO audit below their thresholds as warnings but don't block.
 
-## Content layout
+## Content
 
-- `content/about.md` — About page copy
-- `content/resume.yml` — Résumé data powering both the interactive terminal and the print view
-- `content/work/*.md` — Project case studies (5 real entries as of this writing)
-- `content/writing/*.md` — Blog posts. Drafts go in `content/writing/_drafts/` (`draft: true`); production builds exclude them entirely
+Content lives in the D1 database, not in files: About, the site settings, the résumé, work case studies and writing posts. The Worker reads published rows through `/api/content/*`. Each row has published columns and a `draft` column; work and writing also have a `status` (`draft` or `published`).
 
-Edit content in the browser with Nuxt Studio at `/_studio` (GitHub sign-in, commits to `master`). Setup: `docs/runbooks/studio-production.md`.
+Content editing returns with the custom admin (plan 2). Until then, load content with the import script (`--from` is required):
 
-Frontmatter schemas are zod-validated in `content.config.ts` — typos fail the build.
+```bash
+pnpm content:import --from <content-dir> --local
+```
+
+Migrations, the cutover import, backups, secrets and the WAF rule are in [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md). Frontmatter and data schemas are zod-validated in `shared/schemas`.
 
 ## Project structure
 
@@ -121,4 +120,5 @@ app/
 - [`docs/session-log.md`](./docs/session-log.md) — narrative of design decisions + the *why* behind key choices
 - [`docs/superpowers/specs/`](./docs/superpowers/specs/) — design specs (4 plans so far)
 - [`docs/superpowers/plans/`](./docs/superpowers/plans/) — implementation plans
+- [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md) - D1 content runbook
 - [`docs/bundle-slim-investigation.md`](./docs/bundle-slim-investigation.md) — the `@nuxt/content` SQLite-bundle dead-end

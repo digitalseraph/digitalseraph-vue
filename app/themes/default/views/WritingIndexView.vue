@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { WritingCollectionItem } from "@nuxt/content";
+import type { PostItem } from "#shared/types/content";
 import PostCard from "~/components/primitives/PostCard.vue";
 import { stemToSlug } from "~/utils/slug";
 
-const props = defineProps<{ posts: WritingCollectionItem[] }>();
+const props = defineProps<{ posts: PostItem[] }>();
 
 const postsByYear = computed(() => {
-  const out = new Map<string, WritingCollectionItem[]>();
+  const out = new Map<string, PostItem[]>();
   for (const p of props.posts) {
     const year = p.date.slice(0, 4);
     if (!out.has(year)) out.set(year, []);

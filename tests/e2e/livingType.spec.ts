@@ -93,7 +93,8 @@ test.describe("living type", () => {
     await expect(page.getByRole("link", { name: /Previous project/ })).toBeVisible();
     await page.keyboard.press("ArrowLeft");
     await expect(page).toHaveURL(/\/work\/03-gofan$/);
-    await expect(page.getByRole("link", { name: /Next project/ })).toBeVisible();
+    // The URL changes before the new project loads; wait for its own siblings, not the old page's.
+    await expect(page.getByRole("link", { name: /Previous project/ })).toHaveAttribute("href", "/work/04-trpz");
     await page.keyboard.press("ArrowRight");
     await expect(page).toHaveURL(/\/work\/02-thrivee$/);
   });

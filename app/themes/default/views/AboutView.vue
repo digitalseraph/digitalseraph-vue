@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { AboutCollectionItem } from "@nuxt/content";
+import type { AboutItem } from "#shared/types/content";
 
-defineProps<{ about?: AboutCollectionItem | null }>();
+defineProps<{ about?: AboutItem | null }>();
 </script>
 
 <template>
@@ -11,7 +11,7 @@ defineProps<{ about?: AboutCollectionItem | null }>();
 
     <div class="grid lg:grid-cols-[1fr_300px] gap-12">
       <article class="prose prose-invert min-w-0 max-w-[70ch]">
-        <ContentRenderer v-if="about" :value="about" />
+        <ContentBody v-if="about" :value="about" />
       </article>
 
       <aside class="space-y-8 lg:sticky lg:top-20 lg:self-start">

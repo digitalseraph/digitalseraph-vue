@@ -3,7 +3,7 @@ import { useRouter } from "vue-router";
 import { useArrowNav } from "~/composables/useArrowNav";
 import { getPostSiblings } from "~/utils/postNav";
 import { stemToSlug } from "~/utils/slug";
-import type { WorkCollectionItem, WritingCollectionItem } from "@nuxt/content";
+import type { PostItem, WorkItem } from "#shared/types/content";
 
 interface SiblingRef { slug: string; title: string }
 interface Siblings { prev: SiblingRef | null; next: SiblingRef | null }
@@ -18,7 +18,7 @@ function useSiblingNav(siblings: { value: Siblings }, base: string) {
 }
 
 /** Prev (older) and next (newer) projects; the index is newest first. */
-export function useProjectSiblings(project: () => WorkCollectionItem) {
+export function useProjectSiblings(project: () => WorkItem) {
   const { projects } = useContentIndex();
   const slug = computed(() => stemToSlug(project().stem));
 
@@ -37,7 +37,7 @@ export function useProjectSiblings(project: () => WorkCollectionItem) {
 }
 
 /** Prev (older) and next (newer) posts. */
-export function usePostSiblings(post: () => WritingCollectionItem) {
+export function usePostSiblings(post: () => PostItem) {
   const { posts } = useContentIndex();
   const slug = computed(() => stemToSlug(post().stem));
 

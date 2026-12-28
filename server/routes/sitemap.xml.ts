@@ -1,4 +1,6 @@
-import { queryCollection } from "@nuxt/content/server";
+import { defineEventHandler, setHeader } from "h3";
+import { listPosts, listWork } from "../utils/contentRepo";
+import { useDb } from "../utils/db";
 
 export default defineEventHandler(async (event) => {
   setHeader(event, "Content-Type", "application/xml; charset=utf-8");
@@ -15,10 +17,8 @@ export default defineEventHandler(async (event) => {
     { path: "/contact", priority: "0.5", changefreq: "yearly" },
   ];
 
-  const [projects, posts] = await Promise.all([
-    queryCollection(event, "work").order("year", "DESC").all(),
-    queryCollection(event, "writing").where("draft", "=", false).order("date", "DESC").all(),
-  ]);
+  const db = useDb(event);
+  const [projects, posts] = await Promise.all([listWork(db), listPosts(db)]);
 
   const projectUrls = projects.map((p) => ({
     path: `/work/${p.stem.replace(/^work\//, "")}`,

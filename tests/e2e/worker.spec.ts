@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { readHeaderRule } from "../../app/utils/headersFile";
@@ -25,6 +26,15 @@ test("an unknown path shows the 404 page", async ({ page }) => {
   await expect(page.getByText("No such file or directory")).toBeVisible();
 });
 
+// An error page is never stored, or the next visitor would get it with a 200.
+test("a 404 page is not stored in the edge cache", async ({ request }) => {
+  for (let i = 0; i < 2; i++) {
+    const res = await request.get("/nope", { headers: { accept: "text/html" } });
+    expect(res.status()).toBe(404);
+    expect(res.headers()["x-edge-cache"]).toBeUndefined();
+  }
+});
+
 // No asset matches, so the Worker answers: it must send what _headers sends for assets.
 test("a 404 from the Worker carries the site's security headers", async ({ request }) => {
   const res = await request.get("/nope");
@@ -38,17 +48,82 @@ test("a 404 from the Worker carries the site's security headers", async ({ reque
   expect(headers["content-security-policy"]).toBeUndefined();
 });
 
-// Studio routes have no asset; run_worker_first sends them to the Worker.
-test("/_studio starts the GitHub sign-in and is not indexed", async ({ request }) => {
-  const res = await request.get("/_studio", { maxRedirects: 0 });
-  expect(res.status()).toBe(302);
-  expect(res.headers().location).toBe("/__nuxt_studio/auth/github");
-  expect(res.headers()["x-robots-tag"]).toBe("noindex, nofollow");
-  expect(res.headers()["strict-transport-security"]).toBe(securityHeaders["Strict-Transport-Security"]);
+// The public content API, served from D1 (needs a seeded or imported local D1).
+test("GET /api/content/work lists 5 projects, newest first", async ({ request }) => {
+  const res = await request.get("/api/content/work");
+  expect(res.status()).toBe(200);
+  const work = await res.json();
+  expect(work).toHaveLength(5);
+  const years = work.map((w: { year: number }) => w.year);
+  expect(years).toEqual([...years].sort((a, b) => b - a));
 });
 
-test("/sw.js is Studio's service worker, not the 404 page", async ({ request }) => {
-  const res = await request.get("/sw.js");
-  expect(res.status()).toBe(200);
-  expect(res.headers()["content-type"]).toContain("javascript");
+test("GET /api/content/writing/2026-03-12-first-post is 404 (a draft)", async ({ request }) => {
+  const res = await request.get("/api/content/writing/2026-03-12-first-post");
+  expect(res.status()).toBe(404);
 });
+
+test("GET /api/content/writing lists no drafts", async ({ request }) => {
+  const res = await request.get("/api/content/writing");
+  expect(res.status()).toBe(200);
+  const posts = await res.json();
+  expect(posts.map((p: { stem: string }) => p.stem)).not.toContain("writing/2026-03-12-first-post");
+});
+
+test("GET /api/content/work/01-JUMP is 404", async ({ request }) => {
+  const res = await request.get("/api/content/work/01-JUMP");
+  expect(res.status()).toBe(404);
+});
+
+test("GET /api/content/writing?limit=0 is 400", async ({ request }) => {
+  const res = await request.get("/api/content/writing?limit=0");
+  expect(res.status()).toBe(400);
+});
+
+// Edge cache: Miniflare implements caches.default under wrangler dev.
+// Pages with a query are never stored, so this requests the bare path. An earlier request in this
+// build may already have stored it, so the first GET may be a MISS or a HIT.
+test("a second GET /work is an edge cache HIT with max-age=0", async ({ request }) => {
+  const first = await request.get("/work");
+  expect(first.status()).toBe(200);
+  expect(["MISS", "HIT"]).toContain(first.headers()["x-edge-cache"]);
+  expect(first.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
+
+  await expect.poll(async () => (await request.get("/work")).headers()["x-edge-cache"]).toBe("HIT");
+  const second = await request.get("/work");
+  expect(second.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
+  expect(await second.text()).toEqual(await first.text());
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    expect(second.headers()[name.toLowerCase()], name).toBe(value);
+  }
+});
+
+test("GET / inlines the head script whose hash _headers pins", async ({ request }) => {
+  const pinned = readFileSync("public/_headers", "utf8").match(/'sha256-([A-Za-z0-9+/=]+)'/)?.[1];
+  const html = await (await request.get("/")).text();
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "");
+  const hashes = inline.map((src) => createHash("sha256").update(src).digest("base64"));
+  expect(pinned).toBeTruthy();
+  expect(hashes).toContain(pinned);
+});
+
+// The site theme is read from D1 per request, not baked in at build time.
+test("SSR html carries data-site-theme from D1", async ({ request }) => {
+  const { theme } = await (await request.get("/api/content/site")).json();
+  const html = await (await request.get("/about")).text();
+  const htmlTag = /<html\b[^>]*>/.exec(html)?.[0] ?? "";
+  expect(htmlTag).toContain(`data-site-theme="${theme}"`);
+  expect(htmlTag).toContain(`data-theme-name="${theme}"`);
+});
+
+// One URL per page: a trailing-slash path would otherwise render and be cached under its own key.
+for (const [path, location] of [
+  ["/writing/", "/writing"],
+  ["/work/01-jump/", "/work/01-jump"],
+]) {
+  test(`${path} is a 301 to ${location}`, async ({ request }) => {
+    const res = await request.get(path!, { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers()["location"]).toBe(location);
+  });
+}

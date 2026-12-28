@@ -1,7 +1,8 @@
 import { computed } from "vue";
+import { useSiteSettings } from "~/composables/useSiteSettings";
 
-/** The departures board lines from site.yml. Awaited so the component suspends until data is ready. */
+/** The departures board lines from the site settings. Awaited so the component suspends until data is ready. */
 export async function useBoard() {
-  const { data } = await useAsyncData("site-board", () => queryCollection("site").first());
-  return computed(() => data.value?.board ?? null);
+  const site = await useSiteSettings();
+  return computed(() => site.value.board);
 }

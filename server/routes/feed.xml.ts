@@ -1,12 +1,12 @@
-import { queryCollection } from "@nuxt/content/server";
+import { defineEventHandler, setHeader } from "h3";
+import { listPosts } from "../utils/contentRepo";
+import { useDb } from "../utils/db";
 
 export default defineEventHandler(async (event) => {
   setHeader(event, "Content-Type", "application/rss+xml; charset=utf-8");
 
-  const posts = await queryCollection(event, "writing")
-    .where("draft", "=", false)
-    .order("date", "DESC")
-    .all();
+  // Published only, newest first.
+  const posts = await listPosts(useDb(event));
 
   const site = "https://digitalseraph.com";
   const now = new Date().toUTCString();

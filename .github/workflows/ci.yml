@@ -55,8 +55,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          name: static-output
-          path: .output/public
+          name: worker-output
+          path: .output
       - name: Read Playwright version
         id: pw
         run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
@@ -79,44 +79,6 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  e2e-worker:
-    name: Playwright E2E (Worker)
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - run: corepack enable
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version-file: ".nvmrc"
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
-        with:
-          name: worker-output
-          path: .output
-      - name: Read Playwright version
-        id: pw
-        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        id: pw-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - name: Install Playwright browser
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Install Playwright system dependencies
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
-      - run: pnpm test:e2e:worker
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        if: failure()
-        with:
-          name: playwright-worker-test-results
-          path: test-results/
-          retention-days: 7
-
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -128,22 +90,9 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-      # Dummy Studio secrets: noSecretsInBuild checks none of them reach the public output.
       - run: pnpm build
-        env:
-          NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID: test-client-id
-          NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET: test-client-secret
-          NUXT_STUDIO_AUTH_GITHUB_MODERATORS: moderator@example.com
-          NUXT_STUDIO_AUTH_SESSION_SECRET: dummy-session-secret-for-tests-0123456789
-      - name: Check route JS budget
-        run: node scripts/check-route-budget.mjs .output/public/index.html 122880
       - name: Check build output
-        run: pnpm exec vitest run tests/unit/buildOutput.test.ts tests/unit/noSecretsInBuild.test.ts tests/unit/studioDocument.test.ts
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
-        with:
-          name: static-output
-          path: .output/public
-          retention-days: 1
+        run: pnpm exec vitest run tests/unit/buildOutput.test.ts tests/unit/noSecretsInBuild.test.ts
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: worker-output
@@ -165,6 +114,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          name: static-output
-          path: .output/public
+          name: worker-output
+          path: .output
+      - name: Check route JS budget
+        run: |
+          set -m # own process group for the server, so the whole tree can be stopped
+          pnpm e2e:serve > wrangler.log 2> wrangler.err &
+          server=$!
+          stop_server() {
+            kill -- -"$server" 2>/dev/null || true
+            # wait for port 3000 to be free, so Lighthouse's own server can bind it
+            for _ in $(seq 30); do
+              curl -s -o /dev/null http://localhost:3000/ || return 0
+              sleep 1
+            done
+            echo "port 3000 still in use" >&2
+            return 1
+          }
+          fail() { echo "$1" >&2; cat wrangler.log wrangler.err; stop_server; exit 1; }
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 2; done' || fail "server did not start"
+          curl -s http://localhost:3000/ -o index.html || fail "could not fetch /"
+          node scripts/check-route-budget.mjs index.html 122880 .output/public || fail "route JS budget check failed"
+          stop_server
       - run: pnpm exec lhci autorun --config=lighthouserc.json

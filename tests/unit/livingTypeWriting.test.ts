@@ -5,15 +5,15 @@ import { mountSuspended } from "@nuxt/test-utils/runtime";
 import WritingIndexView from "~/themes/living-type/views/WritingIndexView.vue";
 import PostView from "~/themes/living-type/views/PostView.vue";
 import { THEME_VIEWS } from "~/themes/registry";
-import type { WritingCollectionItem } from "@nuxt/content";
+import type { PostItem } from "#shared/types/content";
 
 const siblings = ref<Record<string, unknown>>({ prev: null, next: null });
 vi.mock("~/composables/useSiblings", () => ({ usePostSiblings: () => siblings }));
 
 const post = (stem: string, title: string, date: string, extra: Record<string, unknown> = {}) =>
-  ({ id: stem, stem, title, date, excerpt: "e", tags: ["vue", "nuxt"], body: { value: ["one two three"] }, ...extra }) as unknown as WritingCollectionItem;
+  ({ id: stem, stem, title, date, excerpt: "e", tags: ["vue", "nuxt"], body: { value: ["one two three"] }, ...extra }) as unknown as PostItem;
 
-const stubs = { ContentRenderer: { template: "<p class='body'>Body</p>" } };
+const stubs = { ContentBody: { template: "<p class='body'>Body</p>" } };
 
 describe("living type writing index", () => {
   const posts = [post("writing/c", "Gamma", "2026-03-12"), post("writing/b", "Beta", "2026-01-02"), post("writing/a", "Alpha", "2025-07-04")];

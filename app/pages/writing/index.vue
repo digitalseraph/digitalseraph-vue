@@ -1,7 +1,8 @@
 <script setup lang="ts">
-const { data: posts } = await useAsyncData("all-writing", () =>
-  queryCollection("writing").where("draft", "=", false).order("date", "DESC").all()
-);
+import type { PostItem } from "#shared/types/content";
+
+const { data: posts, error } = await useAsyncData("all-writing", () => fetchContent<PostItem[]>("/api/content/writing"));
+throwIfLoadFailed(error);
 
 useSeoMeta({
   title: "Writing — digitalseraph",

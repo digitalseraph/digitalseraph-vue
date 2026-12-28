@@ -1,18 +1,20 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { test, expect } from "@playwright/test";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
-import { THEME_IDS } from "../../app/themes/ids";
-import { readSiteTheme } from "../../app/themes/siteSettings";
+import { THEME_IDS, type ThemeId } from "../../app/themes/ids";
 
 const STORAGE_KEY = "ds-theme-name";
-// The site default is content, edited in Studio; these specs follow whatever it is.
-const SITE_DEFAULT = readSiteTheme(readFileSync(resolve(process.cwd(), "content/site.yml"), "utf8"));
-const NOT_SITE_DEFAULT = THEME_IDS.find((t) => t !== SITE_DEFAULT)!;
+// The site default is content in D1; these specs follow whatever the served Worker reads.
+let SITE_DEFAULT: ThemeId;
+let NOT_SITE_DEFAULT: ThemeId;
 
 test.describe("site default", () => {
   // A fresh visitor: no stored theme (the config seeds one for every other spec).
   test.use({ storageState: { cookies: [], origins: [] } });
+
+  test.beforeAll(async ({ request }) => {
+    SITE_DEFAULT = ((await (await request.get("/api/content/site")).json()) as { theme: ThemeId }).theme;
+    NOT_SITE_DEFAULT = THEME_IDS.find((t) => t !== SITE_DEFAULT)!;
+  });
 
   test("default visitor never sees theme-pending", async ({ page }) => {
     await page.addInitScript(() => {
@@ -98,9 +100,9 @@ test("no JavaScript shows the site default", async ({ browser }) => {
   }
 });
 
-test("built HTML carries HEAD_SCRIPT byte for byte", () => {
-  const built = readFileSync(resolve(process.cwd(), ".output/public/index.html"), "utf8");
-  expect(built).toContain(`>${HEAD_SCRIPT}</script>`);
+test("served HTML carries HEAD_SCRIPT byte for byte", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  expect(html).toContain(`>${HEAD_SCRIPT}</script>`);
 });
 
 test("picker choice persists across reload", async ({ page }) => {
