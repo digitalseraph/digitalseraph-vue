@@ -299,7 +299,7 @@ test("preview is the publish renderer: no event handlers or javascript: links, a
 });
 
 test("preview answers 422 on bodyMd for Markdown that cannot render, and a leading rule renders", async () => {
-  const broken = await api.post("preview", { bodyMd: "::note\n---\na: *nope\n---\n::" });
+  const broken = await api.post("preview", { bodyMd: ">".repeat(101) + " too deep" });
   expect(broken.status()).toBe(422);
   expect(await broken.json()).toMatchObject({ issues: [{ path: ["bodyMd"] }] });
   const rule = await api.post("preview", { bodyMd: "---\nJust a sentence.\n---\n\nBody" });
@@ -308,7 +308,7 @@ test("preview answers 422 on bodyMd for Markdown that cannot render, and a leadi
 
 test("a draft whose Markdown cannot render is 422 on publish and nothing goes live", async ({ request }) => {
   const slug = "2099-01-15-e2e-broken-md";
-  const item = await newPost(slug, "Broken", "::note\n---\na: *nope\n---\n::");
+  const item = await newPost(slug, "Broken", ">".repeat(101) + " too deep");
   const res = await publish(slug, item.draftUpdatedAt);
   expect(res.status()).toBe(422);
   expect(await res.json()).toMatchObject({ issues: [{ path: ["bodyMd"] }] });

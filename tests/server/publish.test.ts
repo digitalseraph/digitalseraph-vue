@@ -84,7 +84,7 @@ describe("publish", () => {
 
   it("returns invalid for a body that fails to render and publishes nothing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const draft = { data: postData, bodyMd: "::note\n---\na: *nope\n---\n::" };
+    const draft = { data: postData, bodyMd: ">".repeat(101) + " too deep" };
     await db.insert(writing).values({ slug: "broken", draft, draftUpdatedAt: edited });
     const result = await publish(db, { type: "writing", slug: "broken" }, now);
     expect(result).toMatchObject({ ok: false, reason: "invalid", issues: [{ path: ["bodyMd"] }] });

@@ -26,10 +26,10 @@ describe("POST /api/admin/preview", () => {
 
   it("422 on bodyMd, in the issues shape, for a body that fails to render", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { out, status } = await callPreview({ bodyMd: "::note\n---\na: *nope\n---\n::" });
+    const { out, status } = await callPreview({ bodyMd: ">".repeat(101) + " too deep" });
     expect(status).toBe(422);
     expect(out).toMatchObject({ issues: [{ path: ["bodyMd"], message: expect.stringContaining("could not be rendered") }] });
-    expect(JSON.stringify(out)).not.toMatch(/nope|Alias|stack/);
+    expect(JSON.stringify(out)).not.toMatch(/too deep|stack/);
   });
 
   it("400 with issues for a bad body", async () => {

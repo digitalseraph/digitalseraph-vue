@@ -98,13 +98,13 @@ describe("POST /api/admin/publish/<ref>", () => {
     env = { ...env, ...purgeEnv };
     await db.insert(writing).values({
       slug: "broken",
-      draft: { data: post, bodyMd: "::note\n---\na: *nope\n---\n::" },
+      draft: { data: post, bodyMd: ">".repeat(101) + " too deep" },
       draftUpdatedAt: new Date(5000),
     });
     const { out, status } = await callPublish("broken", { base: 5000 });
     expect(status).toBe(422);
     expect(out).toMatchObject({ issues: [{ path: ["bodyMd"], message: expect.stringContaining("could not be rendered") }] });
-    expect(JSON.stringify(out)).not.toMatch(/nope|stack|Alias/);
+    expect(JSON.stringify(out)).not.toMatch(/too deep|stack/);
     expect(fetchStub).not.toHaveBeenCalled();
     expect(await listPosts(db)).toHaveLength(0);
   });

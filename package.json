@@ -32,6 +32,7 @@
     "minimark": "0.2.0",
     "nuxt": "^4.7.1",
     "pinia": "^3.0.4",
+    "rehype-sanitize": "^6.0.0",
     "shiki": "4.8.2",
     "vue": "^3.5.48",
     "vue-router": "^5.4.0",
