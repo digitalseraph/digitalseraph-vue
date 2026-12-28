@@ -8,6 +8,7 @@ import {
   createEdgeCache,
   isCacheableRequest,
   isCacheableResponse,
+  serializeBody,
   workerCache,
 } from "../../server/utils/edgeCache";
 
@@ -200,6 +201,32 @@ describe("isCacheableRequest", () => {
   // Any other cookie may be a session, so it fails closed, nameless pairs included.
   it.each(["__cf_bm=x; session=y", "session=y", "x", "=x", "cfx=1"])("bypasses the cache for %j", (cookie) => {
     expect(isCacheableRequest("GET", "/", new Headers({ cookie }))).toBe(false);
+  });
+});
+
+describe("serializeBody", () => {
+  it("keeps a string body and defaults it to text/html", () => {
+    const headers = new Headers();
+    expect(serializeBody("<p>hi</p>", headers)).toBe("<p>hi</p>");
+    expect(headers.get("content-type")).toBe("text/html");
+  });
+
+  // Nuxt's renderer hands Nitro the document as bytes.
+  it("decodes a rendered page's bytes", () => {
+    const headers = new Headers({ "content-type": "text/html;charset=utf-8" });
+    expect(serializeBody(new TextEncoder().encode("<p>é</p>"), headers)).toBe("<p>é</p>");
+    expect(headers.get("content-type")).toBe("text/html;charset=utf-8");
+  });
+
+  it("serializes a JSON body", () => {
+    const headers = new Headers();
+    expect(serializeBody({ a: 1 }, headers)).toBe('{"a":1}');
+    expect(headers.get("content-type")).toBe("application/json");
+  });
+
+  it("skips streams and other bodies", () => {
+    expect(serializeBody(new ReadableStream(), new Headers())).toBeUndefined();
+    expect(serializeBody(undefined, new Headers())).toBeUndefined();
   });
 });
 

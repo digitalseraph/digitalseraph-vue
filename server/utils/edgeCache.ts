@@ -69,6 +69,26 @@ export function cacheKey(url: string, buildId: string): Request {
   return new Request(key.toString(), { method: "GET" });
 }
 
+const isPlainObject = (value: unknown): value is object =>
+  Array.isArray(value) || (typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype);
+
+/**
+ * The body as h3 will send it, or undefined for bodies the cache skips (streams, errors, Responses).
+ * Nuxt's renderer returns a page as UTF-8 bytes, so those are decoded back to its HTML.
+ */
+export function serializeBody(body: unknown, headers: Headers): string | undefined {
+  if (body instanceof Uint8Array) body = new TextDecoder().decode(body);
+  if (typeof body === "string") {
+    if (!headers.has("content-type")) headers.set("content-type", "text/html");
+    return body;
+  }
+  if (isPlainObject(body)) {
+    headers.set("content-type", "application/json");
+    return JSON.stringify(body);
+  }
+  return undefined;
+}
+
 /** The headers every cacheable response carries on its way to the browser. */
 export function browserHeaders(state: EdgeCacheState): Record<string, string> {
   return { "cache-control": BROWSER_CACHE_CONTROL, "x-edge-cache": state };
