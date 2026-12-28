@@ -1,0 +1,31 @@
+header:
+  name: Fixture Person
+  title: Engineer
+  location: Nowhere
+  email: a@example.com
+  github: fixture
+  linkedin: fixture
+summary: A fixture resume.
+experience:
+  - role: Dev
+    company: Acme
+    location: Remote
+    start: "2020-01"
+    end: Present
+    bullets: [Built things]
+    tech: [Vue]
+education:
+  - school: State U
+    location: Somewhere
+    degree: BS
+    year: 2012
+certifications:
+  - name: Cert
+    issued: 2020-01
+skills:
+  - group: Front end
+    items: [Vue]
+contact:
+  email: a@example.com
+  github: fixture
+  linkedin: fixture

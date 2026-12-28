@@ -1,0 +1,5 @@
+theme: default
+board:
+  name: FIXTURE NAME
+  title: FIXTURE TITLE
+  status: FIXTURE STATUS
