@@ -3,10 +3,10 @@
 ## Commands
 
 - `pnpm dev` — local dev server (http://localhost:3000)
-- `pnpm build` — production build (Nitro `cloudflare_module`): Worker in `.output/server`, prerendered pages in `.output/public`
+- `pnpm build` - production build (Nitro `cloudflare_module`): Worker in `.output/server`, prerendered pages in `.output/public`
 - `pnpm test:unit` — vitest
-- `pnpm test:e2e` — playwright against `.output/public` served statically
-- `pnpm test:e2e:worker` — playwright `worker` project against `wrangler dev`
+- `pnpm test:e2e` - playwright against `.output/public` served statically
+- `pnpm test:e2e:worker` - playwright `worker` project against `wrangler dev`
 
 ## Conventions
 

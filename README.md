@@ -13,8 +13,8 @@ A neo-tech terminal aesthetic over a prerendered Nuxt 4 SPA: custom phosphor-gre
 - **Syntax highlighting** — custom phosphor-green Shiki theme
 - **Motion** — the project's own composables (`useScrollY`, `useParallax`, `useReveal`, `useTyping`)
 - **Testing** — Vitest (unit + component via `mountSuspended`), Playwright (E2E)
-- **Deploy** — Cloudflare Workers (Nitro `cloudflare_module`) with prerendered pages as static assets, via `wrangler.toml`
-- **CI** — GitHub Actions (unit, E2E, static build, Lighthouse CI with a11y = 100 strict)
+- **Deploy** - Cloudflare Workers (Nitro `cloudflare_module`) with prerendered pages as static assets, via `wrangler.toml`
+- **CI** - GitHub Actions (unit, E2E, build, Lighthouse CI with a11y = 100 strict)
 
 ## Develop
 
@@ -34,8 +34,8 @@ pnpm build   # Worker in .output/server, prerendered pages in .output/public
 ## Tests
 
 ```bash
-pnpm test:unit   # vitest: 49 unit + 4 component tests
-pnpm test:e2e    # playwright: 14 E2E scenarios across smoke + résumé terminal
+pnpm test:unit   # vitest: unit + component tests
+pnpm test:e2e    # playwright: static E2E scenarios
 ```
 
 ## Deploy (Cloudflare Workers)
@@ -76,7 +76,7 @@ Custom Domains: `digitalseraph.com` and `www.digitalseraph.com`.
 
 | Job | Runs | Blocks on |
 | --- | --- | --- |
-| `unit` | `pnpm test:unit` (53 tests) | Any failure |
+| `unit` | `pnpm test:unit` | Any failure |
 | `e2e` | Playwright chromium against `.output/public` served statically | Any failure |
 | `e2e-worker` | Playwright `worker` project against `wrangler dev` | Any failure |
 | `build` | `pnpm build` + route JS budget + build output checks | Any failure or overshoot |

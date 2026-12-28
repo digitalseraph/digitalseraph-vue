@@ -1,6 +1,6 @@
 # Studio production switch
 
-Moves production from the static build (`pnpm generate`) to the Worker build (`pnpm build`) with Nuxt Studio at `/_studio`. Background: `docs/superpowers/specs/2026-12-27-studio-spike-findings.md`.
+Moves production from the static build (`pnpm install && pnpm generate`) to the Worker build (`pnpm install && pnpm build`) with Nuxt Studio at `/_studio`. Background: `docs/superpowers/specs/2026-12-27-studio-spike-findings.md`.
 
 Never put secret values in a file, a commit or a chat. Type them at the `wrangler secret put` prompt.
 
@@ -20,9 +20,7 @@ GitHub, Settings, Developer settings, OAuth Apps, New OAuth App.
 
 - Application name: `digitalseraph Studio`
 - Homepage URL: `https://digitalseraph.com`
-- Authorization callback URLs (add both):
-  - `https://digitalseraph.com/__nuxt_studio/auth/github`
-  - `http://localhost:3000/__nuxt_studio/auth/github`
+- Authorization callback URL: `https://digitalseraph.com/__nuxt_studio/auth/github`
 
 Generate a client secret. Keep the client ID and secret for step 3.
 
@@ -60,11 +58,11 @@ Without all four, the guard (`server/utils/studioGuard.ts`) makes `/_studio` ret
 
 ## 4. Switch the build command and merge
 
-Change the dashboard build settings immediately before the merge, not ahead of time. Until the merge, builds of the old `master` would run `pnpm build` on old code.
+Change the dashboard build settings immediately before the merge, not ahead of time. Until the merge, builds of the old `master` would run `pnpm install && pnpm build` on old code.
 
 Cloudflare dashboard, Workers, `digitalseraph-vue`, Settings, Builds.
 
-- Build command: `pnpm build` (was `pnpm generate`)
+- Build command: `pnpm install && pnpm build` (was `pnpm install && pnpm generate`)
 - Deploy command: `npx wrangler deploy`
 - Node version: 24
 - Root directory: repo root
@@ -101,6 +99,7 @@ Studio:
 - Commits carry a `Co-authored-by: Nuxt Studio` trailer.
 - `description` is not added to files. This is blocked on purpose (`content.build.markdown.contentHeading: false`).
 - Drafts in `content/writing/_drafts/` are not shown in Studio. Edit them in the repo.
+- Accepted cost: nuxt-studio sets `experimental.checkOutdatedBuildInterval = 30000` for the whole site, so each open visitor tab checks `/_nuxt/builds/latest.json` every 30 s. A possible follow-up is loading Studio's client only on `/_studio`.
 
 ## Troubleshooting
 
@@ -136,8 +135,8 @@ A secret is missing or invalid. Run `pnpm exec wrangler tail digitalseraph-vue` 
 
 ## Rollback
 
-1. Revert the merge commit on `master`, or remove `main` from `wrangler.toml` so the Worker serves static assets only.
-2. In the dashboard, set the build command back to `pnpm generate`, with output `.output/public`.
+1. Revert the merge commit on `master`. This restores the static build.
+2. In the dashboard, set the build command back to `pnpm install && pnpm generate`, with output `.output/public`.
 
 ## Cleanup after production works
 
