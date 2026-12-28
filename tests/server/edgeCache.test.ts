@@ -69,6 +69,42 @@ describe("createEdgeCache", () => {
     expect(error).toHaveBeenCalledTimes(1);
   });
 
+  // The SSR payload carries route.fullPath, so a page rendered for ?x=... must not become the shared copy.
+  it("never stores a page rendered for a query string", async () => {
+    const { cache, store } = fakeCache();
+    const put = vi.spyOn(cache, "put");
+    const edge = createEdgeCache(cache, "a");
+    await edge.put(`${url}?x=anything`, "<p>x</p>", html());
+    expect(put).not.toHaveBeenCalled();
+    expect(store.size).toBe(0);
+  });
+
+  it("stores the next page request without a query after a skipped one", async () => {
+    const { cache } = fakeCache();
+    const put = vi.spyOn(cache, "put");
+    const edge = createEdgeCache(cache, "a");
+    await edge.put(`${url}?x=anything`, "<p>x</p>", html());
+    expect(await edge.match(url)).toBeUndefined();
+    await edge.put(url, "<p>clean</p>", html());
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(await (await edge.match(url))?.text()).toBe("<p>clean</p>");
+  });
+
+  it("serves a page request with a query from the clean copy", async () => {
+    const { cache } = fakeCache();
+    const edge = createEdgeCache(cache, "a");
+    await edge.put(url, "<p>clean</p>", html());
+    expect(await (await edge.match(`${url}?utm_source=x`))?.text()).toBe("<p>clean</p>");
+  });
+
+  it("stores an API response with its query", async () => {
+    const { cache } = fakeCache();
+    const edge = createEdgeCache(cache, "a");
+    const api = "https://digitalseraph.com/api/content/writing?limit=3";
+    await edge.put(api, "[]", html());
+    expect(await edge.match(api)).toBeDefined();
+  });
+
   it("is a no-op without a cache", async () => {
     const edge = createEdgeCache(undefined, "a");
     await expect(edge.put(url, "x", html())).resolves.toBeUndefined();
@@ -151,6 +187,19 @@ describe("isCacheableRequest", () => {
     expect(isCacheableRequest("GET", "/", new Headers({ cookie: "session=1" }))).toBe(false);
     expect(isCacheableRequest("GET", "/", new Headers({ authorization: "Bearer x" }))).toBe(false);
     expect(isCacheableRequest("GET", "/", none())).toBe(true);
+  });
+
+  // Cloudflare adds these (bot management, challenges, rate limiting); no app code reads cookies.
+  it.each(["__cf_bm=x", "cf_clearance=a; _cfuvid=b", "", " ; ;", "__cf_bm=x;"])(
+    "ignores Cloudflare's own cookies and empty pairs: %j is cacheable",
+    (cookie) => {
+      expect(isCacheableRequest("GET", "/", new Headers({ cookie }))).toBe(true);
+    },
+  );
+
+  // Any other cookie may be a session, so it fails closed, nameless pairs included.
+  it.each(["__cf_bm=x; session=y", "session=y", "x", "=x", "cfx=1"])("bypasses the cache for %j", (cookie) => {
+    expect(isCacheableRequest("GET", "/", new Headers({ cookie }))).toBe(false);
   });
 });
 

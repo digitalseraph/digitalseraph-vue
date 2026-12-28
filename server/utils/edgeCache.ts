@@ -27,9 +27,22 @@ function normalizePath(path: string): string | undefined {
   }
 }
 
-/** GETs only, never per-user requests (any Cookie or Authorization) or the never-cached paths. Fails closed. */
+// Cloudflare's own cookies (__cf_bm, cf_clearance, _cfuvid). No app code reads cookies, so they cannot change a render.
+const CLOUDFLARE_COOKIE = /^(__cf|_cf|cf_)/;
+
+/** True when the Cookie header holds any cookie other than Cloudflare's. Empty pairs are skipped; a nameless one counts. */
+function hasAppCookie(cookie: string | null): boolean {
+  if (!cookie) return false;
+  return cookie
+    .split(";")
+    .map((pair) => pair.trim())
+    .filter(Boolean)
+    .some((pair) => !CLOUDFLARE_COOKIE.test(pair.split("=")[0]?.trim() ?? ""));
+}
+
+/** GETs only, never per-user requests (an app cookie or Authorization) or the never-cached paths. Fails closed. */
 export function isCacheableRequest(method: string, path: string, headers: Headers): boolean {
-  if (method !== "GET" || headers.has("cookie") || headers.has("authorization")) return false;
+  if (method !== "GET" || headers.has("authorization") || hasAppCookie(headers.get("cookie"))) return false;
   const pathname = normalizePath(path);
   if (pathname === undefined) return false;
   return !NEVER_CACHED.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -41,6 +54,8 @@ export function isCacheableResponse(status: number, headers: Headers): boolean {
   return !cacheControl.includes("private") && !cacheControl.includes("no-store");
 }
 
+const isApiPath = (url: URL): boolean => url.pathname.startsWith("/api/");
+
 /**
  * The cache key: a new build id means a new set of keys, so a deploy never serves stale pages.
  * Pages read no query, so they key on the pathname alone (utm_* and fbclid links share a copy);
@@ -48,7 +63,7 @@ export function isCacheableResponse(status: number, headers: Headers): boolean {
  */
 export function cacheKey(url: string, buildId: string): Request {
   const key = new URL(url);
-  if (key.pathname.startsWith("/api/")) key.searchParams.sort();
+  if (isApiPath(key)) key.searchParams.sort();
   else key.search = "";
   key.searchParams.set("__build", buildId);
   return new Request(key.toString(), { method: "GET" });
@@ -87,6 +102,10 @@ export function createEdgeCache(cache: Cache | undefined, buildId: string): Edge
       return new Response(hit.body, { status: hit.status, headers });
     },
     async put(url, body, headers) {
+      // A page's SSR output carries its query (route.fullPath in the payload), yet pages are keyed
+      // without it: only a render for the bare path may become the shared copy.
+      const target = new URL(url);
+      if (!isApiPath(target) && target.search) return;
       const stored = new Headers(headers);
       stored.set("cache-control", `public, s-maxage=${EDGE_TTL_SECONDS}`);
       await cache
