@@ -6,6 +6,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
 # Report-Only: Nuxt's inline importmap and window.__NUXT__ config scripts are reported until a nonce or strict-dynamic approach replaces hashes; don't enforce this policy before then. There is no report-uri or report-to, so violations only show in devtools; this is not monitoring.
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-h2twDwRpSe2SkjKQyNg4/pb6hKv3UQrdwGiPAX99/Hw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 

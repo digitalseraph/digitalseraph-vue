@@ -3,10 +3,11 @@ import { THEME_FAILSAFE_MS, THEME_PENDING_CLASS } from "./headScript";
 import type { useThemeStore } from "~/stores/theme";
 
 /**
- * Client start-up for the theme store, run on app:mounted: light/dark mode, then the visitor's
- * stored theme. The head failsafe timer started at head parse, so the preload gets only the
- * time it has left, and a switch that finishes after the failsafe fired is dropped rather
- * than flashing in over the site theme. The pending class is always cleared.
+ * Client start-up for the theme store, run once the page has hydrated (first
+ * app:suspense:resolve): light/dark mode, then the visitor's stored theme. The head
+ * failsafe timer started at head parse, so the preload gets only the time it has left,
+ * and a switch that finishes after the failsafe fired is dropped rather than flashing
+ * in over the site theme. The pending class is always cleared.
  */
 export async function startClientTheme(store: ReturnType<typeof useThemeStore>) {
   const root = document.documentElement;

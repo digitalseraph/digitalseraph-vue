@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
+import { readHeaderRule } from "../../app/utils/headersFile";
 
 const read = (file: string) => readFileSync(resolve(process.cwd(), file), "utf8");
 
@@ -32,6 +33,10 @@ describe("public/_headers", () => {
     expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
     expect(headers).toContain("Permissions-Policy: camera=(), microphone=(), geolocation=()");
   });
+
+  it("forbids framing on every path (Studio overlays public pages once signed in)", () => {
+    expect(readHeaderRule(headers, "/*")["X-Frame-Options"]).toBe("DENY");
+  });
 });
 
 describe("Content-Security-Policy-Report-Only", () => {
@@ -58,5 +63,33 @@ describe("wrangler.toml assets", () => {
 
   it("serves 404.html for unknown paths", () => {
     expect(wrangler).toContain('not_found_handling = "404-page"');
+  });
+});
+
+describe("Workers preset", () => {
+  const nuxtConfig = read("nuxt.config.ts");
+  const wrangler = read("wrangler.toml");
+
+  it("builds with the cloudflare_module Nitro preset", () => {
+    expect(nuxtConfig).toContain('preset: "cloudflare_module"');
+  });
+
+  it("still prerenders every page by crawling links", () => {
+    expect(nuxtConfig).toContain("crawlLinks: true");
+  });
+
+  it("runs the Nitro server entry and serves the prerendered output as assets", () => {
+    expect(wrangler).toMatch(/^main = "\.\/\.output\/server\/index\.mjs"$/m);
+    expect(wrangler).toMatch(/^directory = "\.\/\.output\/public"$/m);
+  });
+
+  it("enables nodejs_compat, which Nitro reads to turn on node:crypto", () => {
+    expect(wrangler).toMatch(/^compatibility_flags = \["nodejs_compat"\]$/m);
+  });
+
+  it("binds D1 as DB, the binding @nuxt/content uses on Cloudflare", () => {
+    const block = wrangler.split("[[d1_databases]]")[1] ?? "";
+    expect(block).toMatch(/^binding = "DB"$/m);
+    expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);
   });
 });

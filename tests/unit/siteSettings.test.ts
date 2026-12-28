@@ -17,6 +17,11 @@ describe("readSiteTheme", () => {
     );
   });
 
+  // Guards a bad Studio edit of site.yml: the build fails and names the allowed ids.
+  it("throws on a theme Studio could save that is not a theme id", () => {
+    expect(() => readSiteTheme("theme: nope")).toThrow(/"nope" is not one of default, living-type, departures-board/);
+  });
+
   it("parses the real content/site.yml", () => {
     const text = readFileSync("content/site.yml", "utf8");
     expect(() => readSiteTheme(text)).not.toThrow();

@@ -49,11 +49,12 @@ export default defineContentConfig({
       type: "data",
       source: "site.yml",
       schema: z.object({
-        theme: z.enum(THEME_IDS).default("default"),
+        // Descriptions are the field labels in Studio's form.
+        theme: z.enum(THEME_IDS).default("default").describe("Default theme for visitors"),
         board: z.object({
-          name: z.string(),
-          title: z.string(),
-          status: z.string(),
+          name: z.string().describe("Board line 1: name"),
+          title: z.string().describe("Board line 2: title"),
+          status: z.string().describe("Board line 3: status"),
         }),
       }),
     }),
