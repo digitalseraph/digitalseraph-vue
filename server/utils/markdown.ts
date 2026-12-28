@@ -3,7 +3,7 @@ import { fromHast } from "minimark/hast";
 import themeJson from "../../app/assets/shiki/digitalseraph-dark.json";
 import type { MinimarkBody } from "../../shared/types/content";
 
-// The langs in `content.build.markdown.highlight` (nuxt.config.ts), so bodies match what @nuxt/content stored.
+// The langs the file-based build highlighted, so published bodies match the imported ones.
 // Loaded lazily by the highlighter, so a cold isolate that never renders code skips them.
 const LANGS = [
   () => import("shiki/langs/ts.mjs"),
@@ -29,7 +29,7 @@ const highlighter = createShikiHighlighter({
   langs: LANGS,
 });
 
-/** Markdown to the minimark body @nuxt/content stores: same parser, options and toc. */
+/** Markdown to the stored minimark body: the parser, options and toc the imported bodies were built with. */
 export async function renderMarkdown(markdown: string): Promise<MinimarkBody> {
   const parsed = await parseMarkdown(markdown, {
     contentHeading: false,

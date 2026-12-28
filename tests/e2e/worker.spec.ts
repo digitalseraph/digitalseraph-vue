@@ -106,3 +106,12 @@ test("GET / inlines the head script whose hash _headers pins", async ({ request 
   expect(pinned).toBeTruthy();
   expect(hashes).toContain(pinned);
 });
+
+// The site theme is read from D1 per request, not baked in at build time.
+test("SSR html carries data-site-theme from D1", async ({ request }) => {
+  const { theme } = await (await request.get("/api/content/site")).json();
+  const html = await (await request.get("/about")).text();
+  const htmlTag = /<html\b[^>]*>/.exec(html)?.[0] ?? "";
+  expect(htmlTag).toContain(`data-site-theme="${theme}"`);
+  expect(htmlTag).toContain(`data-theme-name="${theme}"`);
+});

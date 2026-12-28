@@ -9,7 +9,7 @@ directory = "./.output/public"
 binding = "ASSETS"
 html_handling = "drop-trailing-slash"
 
-# D1 binding DB: holds the content tables (Drizzle migrations) and @nuxt/content's own.
+# D1 binding DB: holds the content tables (Drizzle migrations).
 [[d1_databases]]
 binding = "DB"
 database_name = "digitalseraph-vue-content"

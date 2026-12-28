@@ -14,7 +14,7 @@ const body: MinimarkBody = {
   ],
 };
 
-// The markup @nuxt/content's <ContentRenderer :value> produced for the same body, prose components
+// The markup the file-based site's <ContentRenderer :value> produced for the same body, prose components
 // included, less the empty class="" it put on the root.
 const CONTENT_RENDERER_HTML = `<div>
   <h2 id="intro"><a href="#intro">Intro</a></h2>

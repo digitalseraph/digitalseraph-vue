@@ -3,21 +3,9 @@ import { copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { HEAD_SCRIPT } from "./app/themes/headScript";
-import { readSiteTheme } from "./app/themes/siteSettings";
 import { readHeaderRule } from "./app/utils/headersFile";
-import digitalseraphDarkRaw from "./app/assets/shiki/digitalseraph-dark.json";
-// Deep-clone the raw JSON. Without this, @nuxt/content's config serialization
-// (via klona) crashes with "Maximum call stack size exceeded" because Shiki
-// mutates the imported module object with circular references during theme
-// normalization.
-const digitalseraphDark = JSON.parse(JSON.stringify(digitalseraphDarkRaw));
 
 const headersFile = fileURLToPath(new URL("./public/_headers", import.meta.url));
-
-// Build-time default theme; a bad value fails the build.
-const siteTheme = readSiteTheme(
-  readFileSync(fileURLToPath(new URL("./content/site.yml", import.meta.url)), "utf8"),
-);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-04-18",
@@ -25,7 +13,7 @@ export default defineNuxtConfig({
 
   modules: [
     "@pinia/nuxt",
-    "@nuxt/content",
+    "@nuxtjs/mdc",
     "@nuxt/eslint",
   ],
 
@@ -35,13 +23,9 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
 
-  runtimeConfig: {
-    public: { siteTheme },
-  },
-
   app: {
     head: {
-      htmlAttrs: { lang: "en", "data-site-theme": siteTheme, "data-theme-name": siteTheme },
+      htmlAttrs: { lang: "en" },
       title: "digitalseraph",
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -80,38 +64,11 @@ export default defineNuxtConfig({
     typeCheck: false,
   },
 
-  content: {
-    // Node 22+ has a built-in sqlite module; use it so @nuxt/content
-    // does not require the optional better-sqlite3 native dep.
-    experimental: { sqliteConnector: "native" },
-    build: {
-      markdown: {
-        // Off: it copies the first paragraph into a `description` field, which nothing
-        // here reads. Every file sets its title in frontmatter, so the derived title is not needed either.
-        contentHeading: false,
-        highlight: {
-          // @nuxt/content 3.13 requires the multi-theme object shape for the
-          // `theme` option even when you only ship one theme. A flat
-          // `theme: digitalseraphDark` fails schema validation — it iterates
-          // the theme's keys via Object.entries and tries to resolve each
-          // value as a bundled Shiki theme name.
-          theme: { default: digitalseraphDark },
-          langs: [
-            "ts",
-            "js",
-            "vue",
-            "bash",
-            "shell",
-            "css",
-            "html",
-            "json",
-            "yaml",
-            "md",
-            "diff",
-          ],
-        },
-      },
-    },
+  mdc: {
+    // Bodies are stored already highlighted, so rendering needs no Shiki.
+    highlight: false,
+    // The heading anchors the file-based site rendered: links on h2 to h4 only.
+    headings: { anchorLinks: { h1: false, h2: true, h3: true, h4: true, h5: false, h6: false } },
   },
 
   // _headers only applies to assets. Requests with no asset (404s, server routes) are
@@ -122,8 +79,7 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: "cloudflare_module",
-    // Nitro reads nodejs_compat from wrangler.toml; without it node:crypto is an
-    // unenv stub and @nuxt/content's D1 queries fail on createHash.
+    // Nitro reads nodejs_compat from wrangler.toml.
     cloudflare: { nodeCompat: true },
   },
 });

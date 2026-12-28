@@ -15,12 +15,12 @@ async function run() {
 }
 
 describe("useBoard", () => {
-  beforeEach(() => clearNuxtData("site-board"));
+  beforeEach(() => clearNuxtData("site"));
 
   it("returns the board from /api/content/site", async () => {
     board = BOARD;
     expect((await run()).value).toEqual(BOARD);
-    expect(useNuxtData("site-board").data.value).toBeTruthy();
+    expect(useNuxtData("site").data.value).toBeTruthy();
   });
 
   it("returns null when the site has no board", async () => {

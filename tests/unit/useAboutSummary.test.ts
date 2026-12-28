@@ -29,5 +29,7 @@ describe("useAboutSummary", () => {
   it("returns an empty string when there is no about row", async () => {
     about = null;
     expect((await run()).value).toBe("");
+    // A missing row is content, not a failure: no payload error, so the home page stays cacheable.
+    expect(useNuxtApp().payload._errors["about-summary"] ?? null).toBeNull();
   });
 });

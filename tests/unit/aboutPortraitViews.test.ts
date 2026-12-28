@@ -36,7 +36,7 @@ describe.each(VIEWS)("%s about portrait", (_theme, view) => {
     expect((await mount(view, false)).find(".about-portrait-frame").exists()).toBe(false);
   });
 
-  // @nuxt/content does not fail the build on a schema error, so a cleared Studio field reaches the view.
+  // A cleared portrait field can reach the view, so it must render no frame.
   it("renders no frame when the portrait src is empty", async () => {
     const about = { title: "About", body, portrait: { src: "", alt: "David Miller" } };
     const wrapper = await mountSuspended(view, { props: { about }, global: { stubs } });

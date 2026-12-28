@@ -7,7 +7,7 @@ import type { MinimarkBody } from "#shared/types/content";
 
 const props = defineProps<{ value: { body: MinimarkBody } }>();
 
-// The stored minimark body as a HAST tree, as @nuxt/content rendered it (the toc is not part of it).
+// The stored minimark body as a HAST tree, as the file-based site rendered it (the toc is not part of it).
 const hast = computed(
   () => toHast({ type: "minimark", value: props.value.body.value } as Parameters<typeof toHast>[0]) as MDCRoot,
 );

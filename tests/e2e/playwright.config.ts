@@ -11,7 +11,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     // Every visitor starts on the default (terminal) theme, so the suite does not depend on the
-    // site default in content/site.yml. Specs about the site default
+    // site default in D1 (the seed's site row). Specs about the site default
     // start empty (see themeSwitch.spec.ts); theme specs set their own theme.
     storageState: {
       cookies: [],

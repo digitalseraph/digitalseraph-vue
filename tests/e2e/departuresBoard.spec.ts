@@ -169,7 +169,7 @@ test.describe("departures board", () => {
   test("long single-word name wraps tile by tile instead of overflowing at 320px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await openDeparturesBoard(page);
-    // Grow the name's first word to 16 tiles, as a long site.yml name would.
+    // Grow the name's first word to 16 tiles, as a long board name would.
     await page.locator(".db-board__row--name .db-board__word").first().evaluate((word) => {
       const tile = word.firstElementChild!;
       while (word.children.length < 16) word.append(tile.cloneNode(true));

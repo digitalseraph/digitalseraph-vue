@@ -87,7 +87,7 @@ describe("Workers preset", () => {
     expect(wrangler).toMatch(/^compatibility_flags = \["nodejs_compat"\]$/m);
   });
 
-  it("binds D1 as DB, the binding @nuxt/content uses on Cloudflare", () => {
+  it("binds D1 as DB, the binding the content API reads", () => {
     const block = wrangler.split("[[d1_databases]]")[1] ?? "";
     expect(block).toMatch(/^binding = "DB"$/m);
     expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);

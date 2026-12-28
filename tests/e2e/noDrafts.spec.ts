@@ -18,3 +18,10 @@ for (const slug of DRAFTS) {
     }
   });
 }
+
+// The file-based build published every collection row as a static SQL dump; none may ship any more.
+for (const path of ["/__nuxt_content/writing/sql_dump.txt", "/dump.writing.sql"]) {
+  test(`${path} is a 404`, async ({ request }) => {
+    expect((await request.get(path)).status()).toBe(404);
+  });
+}
