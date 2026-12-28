@@ -1,6 +1,7 @@
 import { createError, defineEventHandler } from "h3";
+import { toIssues } from "../../../../shared/issues";
 import type { PublishResponse } from "../../../../shared/types/admin";
-import { parseBody, publishBodySchema, reply, toIssues } from "../../../utils/adminBodies";
+import { parseBody, publishBodySchema, reply } from "../../../utils/adminBodies";
 import { purgeAfterWrite } from "../../../utils/adminPurge";
 import { readContentRef } from "../../../utils/contentRefParam";
 import { useDb } from "../../../utils/db";

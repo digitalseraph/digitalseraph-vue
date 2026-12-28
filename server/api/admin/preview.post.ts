@@ -1,5 +1,6 @@
 import { defineEventHandler } from "h3";
-import { parseBody, previewBodySchema, reply, toIssues } from "../../utils/adminBodies";
+import { toIssues } from "../../../shared/issues";
+import { parseBody, previewBodySchema, reply } from "../../utils/adminBodies";
 import { MarkdownError, markdownIssue, renderMarkdown } from "../../utils/markdown";
 
 // The publish renderer, so what the editor previews is what a publish stores.

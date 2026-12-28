@@ -3,6 +3,8 @@
    Layout: one bar, then the page. Editor pages (.admin-split) are two columns from 1100px, else stacked, preview last.
    Focus is a 2px outline and targets are at least 32px. Only colour and opacity move, under 150ms,
    and not at all with reduced motion. */
+@import "./admin-form.css";
+
 :root[data-admin] {
   --admin-bg: var(--canvas);
   --admin-panel: var(--canvas-raised);
@@ -13,6 +15,8 @@
   --admin-danger: var(--danger);
   --admin-warning: var(--warning);
   --admin-focus: var(--accent);
+  /* A field's edge, at least 3:1 on both grounds in both modes. */
+  --admin-field-line: color-mix(in srgb, var(--text-dim) 80%, var(--canvas));
 
   --admin-edge: 1.5rem;
   --admin-bar-height: 3rem;

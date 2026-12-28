@@ -1,0 +1,250 @@
+/* The generated form reads like a record sheet: names in a left column, values in the right one. Lists of plain
+   text sit in the value column; groups with fields of their own take the full width under a heading.
+   Widths follow the form's own box, since it is half a page in an editor and a full page elsewhere. */
+.admin-form {
+  container-type: inline-size;
+  max-width: 56rem;
+}
+
+.admin-field,
+.admin-group--row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: start;
+  padding-block: 0.375rem;
+}
+.admin-field__label,
+.admin-group--row > legend {
+  min-height: var(--admin-target);
+  padding-block: 0.375rem;
+  color: var(--admin-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  overflow-wrap: anywhere;
+}
+/* A floated legend is laid out as an ordinary child, so it can be the label column. */
+.admin-group--row > legend {
+  float: left;
+  grid-row: 1 / span 3;
+}
+.admin-field > :not(.admin-field__label),
+.admin-group--row > :not(legend) {
+  grid-column: 2;
+}
+
+.admin-group {
+  min-width: 0;
+}
+/* The rule after a section keeps the next field from reading as part of it. */
+.admin-group--section,
+.admin-group--section + :is(.admin-field, .admin-group--row) {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--admin-line);
+}
+.admin-group--section + :is(.admin-field, .admin-group--row) {
+  padding-top: 0.75rem;
+}
+.admin-group--section > legend {
+  float: left;
+  width: 100%;
+  padding-block: 0.75rem 0.375rem;
+  font-family: var(--font-display);
+  font-size: var(--text-body-l);
+  font-weight: 600;
+}
+.admin-group--section > legend + * {
+  clear: both;
+}
+
+.admin-input,
+.admin-checkbox {
+  border: 1px solid var(--admin-field-line);
+  border-radius: var(--radius-sm);
+  background: var(--admin-panel);
+  color: var(--admin-text);
+}
+.admin-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--admin-target);
+  padding: 0.1875rem 0.5rem;
+}
+textarea.admin-input {
+  resize: vertical;
+  field-sizing: content;
+}
+.admin-field--textarea .admin-input {
+  min-height: 5rem;
+}
+.admin-field--number .admin-input,
+.admin-field--date .admin-input,
+.admin-field--select .admin-input {
+  width: 12rem;
+  max-width: 100%;
+}
+.admin-input:hover,
+.admin-checkbox:hover {
+  border-color: var(--admin-text);
+}
+/* The thicker edge says it without colour. */
+.admin-input[aria-invalid],
+.admin-checkbox[aria-invalid] {
+  border-color: var(--admin-danger);
+  box-shadow: inset 0 0 0 1px var(--admin-danger);
+}
+
+.admin-checkbox {
+  display: grid;
+  place-items: center;
+  width: var(--admin-target);
+  height: var(--admin-target);
+  appearance: none;
+  cursor: pointer;
+}
+.admin-checkbox:checked::before {
+  content: "✓";
+  color: var(--admin-accent);
+  font-weight: 700;
+}
+
+.admin-errors {
+  padding-block: 0.25rem;
+  color: var(--admin-danger);
+  font-size: 0.875rem;
+}
+.admin-form__issues {
+  margin-block: 1rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--admin-danger);
+  color: var(--admin-danger);
+}
+.admin-form__issues ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.admin-list__item {
+  position: relative;
+}
+.admin-list__item[data-dragged] {
+  opacity: 0.4;
+}
+/* Where the dragged item will land. */
+.admin-list__item[data-drop]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--admin-accent);
+}
+.admin-list__item[data-drop="before"]::after {
+  top: -1px;
+}
+.admin-list__item[data-drop="after"]::after {
+  bottom: -1px;
+}
+
+.admin-text-item {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  padding-block: 0.125rem;
+}
+.admin-text-item__label {
+  padding-block: 0.375rem;
+  color: var(--admin-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+.admin-text-item .admin-errors {
+  grid-column: 2;
+}
+
+.admin-object-item {
+  padding-block: 0.5rem 1rem;
+}
+.admin-list__item + .admin-list__item .admin-object-item {
+  border-top: 1px solid var(--admin-line);
+}
+.admin-object-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.admin-object-item__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.admin-tools {
+  display: flex;
+}
+.admin-tools__button {
+  display: grid;
+  place-items: center;
+  width: var(--admin-target);
+  height: var(--admin-target);
+  color: var(--admin-muted);
+  cursor: pointer;
+}
+.admin-tools__button:hover {
+  color: var(--admin-text);
+}
+.admin-tools__button--remove {
+  font-size: 1.25rem;
+}
+.admin-tools__button--remove:hover {
+  color: var(--admin-danger);
+}
+.admin-tools__button:disabled {
+  opacity: 0.35;
+  color: var(--admin-muted);
+  cursor: default;
+}
+.admin-tools__handle {
+  cursor: grab;
+}
+.admin-tools__button:focus-visible,
+.admin-group__add:focus-visible {
+  outline-offset: -2px;
+}
+
+.admin-group__add {
+  justify-self: start;
+  min-height: var(--admin-target);
+  color: var(--admin-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+/* Too narrow for two columns: the name goes above its value. */
+@container (max-width: 30rem) {
+  .admin-field,
+  .admin-group--row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-field > :not(.admin-field__label),
+  .admin-group--row > :not(legend) {
+    grid-column: 1;
+  }
+  .admin-field__label,
+  .admin-group--row > legend {
+    min-height: 0;
+    padding-block: 0 0.25rem;
+  }
+  .admin-group--row > legend {
+    grid-row: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-input,
+  .admin-checkbox,
+  .admin-tools__button,
+  .admin-list__item {
+    transition-property: color, border-color, opacity;
+    transition-duration: 120ms;
+  }
+}

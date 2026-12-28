@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 import { SINGLETON_ID, work, writing, type Draft, type site } from "../db/schema";
+import { toIssues } from "../../shared/issues";
 import type {
   AdminListItem,
   AdminLists,
@@ -9,7 +10,6 @@ import type {
   SaveDraftResult,
 } from "../../shared/types/admin";
 import type { ContentRef } from "../../shared/types/content";
-import { toIssues } from "./adminBodies";
 import type { Db } from "./db";
 import { targetFor, type Target } from "./publish";
 

@@ -94,6 +94,20 @@ describe("import SQL", () => {
     }
   });
 
+  it("refuses a project with a javascript: link", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "import-"));
+    try {
+      await cp(FIXTURES, dir, { recursive: true });
+      await writeFile(
+        join(dir, "work/01-alpha.md"),
+        "---\ntitle: A\nyear: 2024\nrole: r\nstack: []\nsummary: s\nlinks:\n  repo: javascript:alert(1)\n---\n\nBody.\n",
+      );
+      await expect(readContentDir(dir)).rejects.toThrow(/work\/01-alpha\.md\n\s+- links\.repo: link must be/);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  });
+
   it("names every invalid file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "import-"));
     try {

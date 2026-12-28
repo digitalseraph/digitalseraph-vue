@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+// Keeps javascript: and other schemes out of the public links. A browser reads a second slash, or a
+// backslash, as the start of another host, and drops tabs and newlines, so a path allows none of them.
+const SITE_PATH = /^\/(?![/\\])\S*$/;
+const WEB_URL = /^https?:\/\/\S+$/i;
+
+const linkSchema = z
+  .string()
+  .refine(
+    (link) => SITE_PATH.test(link) || (WEB_URL.test(link) && URL.canParse(link)),
+    "link must be an http:// or https:// URL, or a path that starts with one /",
+  );
+
 export const workSchema = z.object({
   title: z.string(),
   year: z.number(),
@@ -9,9 +21,9 @@ export const workSchema = z.object({
   featured: z.boolean().default(false),
   summary: z.string(),
   links: z.object({
-    live: z.string().optional(),
-    repo: z.string().optional(),
-    writeup: z.string().optional(),
+    live: linkSchema.optional(),
+    repo: linkSchema.optional(),
+    writeup: linkSchema.optional(),
   }).optional(),
 });
 

@@ -1,5 +1,6 @@
 import { getQuery, readBody, setResponseStatus, type H3Event } from "h3";
 import { z } from "zod";
+import { toIssues } from "../../shared/issues";
 import type { Issue } from "../../shared/types/admin";
 
 export const MAX_BODY_MD = 200_000;
@@ -36,14 +37,6 @@ export const baseQuerySchema = z.object({
       .pipe(z.number().int()),
   ]),
 });
-
-/** Zod issues in the shape the editor shows under its fields. */
-export function toIssues(issues: readonly z.core.$ZodIssue[]): Issue[] {
-  return issues.map((i) => ({
-    path: i.path.map((p) => (typeof p === "number" ? p : String(p))),
-    message: i.message,
-  }));
-}
 
 /** Sets the status and returns the body, for answers that are data and not thrown errors. */
 export function reply<T>(event: H3Event, status: number, body: T): T {

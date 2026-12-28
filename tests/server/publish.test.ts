@@ -82,6 +82,19 @@ describe("publish", () => {
     expect(row).toMatchObject({ status: "draft", draft, draftUpdatedAt: edited, publishedAt: null });
   });
 
+  it("returns invalid for a javascript: link and leaves the project unpublished", async () => {
+    const data = { title: "J", year: 2021, role: "r", stack: [], summary: "s", links: { live: "javascript:alert(1)" } };
+    await db.insert(work).values({
+      slug: "j",
+      draft: { data, bodyMd: "Body" },
+      draftUpdatedAt: edited,
+    });
+    const result = await publish(db, { type: "work", slug: "j" }, now);
+    expect(result).toMatchObject({ ok: false, reason: "invalid", issues: [{ path: ["links", "live"] }] });
+    const [row] = await db.select().from(work).where(eq(work.slug, "j"));
+    expect(row).toMatchObject({ status: "draft", links: null });
+  });
+
   it("returns invalid for a body that fails to render and publishes nothing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const draft = { data: postData, bodyMd: ">".repeat(101) + " too deep" };

@@ -15,6 +15,39 @@ describe("workSchema", () => {
     const { featured: _featured, ...data } = frontmatter("tests/fixtures/content/work/01-alpha.md");
     expect(workSchema.parse(data).featured).toBe(false);
   });
+
+  const withLinks = (links: Record<string, string>) =>
+    workSchema.safeParse({ ...frontmatter("tests/fixtures/content/work/01-alpha.md"), links });
+
+  it.each(["https://example.com", "http://example.com/a?b=c#d", "HTTPS://example.com", "/writing/jump", "/"])(
+    "accepts the link %s",
+    (link) => {
+      expect(withLinks({ live: link, repo: link, writeup: link }).success).toBe(true);
+    },
+  );
+
+  // Browsers drop tabs and newlines from an address, so "/<tab>/evil.test" would leave the site too.
+  it.each([
+    "javascript:alert(1)",
+    " javascript:alert(1)",
+    "data:text/html,x",
+    "ftp://example.com",
+    "example.com",
+    "//evil.test",
+    "/\\evil.test",
+    "/\t/evil.test",
+    "/a\nb",
+    "https://",
+    "",
+  ])("rejects the link %j in every field", (link) => {
+    const result = withLinks({ live: link, repo: link, writeup: link });
+    expect(result.error?.issues.map(({ path, message }) => [path.join("."), message])).toEqual(
+      ["links.live", "links.repo", "links.writeup"].map((path) => [
+        path,
+        "link must be an http:// or https:// URL, or a path that starts with one /",
+      ]),
+    );
+  });
 });
 
 describe("writingSchema", () => {
