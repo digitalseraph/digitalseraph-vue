@@ -109,6 +109,12 @@ jobs:
       - name: Install Playwright system dependencies
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
+      # Dummy Studio secrets so /_studio has a sign-in provider (wrangler dev reads .dev.vars).
+      - name: Write dummy .dev.vars
+        run: |
+          printf '%s\n' NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID=test-client-id \
+            NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET=test-client-secret \
+            NUXT_STUDIO_AUTH_GITHUB_MODERATORS=moderator@example.com > .dev.vars
       - run: pnpm test:e2e:worker
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: failure()
@@ -128,11 +134,16 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      # Dummy Studio secrets: noSecretsInBuild checks none of them reach the public output.
       - run: pnpm build
+        env:
+          NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID: test-client-id
+          NUXT_STUDIO_AUTH_GITHUB_CLIENT_SECRET: test-client-secret
+          NUXT_STUDIO_AUTH_GITHUB_MODERATORS: moderator@example.com
       - name: Check route JS budget
         run: node scripts/check-route-budget.mjs .output/public/index.html 122880
       - name: Check build output
-        run: pnpm exec vitest run tests/unit/buildOutput.test.ts
+        run: pnpm exec vitest run tests/unit/buildOutput.test.ts tests/unit/noSecretsInBuild.test.ts tests/unit/studioDocument.test.ts
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: static-output

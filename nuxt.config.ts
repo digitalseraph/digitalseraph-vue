@@ -27,7 +27,45 @@ export default defineNuxtConfig({
     "@pinia/nuxt",
     "@nuxt/content",
     "@nuxt/eslint",
+    "nuxt-studio",
+    // @nuxt/content's preview template (bundled into Studio's client code) carries each
+    // collection source's absolute `cwd`. Studio never reads it; make it repo-relative
+    // so the public output holds no local paths.
+    (_options, nuxt) => {
+      // @nuxt/content adds the template late (schema:resolved); patch it just before generation.
+      nuxt.hook("app:templates", () => {
+        const preview = nuxt.options.build.templates.find((t) => t.filename === "content/preview.mjs");
+        if (!preview?.getContents || preview.getContents.name === "relativeCwd") return;
+        const original = preview.getContents;
+        preview.getContents = async function relativeCwd(data) {
+          return (await original(data)).replaceAll(JSON.stringify(nuxt.options.rootDir).slice(1, -1) + "/", "");
+        };
+      });
+    },
   ],
+
+  studio: {
+    route: "/_studio",
+    repository: {
+      provider: "github",
+      owner: "digitalseraph",
+      repo: "digitalseraph-vue",
+      // Prerendered pages bake public config at build time, so the branch
+      // must be chosen here; a runtime-only env var never reaches the client.
+      branch: process.env.NUXT_PUBLIC_STUDIO_REPOSITORY_BRANCH || "master",
+      rootDir: "",
+      // Public repo: GitHub login asks for public_repo, not repo (all private repos).
+      private: false,
+    },
+    git: { commit: { messagePrefix: "content:" } },
+  },
+
+  // nuxt-studio defaults media.publicUrl to the absolute path of public/ (used as an
+  // fs dir by its dev image server) and ships it in the public runtime config.
+  // Workers have no fs, so production builds use a site-relative value instead.
+  $production: {
+    studio: { media: { publicUrl: "/" } },
+  },
 
   css: ["~/assets/css/main.css"],
 
@@ -86,6 +124,10 @@ export default defineNuxtConfig({
     experimental: { sqliteConnector: "native" },
     build: {
       markdown: {
+        // Off: it copies the first paragraph into a `description` field, which nothing
+        // here reads but Studio writes into the frontmatter on every save. Every file
+        // sets its title in frontmatter, so the derived title is not needed either.
+        contentHeading: false,
         highlight: {
           // @nuxt/content 3.13 requires the multi-theme object shape for the
           // `theme` option even when you only ship one theme. A flat
@@ -115,6 +157,9 @@ export default defineNuxtConfig({
   // answered by the Worker, so it sends the same security headers, read from _headers.
   routeRules: {
     "/**": { headers: readHeaderRule(readFileSync(headersFile, "utf8"), "/*") },
+    // The editor is not a page for search engines (merged with the headers above).
+    "/_studio": { headers: { "X-Robots-Tag": "noindex, nofollow" } },
+    "/_studio/**": { headers: { "X-Robots-Tag": "noindex, nofollow" } },
   },
 
   nitro: {
@@ -126,6 +171,8 @@ export default defineNuxtConfig({
       crawlLinks: true,
       // 404.html is the assets 404 page (not_found_handling = "404-page").
       routes: ["/", "/404.html", "/feed.xml", "/sitemap.xml"],
+      // Studio's routes are server-rendered by the Worker, never prerendered.
+      ignore: ["/_studio", "/__nuxt_studio"],
     },
   },
 });

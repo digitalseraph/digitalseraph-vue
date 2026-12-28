@@ -23,6 +23,10 @@ describe.skipIf(!existsSync(publicDir))(".output/public after pnpm build", () =>
     expect(hashes).toContain(pinned);
   });
 
+  it("ships public/_headers unchanged (Nitro's own rules are dropped)", () => {
+    expect(read("_headers")).toBe(readFileSync(resolve(process.cwd(), "public/_headers"), "utf8"));
+  });
+
   it("has one _headers rule per path pattern", () => {
     // A rule's pattern is an unindented, non-comment line.
     const patterns = read("_headers")
