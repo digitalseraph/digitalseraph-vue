@@ -6,9 +6,11 @@ Never put secret values in a file, a commit or a chat. Type them at the `wrangle
 
 ## Order warning
 
-Do **not** merge `feat/admin-studio` into `master` until steps 2 to 4 are done (D1 id in `wrangler.toml`, dashboard build command, Worker secrets). Otherwise the auto-deploy builds with the all-zero placeholder D1 id.
+Do the steps in this order: (1) OAuth app, (2) D1 database and id, (3) Worker secrets, (4) dashboard build command, then merge.
 
-Before pushing any branch, check in the Cloudflare dashboard whether Workers Builds builds non-production branches (preview builds). If it does, a branch push builds with the placeholder id.
+Do **not** merge `feat/admin-studio` into `master` until steps 2 and 3 are done and the build command is changed. Otherwise the auto-deploy builds with the all-zero placeholder D1 id.
+
+Check in the Cloudflare dashboard whether Workers Builds builds non-production branches (preview builds). If it does, any branch push also builds, with the old dashboard build command and the placeholder id. Do step 2 (the D1 id) before the first push.
 
 Local `master` lacks a Studio test commit (`57ce5bd`) and its revert (`1b082d7`) that exist on GitHub `master`. Before pushing, run `git fetch origin && git checkout master && git merge origin/master`. The net content change is zero.
 
@@ -22,7 +24,7 @@ GitHub, Settings, Developer settings, OAuth Apps, New OAuth App.
   - `https://digitalseraph.com/__nuxt_studio/auth/github`
   - `http://localhost:3000/__nuxt_studio/auth/github`
 
-Generate a client secret. Keep the client ID and secret for step 4.
+Generate a client secret. Keep the client ID and secret for step 3.
 
 ## 2. Create the D1 database
 
@@ -30,20 +32,15 @@ Generate a client secret. Keep the client ID and secret for step 4.
 pnpm exec wrangler d1 create digitalseraph-vue-content
 ```
 
-Copy the `database_id` it prints. Replace the placeholder `00000000-0000-0000-0000-000000000000` in `wrangler.toml` (`[[d1_databases]]`, binding `DB`) and open a small PR for it. No manual fill step: @nuxt/content fills the empty database on the first request.
+Copy the `database_id` it prints. Edit `wrangler.toml` by hand: replace the placeholder `00000000-0000-0000-0000-000000000000` (`[[d1_databases]]`, binding `DB`).
 
-## 3. Switch the Workers Builds settings
+Commit that change on `feat/admin-studio` (or in a PR into it). Do **not** open a PR to `master`: `master` still has the static `wrangler.toml`, and a merge there would auto-deploy.
 
-Cloudflare dashboard, Workers, `digitalseraph-vue`, Settings, Builds.
+No manual fill step: @nuxt/content fills the empty database on the first request.
 
-- Build command: `pnpm build` (was `pnpm generate`)
-- Deploy command: `npx wrangler deploy`
-- Node version: 24
-- Root directory: repo root
+## 3. Set the Worker secrets
 
-Do not set `NUXT_PUBLIC_STUDIO_REPOSITORY_BRANCH` in production. Studio commits to the branch baked in at build time, and it defaults to `master`. Also check that no Git integration CI variables override the Studio repository.
-
-## 4. Set the Worker secrets
+The production Worker `digitalseraph-vue` already exists (it serves the static site), so the secrets can be set now. `secret put` on the live static Worker creates a new version of the current code, which is harmless.
 
 Four secrets. Run each, then type the value at the prompt:
 
@@ -57,15 +54,26 @@ pnpm exec wrangler secret put NUXT_STUDIO_AUTH_SESSION_SECRET
 - `..._MODERATORS`: your GitHub account email, `<your GitHub email>`. A comma-separated list is allowed.
 - `..._SESSION_SECRET`: at least 32 random characters. Generate one with `openssl rand -base64 48`. Rotating it signs everyone out.
 
+If `wrangler secret put` refuses on the assets-only Worker, set the secrets in the dashboard instead (Worker, Settings, Variables and secrets), still before merging.
+
 Without all four, the guard (`server/utils/studioGuard.ts`) makes `/_studio` return 503. This is by design: Studio fails closed. The reason is in the Worker log as `[studio-guard] Studio disabled: ...`.
 
-`wrangler secret put` needs the Worker to exist. If the first deploy has not happened yet, deploy once (the guard keeps Studio off), then set the secrets.
+## 4. Switch the build command and merge
 
-## 5. Merge and deploy
+Change the dashboard build settings immediately before the merge, not ahead of time. Until the merge, builds of the old `master` would run `pnpm build` on old code.
 
-Merge `feat/admin-studio` into `master`. Workers Builds builds and deploys.
+Cloudflare dashboard, Workers, `digitalseraph-vue`, Settings, Builds.
 
-## 6. Checklist after deploy
+- Build command: `pnpm build` (was `pnpm generate`)
+- Deploy command: `npx wrangler deploy`
+- Node version: 24
+- Root directory: repo root
+
+Do not set `NUXT_PUBLIC_STUDIO_REPOSITORY_BRANCH` in production. Studio commits to the branch baked in at build time, and it defaults to `master`. Also check that no Git integration CI variables override the Studio repository.
+
+Then merge `feat/admin-studio` into `master`. Workers Builds builds and deploys.
+
+## 5. Checklist after deploy
 
 Public pages and headers:
 
@@ -133,7 +141,7 @@ A secret is missing or invalid. Run `pnpm exec wrangler tail digitalseraph-vue` 
 
 ## Cleanup after production works
 
-Spike leftovers:
+Spike leftovers. Double check each name before confirming; `wrangler delete` cannot be undone.
 
 ```bash
 pnpm exec wrangler delete --name digitalseraph-vue-studio-spike
