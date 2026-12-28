@@ -37,7 +37,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "@vue/test-utils": "^2.5.1",
     "eslint": "^10.17.0",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "serve": "^14.2.8",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
@@ -48,11 +48,17 @@
   },
   "pnpm": {
     "overrides": {
-      "@tailwindcss/typography>postcss-selector-parser": "^7.1.6",
+      "@tailwindcss/typography>postcss-selector-parser": "^7.1.8",
+      "postcss-selector-parser@>=7.0.0 <7.1.8": "^7.1.8",
+      "glob@>=13.0.0 <13.0.7": "^13.0.7",
+      "minimatch@>=10.0.0 <11.0.8": "^11.0.28",
       "cross-spawn@<7.1.1": "7.1.1",
       "ws@>=8.0.0 <8.23.0": "8.23.0",
       "tar@<8.0.2": "8.0.2",
       "zod@<4.6.6": "4.6.6"
-    }
+    },
+    "ignoredOptionalDependencies": [
+      "ipx"
+    ]
   }
 }
