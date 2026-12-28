@@ -87,6 +87,22 @@ describe("publish", () => {
     expect(await publish(db, { type: "writing", slug: "done" })).toEqual({ ok: false, reason: "no-draft" });
   });
 
+  it("returns conflict when base is not the draft's stamp, and publishes nothing", async () => {
+    await db.insert(writing).values({ slug: "stale", draft: { data: postData }, draftUpdatedAt: edited });
+    const ref = { type: "writing", slug: "stale" } as const;
+    expect(await publish(db, ref, now, edited.getTime() - 1)).toEqual({ ok: false, reason: "conflict" });
+    expect(await publish(db, ref, now, null)).toEqual({ ok: false, reason: "conflict" });
+    expect((await readPost("stale")).status).toBe("draft");
+    expect(await publish(db, ref, now, edited.getTime())).toEqual({ ok: true, publishedAt: now });
+  });
+
+  it("matches a null base against a draft with no stamp, and no-draft wins over base", async () => {
+    await db.insert(writing).values({ slug: "nostamp", draft: { data: postData } });
+    const ref = { type: "writing", slug: "nostamp" } as const;
+    expect(await publish(db, ref, now, null)).toEqual({ ok: true, publishedAt: now });
+    expect(await publish(db, ref, now, 123)).toEqual({ ok: false, reason: "no-draft" });
+  });
+
   it("returns not-found", async () => {
     expect(await publish(db, { type: "work", slug: "ghost" })).toEqual({ ok: false, reason: "not-found" });
     expect(await publish(db, { type: "site" })).toEqual({ ok: false, reason: "not-found" });

@@ -9,6 +9,7 @@ import type {
   SaveDraftResult,
 } from "../../shared/types/admin";
 import type { ContentRef } from "../../shared/types/content";
+import { toIssues } from "./adminBodies";
 import type { Db } from "./db";
 import { targetFor, type Target } from "./publish";
 
@@ -101,13 +102,9 @@ export async function listItems(db: Db): Promise<AdminLists> {
   };
 }
 
-function toIssues(t: Target, data: unknown): Issue[] {
+function draftIssues(t: Target, data: unknown): Issue[] {
   const parsed = t.schema.safeParse(data);
-  if (parsed.success) return [];
-  return parsed.error.issues.map((i) => ({
-    path: i.path.map((p) => (typeof p === "number" ? p : String(p))),
-    message: i.message,
-  }));
+  return parsed.success ? [] : toIssues(parsed.error.issues);
 }
 
 /**
@@ -127,7 +124,7 @@ export async function saveDraft(
   const { base, basePublishedAt } = input;
   const stamp = new Date(Math.max(now.getTime(), (base ?? Number.NEGATIVE_INFINITY) + 1));
   const draft: AnyDraft = { data: input.data, bodyMd: input.bodyMd };
-  const issues = toIssues(t, input.data);
+  const issues = draftIssues(t, input.data);
   const ok = { ok: true, draftUpdatedAt: stamp.getTime(), issues } as const;
 
   const updated = await db

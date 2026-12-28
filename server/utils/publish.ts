@@ -74,12 +74,21 @@ async function readDraft(db: Db, t: Target): Promise<DraftRow | undefined> {
  * Validates and renders the draft, then moves it into the published columns in one UPDATE.
  * The UPDATE only matches if `draft_updated_at` is unchanged since the read, so a save that
  * lands in between is never silently published or lost.
+ * When `base` is given it is the stamp the editor last saw: any other stamp is a conflict, so a
+ * draft saved elsewhere is not published unseen. Comparing right after the read is enough, since
+ * the UPDATE is guarded by the stamp it read.
  */
-export async function publish(db: Db, ref: ContentRef, now: Date = new Date()): Promise<PublishResult> {
+export async function publish(
+  db: Db,
+  ref: ContentRef,
+  now: Date = new Date(),
+  base?: number | null,
+): Promise<PublishResult> {
   const t = targetFor(ref);
   const row = await readDraft(db, t);
   if (!row) return { ok: false, reason: "not-found" };
   if (!row.draft) return { ok: false, reason: "no-draft" };
+  if (base !== undefined && (row.draftUpdatedAt?.getTime() ?? null) !== base) return { ok: false, reason: "conflict" };
 
   const parsed = t.schema.safeParse(row.draft.data);
   if (!parsed.success) return { ok: false, reason: "invalid", issues: parsed.error.issues };
