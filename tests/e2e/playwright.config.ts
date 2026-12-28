@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 // Override with E2E_PORT when the port is taken by another server.
 const port = Number(process.env.E2E_PORT ?? 3000);
+// The broken-d1 project's Worker, on a D1 with the work table dropped (pnpm e2e:db:broken).
+const brokenPort = port + 1;
 
 export default defineConfig({
   testDir: ".",
@@ -21,15 +23,31 @@ export default defineConfig({
   },
   // Runs the built Worker (`pnpm build` first; CI downloads the artifact) with a freshly
   // migrated and seeded local D1 in .wrangler/e2e.
-  webServer: {
-    command: `pnpm e2e:db && pnpm exec wrangler dev --port ${port} --persist-to .wrangler/e2e`,
-    url: `http://localhost:${port}`,
-    cwd: "../..", // repo root, so .output and wrangler.toml resolve
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `pnpm e2e:db && pnpm exec wrangler dev --port ${port} --persist-to .wrangler/e2e`,
+      url: `http://localhost:${port}`,
+      cwd: "../..", // repo root, so .output and wrangler.toml resolve
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `pnpm e2e:db:broken && pnpm exec wrangler dev --port ${brokenPort} --persist-to .wrangler/e2e-broken`,
+      url: `http://localhost:${brokenPort}`,
+      cwd: "../..",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
   retries: process.env.CI ? 2 : 0,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" }, testIgnore: "brokenD1.spec.ts" },
+    {
+      name: "broken-d1",
+      use: { browserName: "chromium", baseURL: `http://localhost:${brokenPort}` },
+      testMatch: "brokenD1.spec.ts",
+    },
+  ],
 });

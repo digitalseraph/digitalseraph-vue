@@ -26,6 +26,15 @@ test("an unknown path shows the 404 page", async ({ page }) => {
   await expect(page.getByText("No such file or directory")).toBeVisible();
 });
 
+// An error page is never stored, or the next visitor would get it with a 200.
+test("a 404 page is not stored in the edge cache", async ({ request }) => {
+  for (let i = 0; i < 2; i++) {
+    const res = await request.get("/nope", { headers: { accept: "text/html" } });
+    expect(res.status()).toBe(404);
+    expect(res.headers()["x-edge-cache"]).toBeUndefined();
+  }
+});
+
 // No asset matches, so the Worker answers: it must send what _headers sends for assets.
 test("a 404 from the Worker carries the site's security headers", async ({ request }) => {
   const res = await request.get("/nope");
