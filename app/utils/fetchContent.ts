@@ -1,3 +1,5 @@
+import type { Ref } from "vue";
+
 /**
  * GET a content API URL. On the server the call runs in-process, and a bare `$fetch` would drop
  * the page request's context, Cloudflare bindings (D1) included; `useRequestFetch` forwards it.
@@ -16,4 +18,14 @@ export async function fetchOrNull<T>(url: string): Promise<T | null> {
     if ((error as { statusCode?: number })?.statusCode === 404) return null;
     throw error;
   }
+}
+
+/**
+ * Turns a failed content read into a fatal error page with its status (500 for a D1 failure),
+ * so a page never answers 200 with missing content or a 404 for an item that may exist.
+ */
+export function throwIfLoadFailed(error: Ref<unknown>): void {
+  if (!error.value) return;
+  const statusCode = (error.value as { statusCode?: number }).statusCode ?? 500;
+  throw createError({ statusCode, statusMessage: "Content failed to load", fatal: true });
 }
