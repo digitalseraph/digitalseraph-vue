@@ -1,6 +1,9 @@
 ---
 title: About
 summary: Senior Full-Stack Engineer with 10+ years shipping software across healthcare, fintech, e-commerce, and media.
+portrait:
+  src: /images/portrait.webp
+  alt: David Miller
 ---
 
 I'm a Senior Full-Stack Engineer with 10+ years leading production work across healthcare, fintech, e-commerce, and media. I've shipped at every layer of the stack — Vue and React front ends, PHP/Laravel and Node/.NET back ends, AWS and GKE infrastructure, Docker environments, and CI/CD pipelines — and I've earned HIPAA certification on a regulated behavioral-health platform along the way.

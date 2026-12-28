@@ -1,4 +1,4 @@
-import { defineCollection, defineContentConfig, z } from "@nuxt/content";
+import { defineCollection, defineContentConfig, property, z } from "@nuxt/content";
 import { THEME_IDS } from "./app/themes/ids";
 
 // Drafts live in writing/_drafts/. @nuxt/content writes every collection row into the
@@ -11,7 +11,16 @@ export default defineContentConfig({
       type: "page",
       source: "about.md",
       // The summary is the Living type hero lead.
-      schema: z.object({ summary: z.string() }),
+      // The portrait is shown on the About page in every theme.
+      schema: z.object({
+        summary: z.string(),
+        // min(1): a cleared Studio field must fail the build, not render a broken image.
+        // property() is how @nuxt/content attaches Studio editor metadata to a zod 4 schema.
+        portrait: z.object({
+          src: property(z.string().min(1)).editor({ input: "media" }),
+          alt: z.string().min(1),
+        }).optional(),
+      }),
     }),
     work: defineCollection({
       type: "page",

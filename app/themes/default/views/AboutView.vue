@@ -15,6 +15,20 @@ defineProps<{ about?: AboutCollectionItem | null }>();
       </article>
 
       <aside class="space-y-8 lg:sticky lg:top-20 lg:self-start">
+        <div v-if="about?.portrait?.src">
+          <div class="font-mono text-mono text-[var(--accent)] tracking-[0.2em] uppercase mb-3">$ cat portrait.webp</div>
+          <div class="about-portrait-frame rounded-md border border-[var(--accent)] overflow-hidden max-w-[280px] lg:max-w-none">
+            <img
+              class="about-portrait"
+              :src="about.portrait.src"
+              :alt="about.portrait.alt"
+              width="800"
+              height="1000"
+              decoding="async"
+            >
+          </div>
+        </div>
+
         <div class="rounded-md border border-[var(--accent)] bg-[var(--canvas-raised)] p-4 font-mono text-mono">
           <div class="text-[var(--accent)] tracking-[0.2em] uppercase mb-3">$ cat now.md</div>
           <dl class="space-y-2">
@@ -90,3 +104,25 @@ v-for="s in ['Vue 3','TypeScript','PHP/Laravel','AWS','GKE','Docker','Kubernetes
     </div>
   </section>
 </template>
+
+<style scoped>
+.about-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+/* Printed top to bottom in line-sized steps, like terminal output. */
+@media (prefers-reduced-motion: no-preference) {
+  .about-portrait {
+    animation: about-portrait-print 900ms steps(12, end) both;
+  }
+}
+
+@keyframes about-portrait-print {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+</style>

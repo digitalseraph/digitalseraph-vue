@@ -20,7 +20,7 @@ useHead({
         "@type": "Person",
         name: "David Miller",
         url: "https://digitalseraph.com",
-        image: "https://digitalseraph.com/og/site.svg",
+        image: portraitUrl(about.value?.portrait),
         jobTitle: "Senior Software Engineer III",
         worksFor: {
           "@type": "Organization",
