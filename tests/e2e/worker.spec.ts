@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { readHeaderRule } from "../../app/utils/headersFile";
+
+// The site-wide security headers, as public/_headers sets them for assets.
+const securityHeaders = readHeaderRule(readFileSync("public/_headers", "utf8"), "/*");
 
 // Worker project only: the built Worker under `wrangler dev`, assets included.
 test("/ is served", async ({ request }) => {
@@ -18,4 +23,17 @@ test("an unknown path shows the 404 page", async ({ page }) => {
   const res = await page.goto("/nope");
   expect(res?.status()).toBe(404);
   await expect(page.getByText("No such file or directory")).toBeVisible();
+});
+
+// No asset matches, so the Worker answers: it must send what _headers sends for assets.
+test("a 404 from the Worker carries the site's security headers", async ({ request }) => {
+  const res = await request.get("/nope");
+  expect(res.status()).toBe(404);
+  const headers = res.headers();
+  expect(Object.keys(securityHeaders)).toContain("Content-Security-Policy-Report-Only");
+  expect(Object.keys(securityHeaders)).toContain("Strict-Transport-Security");
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    expect(headers[name.toLowerCase()], name).toBe(value);
+  }
+  expect(headers["content-security-policy"]).toBeUndefined();
 });

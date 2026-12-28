@@ -4,12 +4,15 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { HEAD_SCRIPT } from "./app/themes/headScript";
 import { readSiteTheme } from "./app/themes/siteSettings";
+import { readHeaderRule } from "./app/utils/headersFile";
 import digitalseraphDarkRaw from "./app/assets/shiki/digitalseraph-dark.json";
 // Deep-clone the raw JSON. Without this, @nuxt/content's config serialization
 // (via klona) crashes with "Maximum call stack size exceeded" because Shiki
 // mutates the imported module object with circular references during theme
 // normalization.
 const digitalseraphDark = JSON.parse(JSON.stringify(digitalseraphDarkRaw));
+
+const headersFile = fileURLToPath(new URL("./public/_headers", import.meta.url));
 
 // Build-time default theme; a bad value fails the build.
 const siteTheme = readSiteTheme(
@@ -64,12 +67,11 @@ export default defineNuxtConfig({
     // to _headers, including a second /_nuxt/builds/* that overrides ours.
     // public/_headers is the source of truth: restore it after Nitro writes.
     "nitro:init"(nitro) {
-      nitro.hooks.hook("compiled", () =>
-        copyFile(
-          fileURLToPath(new URL("./public/_headers", import.meta.url)),
-          `${nitro.options.output.publicDir}/_headers`,
-        ),
-      );
+      // compiled also fires on every dev rebundle, when there is no .output to write to.
+      if (nitro.options.dev) return;
+      nitro.hooks.hook("compiled", async () => {
+        await copyFile(headersFile, `${nitro.options.output.publicDir}/_headers`);
+      });
     },
   },
 
@@ -107,6 +109,12 @@ export default defineNuxtConfig({
         },
       },
     },
+  },
+
+  // _headers only applies to assets. Requests with no asset (404s, server routes) are
+  // answered by the Worker, so it sends the same security headers, read from _headers.
+  routeRules: {
+    "/**": { headers: readHeaderRule(readFileSync(headersFile, "utf8"), "/*") },
   },
 
   nitro: {

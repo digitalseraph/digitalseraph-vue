@@ -13,7 +13,7 @@ A neo-tech terminal aesthetic over a prerendered Nuxt 4 SPA: custom phosphor-gre
 - **Syntax highlighting** — custom phosphor-green Shiki theme
 - **Motion** — the project's own composables (`useScrollY`, `useParallax`, `useReveal`, `useTyping`)
 - **Testing** — Vitest (unit + component via `mountSuspended`), Playwright (E2E)
-- **Deploy** — Cloudflare Workers + Static Assets via `wrangler.toml`
+- **Deploy** — Cloudflare Workers (Nitro `cloudflare_module`) with prerendered pages as static assets, via `wrangler.toml`
 - **CI** — GitHub Actions (unit, E2E, static build, Lighthouse CI with a11y = 100 strict)
 
 ## Develop
@@ -28,7 +28,7 @@ Opens at http://localhost:3000.
 ## Build
 
 ```bash
-pnpm generate   # static output in .output/public
+pnpm build   # Worker in .output/server, prerendered pages in .output/public
 ```
 
 ## Tests
@@ -38,28 +38,37 @@ pnpm test:unit   # vitest: 49 unit + 4 component tests
 pnpm test:e2e    # playwright: 14 E2E scenarios across smoke + résumé terminal
 ```
 
-## Deploy (Cloudflare Workers + Static Assets)
+## Deploy (Cloudflare Workers)
 
-The production site deploys from `master` via the Cloudflare Workers integration.
-To deploy from CLI:
+> **Do not deploy this build to production yet.** `wrangler.toml` binds D1 as `DB` with a
+> placeholder `database_id`. Production deploys wait for the Studio production runbook
+> (`docs/runbooks/studio-production.md`, added in a later task), which creates the database,
+> fills in the id and switches the Cloudflare build to `pnpm build`.
+
+`pnpm build` writes a Worker (`main = "./.output/server/index.mjs"`) and the prerendered
+site (`[assets] directory = "./.output/public"`). Prerendered pages are served as assets
+without running the Worker; requests with no asset (404s, @nuxt/content queries) run the
+Worker, which sends the same security headers as the `/*` rule in `public/_headers`.
+
+Run the built Worker locally (local D1, no Cloudflare account needed):
 
 ```bash
-pnpm generate
-pnpm dlx wrangler deploy
+pnpm build
+pnpm exec wrangler dev --port 3200
 ```
 
-`wrangler.toml` declares `[assets] directory = "./.output/public"` so a static worker is provisioned that serves the prerendered site directly — no Worker script required.
+### Current Cloudflare setup (manual)
 
-### One-time Cloudflare setup (manual)
-
-In the Cloudflare dashboard:
+Production deploys from `master` through the Cloudflare Workers Git integration, set up in
+the dashboard as below for the old static build. The runbook above changes the build command;
+until then a deploy of this config fails or binds the placeholder D1 id.
 
 1. Workers → Create application → Connect to Git → pick the `digitalseraph-vue` repo
 2. Build command: `pnpm install && pnpm generate`
 3. Deploy command: `pnpm dlx wrangler deploy` (or leave blank to use `wrangler.toml`)
 4. Root directory: repo root (no sub-path)
 
-Then in Custom Domains, add `digitalseraph.com` and `www.digitalseraph.com`.
+Custom Domains: `digitalseraph.com` and `www.digitalseraph.com`.
 
 ## Continuous integration
 
@@ -68,8 +77,9 @@ Then in Custom Domains, add `digitalseraph.com` and `www.digitalseraph.com`.
 | Job | Runs | Blocks on |
 | --- | --- | --- |
 | `unit` | `pnpm test:unit` (53 tests) | Any failure |
-| `e2e` | Playwright chromium smoke (14 tests) | Any failure |
-| `build` | `pnpm generate` + 3 MiB bundle-size budget | Any failure or overshoot |
+| `e2e` | Playwright chromium against `.output/public` served statically | Any failure |
+| `e2e-worker` | Playwright `worker` project against `wrangler dev` | Any failure |
+| `build` | `pnpm build` + route JS budget + build output checks | Any failure or overshoot |
 | `lighthouse` | LHCI on 6 audited routes, mobile form factor | Accessibility < 100 on any route |
 
 Performance, Best Practices, and SEO audit below their thresholds as warnings but don't block.
