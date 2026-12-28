@@ -60,3 +60,31 @@ describe("wrangler.toml assets", () => {
     expect(wrangler).toContain('not_found_handling = "404-page"');
   });
 });
+
+describe("Workers preset", () => {
+  const nuxtConfig = read("nuxt.config.ts");
+  const wrangler = read("wrangler.toml");
+
+  it("builds with the cloudflare_module Nitro preset", () => {
+    expect(nuxtConfig).toContain('preset: "cloudflare_module"');
+  });
+
+  it("still prerenders every page by crawling links", () => {
+    expect(nuxtConfig).toContain("crawlLinks: true");
+  });
+
+  it("runs the Nitro server entry and serves the prerendered output as assets", () => {
+    expect(wrangler).toMatch(/^main = "\.\/\.output\/server\/index\.mjs"$/m);
+    expect(wrangler).toMatch(/^directory = "\.\/\.output\/public"$/m);
+  });
+
+  it("enables nodejs_compat, which Nitro reads to turn on node:crypto", () => {
+    expect(wrangler).toMatch(/^compatibility_flags = \["nodejs_compat"\]$/m);
+  });
+
+  it("binds D1 as DB, the binding @nuxt/content uses on Cloudflare", () => {
+    const block = wrangler.split("[[d1_databases]]")[1] ?? "";
+    expect(block).toMatch(/^binding = "DB"$/m);
+    expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);
+  });
+});

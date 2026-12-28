@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { copyFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { HEAD_SCRIPT } from "./app/themes/headScript";
@@ -54,6 +55,24 @@ export default defineNuxtConfig({
     },
   },
 
+  // The Workers preset resolves "pinia" twice during prerender (pinia.mjs for
+  // @pinia/nuxt, pinia.prod.cjs for app stores); bundling it gives one copy.
+  build: { transpile: ["pinia"] },
+
+  hooks: {
+    // Nitro's Cloudflare preset appends rules from its own asset cache settings
+    // to _headers, including a second /_nuxt/builds/* that overrides ours.
+    // public/_headers is the source of truth: restore it after Nitro writes.
+    "nitro:init"(nitro) {
+      nitro.hooks.hook("compiled", () =>
+        copyFile(
+          fileURLToPath(new URL("./public/_headers", import.meta.url)),
+          `${nitro.options.output.publicDir}/_headers`,
+        ),
+      );
+    },
+  },
+
   typescript: {
     strict: true,
     typeCheck: false,
@@ -91,10 +110,14 @@ export default defineNuxtConfig({
   },
 
   nitro: {
-    preset: "static",
+    preset: "cloudflare_module",
+    // Nitro reads nodejs_compat from wrangler.toml; without it node:crypto is an
+    // unenv stub and @nuxt/content's D1 queries fail on createHash.
+    cloudflare: { nodeCompat: true },
     prerender: {
       crawlLinks: true,
-      routes: ["/", "/feed.xml", "/sitemap.xml"],
+      // 404.html is the assets 404 page (not_found_handling = "404-page").
+      routes: ["/", "/404.html", "/feed.xml", "/sitemap.xml"],
     },
   },
 });

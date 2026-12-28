@@ -14,5 +14,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   if (!import.meta.client) return;
 
-  nuxtApp.hook("app:mounted", () => startClientTheme(store));
+  // Not app:mounted: async views (ThemedView's layout) are still hydrating then, and a light mode
+  // set that early renders the mode toggle differently from the SSR output. The first suspense
+  // resolve comes after the whole page has hydrated.
+  nuxtApp.hooks.hookOnce("app:suspense:resolve", () => startClientTheme(store));
 });

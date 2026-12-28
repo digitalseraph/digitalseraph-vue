@@ -1,7 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
-// Override with E2E_PORT when 3000 is taken by another server.
-const port = Number(process.env.E2E_PORT ?? 3000);
+// E2E_TARGET=worker runs the `worker` project against `wrangler dev` (the built
+// Worker); the default run serves the prerendered output statically.
+const isWorker = process.env.E2E_TARGET === "worker";
+// Override with E2E_PORT when the port is taken by another server.
+const port = Number(process.env.E2E_PORT ?? (isWorker ? 3200 : 3000));
 
 export default defineConfig({
   testDir: ".",
@@ -13,17 +16,19 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    // Serves the static build: run `pnpm generate` first (CI downloads the artifact).
-    command: `pnpm exec serve .output/public -l ${port}`,
+    // Both serve the build: run `pnpm build` first (CI downloads the artifact).
+    command: isWorker
+      ? `pnpm exec wrangler dev --port ${port}`
+      : `pnpm exec serve .output/public -l ${port}`,
     url: `http://localhost:${port}`,
-    cwd: "../..", // repo root, so .output/public resolves
+    cwd: "../..", // repo root, so .output and wrangler.toml resolve
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
   retries: process.env.CI ? 2 : 0,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  projects: [
-    { name: "chromium", use: { browserName: "chromium" } },
-  ],
+  projects: isWorker
+    ? [{ name: "worker", use: { browserName: "chromium" }, testMatch: ["worker.spec.ts", "hydration.spec.ts"] }]
+    : [{ name: "chromium", use: { browserName: "chromium" }, testIgnore: "worker.spec.ts" }],
 });

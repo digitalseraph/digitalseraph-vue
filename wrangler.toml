@@ -1,10 +1,21 @@
 name = "digitalseraph-vue"
 compatibility_date = "2026-04-18"
+compatibility_flags = ["nodejs_compat"]
+main = "./.output/server/index.mjs"
 
+# Prerendered pages are static assets, served without running the Worker.
 [assets]
 directory = "./.output/public"
+binding = "ASSETS"
 html_handling = "drop-trailing-slash"
 not_found_handling = "404-page"
+
+# @nuxt/content uses D1 with binding DB on the Cloudflare presets.
+# Placeholder id: replaced with the real database id at the production switch.
+[[d1_databases]]
+binding = "DB"
+database_name = "digitalseraph-vue-content"
+database_id = "00000000-0000-0000-0000-000000000000"
 
 [vars]
 SITE_URL = "https://digitalseraph.com"
