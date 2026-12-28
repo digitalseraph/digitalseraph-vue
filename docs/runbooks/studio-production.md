@@ -54,7 +54,7 @@ pnpm exec wrangler secret put NUXT_STUDIO_AUTH_SESSION_SECRET
 - `..._MODERATORS`: your GitHub account email, `<your GitHub email>`. A comma-separated list is allowed.
 - `..._SESSION_SECRET`: at least 32 random characters. Generate one with `openssl rand -base64 48`. Rotating it signs everyone out.
 
-If `wrangler secret put` refuses on the assets-only Worker, set the secrets in the dashboard instead (Worker, Settings, Variables and secrets), still before merging.
+If you prefer, set the secrets in the Cloudflare dashboard instead (Worker, Settings, Variables and secrets), still before merging.
 
 Without all four, the guard (`server/utils/studioGuard.ts`) makes `/_studio` return 503. This is by design: Studio fails closed. The reason is in the Worker log as `[studio-guard] Studio disabled: ...`.
 
@@ -141,7 +141,7 @@ A secret is missing or invalid. Run `pnpm exec wrangler tail digitalseraph-vue` 
 
 ## Cleanup after production works
 
-Spike leftovers. Double check each name before confirming; `wrangler delete` cannot be undone.
+Spike leftovers. Double check each name before confirming; `wrangler delete` and `wrangler d1 delete` cannot be undone.
 
 ```bash
 pnpm exec wrangler delete --name digitalseraph-vue-studio-spike
