@@ -16,5 +16,10 @@ database_name = "digitalseraph-vue-content"
 database_id = "b0956393-69db-4e8f-959b-6a38eff73e47"
 migrations_dir = "server/db/migrations"
 
+# R2 binding MEDIA: images uploaded from the editor, served from /media/<key>.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "digitalseraph-vue-media"
+
 [vars]
 SITE_URL = "https://digitalseraph.com"

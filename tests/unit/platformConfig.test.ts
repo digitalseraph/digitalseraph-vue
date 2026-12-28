@@ -93,6 +93,12 @@ describe("Workers preset", () => {
     expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);
   });
 
+  it("binds the MEDIA R2 bucket", () => {
+    const block = wrangler.split("[[r2_buckets]]")[1] ?? "";
+    expect(block).toMatch(/^binding = "MEDIA"$/m);
+    expect(block).toMatch(/^bucket_name = "digitalseraph-vue-media"$/m);
+  });
+
   it("has no Studio routes or module", () => {
     expect(read("wrangler.toml")).not.toContain("run_worker_first");
     expect(read("nuxt.config.ts")).not.toMatch(/nuxt-studio|_studio/);
