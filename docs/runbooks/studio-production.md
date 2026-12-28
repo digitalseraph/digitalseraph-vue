@@ -161,3 +161,17 @@ Not done yet:
 - Add a Cloudflare WAF rate-limit rule on `/__nuxt_content/*/query` and `/__nuxt_studio/auth/*`.
 - Optionally pin your numeric GitHub user id in addition to the email.
 - Check that no Cloudflare Git integration CI variables override the Studio repository.
+
+## Verification
+
+Run on 2026-12-27 against the `feat/admin-studio` branch, before merge.
+
+- Typecheck and lint: pass.
+- Unit coverage: 66 files, 521 tests pass. Statements 89.15, branches 83.33, functions 90.34, lines 92.08 (thresholds 80, branches 75).
+- Build with the dummy Studio env: pass. Route JS is 112838 bytes gzip (budget 122880).
+- Post-build tests (`buildOutput`, `noSecretsInBuild`, `studioDocument`): 14 of 14 pass.
+- Static e2e: 157 passed, 1 skipped.
+- Worker e2e (`worker` project): 19 of 19 pass.
+- Public HTML against `master`, for `/`, `/work/01-jump` and `/resume`: no content differences. Remaining differences are build output only: scoped style hashes, build id and payload hash, prerender timestamps, extra module preload and prefetch links for Studio chunks, a `studio` block in the public runtime config, and a `data-content-id` attribute on content pages (`/work/01-jump`).
+
+Left for David: the runbook steps above (OAuth app, D1 database, Worker secrets, build command switch and merge, post-deploy checklist), then the cleanup.
