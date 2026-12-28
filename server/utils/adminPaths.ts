@@ -1,3 +1,6 @@
+/** Sent on every admin response, errors and redirects included. */
+export const ADMIN_HEADERS = { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" } as const;
+
 /**
  * The pathname as the router could see it: decoded, repeated slashes collapsed, lowercased
  * (vue-router matches case-insensitively). Undefined when it does not decode.

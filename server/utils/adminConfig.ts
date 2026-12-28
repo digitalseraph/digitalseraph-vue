@@ -1,3 +1,5 @@
+import { createError, type H3Event } from "h3";
+
 export type AdminEnv = {
   ADMIN_GITHUB_CLIENT_ID?: string;
   ADMIN_GITHUB_CLIENT_SECRET?: string;
@@ -40,4 +42,12 @@ export function readAdminConfig(
   if (sessionSecret.length < MIN_SECRET_LENGTH) return fail("ADMIN_SESSION_SECRET must be at least 32 characters");
 
   return { ok: true, config: { clientId, clientSecret, userId, moderators, sessionSecret } };
+}
+
+/** The request's admin config. Fails closed: without a valid one, every admin path is a 503. */
+export function useAdminConfig(event: H3Event): AdminConfig {
+  const result = readAdminConfig(event.context.cloudflare?.env as AdminEnv | undefined);
+  if (result.ok) return result.config;
+  console.error(`[admin] disabled: ${result.problem}`);
+  throw createError({ statusCode: 503, statusMessage: "Service Unavailable" });
 }

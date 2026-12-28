@@ -1,5 +1,6 @@
-import { getRequestHeader, getRequestURL, type H3Event } from "h3";
+import { getRequestHeader, type H3Event } from "h3";
 import type { AdminSession } from "./adminSession";
+import { requestOrigin } from "./requestOrigin";
 
 export const isSafeMethod = (method: string): boolean => method === "GET" || method === "HEAD";
 
@@ -19,5 +20,5 @@ export function checkCsrf(event: H3Event, session: AdminSession): boolean {
   if (isSafeMethod(event.method)) return true;
   const origin = getRequestHeader(event, "origin");
   const token = getRequestHeader(event, "x-csrf-token");
-  return origin === getRequestURL(event).origin && token !== undefined && sameToken(token, session.csrf);
+  return origin === requestOrigin(event) && token !== undefined && sameToken(token, session.csrf);
 }

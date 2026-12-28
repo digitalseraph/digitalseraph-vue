@@ -37,6 +37,12 @@ describe("csrf", () => {
     expect(checkCsrf(event, session)).toBe(false);
   });
 
+  // Not covered by e2e: wrangler dev's proxy rewrites an Origin with its own host to the request's scheme.
+  it("refuses POST from the same host over http", () => {
+    const event = eventFor("POST", { origin: "http://digitalseraph.com", "x-csrf-token": "token-abc" });
+    expect(checkCsrf(event, session)).toBe(false);
+  });
+
   it("refuses a wrong token", () => {
     const event = eventFor("POST", { origin: "https://digitalseraph.com", "x-csrf-token": "token-abd" });
     expect(checkCsrf(event, session)).toBe(false);

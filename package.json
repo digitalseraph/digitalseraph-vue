@@ -21,6 +21,7 @@
     "content:import": "tsx scripts/import-content.ts",
     "e2e:db": "wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && wrangler d1 execute DB --local --persist-to .wrangler/e2e --file tests/e2e/fixtures/seed.sql",
     "e2e:db:broken": "node -e \"require('node:fs').rmSync('.wrangler/e2e-broken', { recursive: true, force: true })\" && wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e-broken && wrangler d1 execute DB --local --persist-to .wrangler/e2e-broken --file tests/e2e/fixtures/seed.sql && wrangler d1 execute DB --local --persist-to .wrangler/e2e-broken --command \"DROP TABLE work; DROP TABLE site\"",
+    "e2e:db:admin": "node -e \"require('node:fs').rmSync('.wrangler/e2e-admin', { recursive: true, force: true })\" && wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e-admin && wrangler d1 execute DB --local --persist-to .wrangler/e2e-admin --file tests/e2e/fixtures/seed.sql",
     "e2e:serve": "pnpm e2e:db && wrangler dev --port ${E2E_PORT:-3000} --persist-to .wrangler/e2e"
   },
   "dependencies": {

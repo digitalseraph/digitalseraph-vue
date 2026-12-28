@@ -1,5 +1,7 @@
-import { deleteCookie, getCookie, sealSession, setCookie, unsealSession, type H3Event, type SessionConfig } from "h3";
+import { deleteCookie, setCookie, type H3Event } from "h3";
 import type { AdminConfig } from "./adminConfig";
+import { randomToken } from "./base64url";
+import { COOKIE_ATTRIBUTES, readSealedCookie, sealCookieValue } from "./sealedCookie";
 
 export const SESSION_COOKIE = "__Host-ds_admin";
 export const SESSION_MAX_AGE_S = 604_800;
@@ -7,39 +9,27 @@ export const SESSION_MAX_AGE_S = 604_800;
 export type AdminSessionData = { userId: number; login: string; csrf: string };
 export type AdminSession = AdminSessionData & { createdAt: number };
 
-const CSRF_BYTES = 32;
+declare module "h3" {
+  interface H3EventContext {
+    /** Set by the admin guard once the session is verified. */
+    adminSession?: AdminSession;
+  }
+}
 
-// getSession/useSession would also read an x-<name>-session header, so the cookie is sealed and read directly.
-const sessionConfig = (password: string): SessionConfig => ({
-  password,
-  name: SESSION_COOKIE,
-  maxAge: SESSION_MAX_AGE_S,
-  sessionHeader: false,
-});
-
-// __Host- cookies must be Secure, Path=/ and carry no Domain.
-const COOKIE_ATTRIBUTES = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as const;
+const COOKIE = { name: SESSION_COOKIE, maxAge: SESSION_MAX_AGE_S };
 
 /** Seals a session as the cookie value. Also used by the e2e helper. */
 export function sealAdminSession(password: string, data: AdminSessionData, now: number = Date.now()): Promise<string> {
-  // sealSession reads the session from event.context, so a stub event avoids touching any request.
-  const stub = { context: { sessions: { [SESSION_COOKIE]: { id: crypto.randomUUID(), createdAt: now, data } } } };
-  return sealSession(stub as unknown as H3Event, sessionConfig(password));
+  return sealCookieValue(COOKIE, password, data, now);
 }
 
 /** The session behind the cookie, or null when absent, tampered, expired or for another user. */
 export async function readAdminSession(event: H3Event, config: AdminConfig): Promise<AdminSession | null> {
-  const sealed = getCookie(event, SESSION_COOKIE);
+  const sealed = await readSealedCookie(event, COOKIE, config.sessionSecret);
   if (!sealed) return null;
-  try {
-    const { createdAt, data } = await unsealSession(event, sessionConfig(config.sessionSecret), sealed);
-    if (typeof createdAt !== "number" || !data) return null;
-    const { userId, login, csrf } = data as Partial<AdminSessionData>;
-    if (userId !== config.userId || typeof login !== "string" || typeof csrf !== "string") return null;
-    return { userId, login, csrf, createdAt };
-  } catch {
-    return null;
-  }
+  const { userId, login, csrf } = sealed.data as Partial<AdminSessionData>;
+  if (userId !== config.userId || typeof login !== "string" || typeof csrf !== "string") return null;
+  return { userId, login, csrf, createdAt: sealed.createdAt };
 }
 
 export async function startAdminSession(
@@ -47,10 +37,7 @@ export async function startAdminSession(
   config: AdminConfig,
   user: { id: number; login: string },
 ): Promise<AdminSession> {
-  // Web APIs only (no Buffer): base64url of 32 random bytes.
-  const bytes = crypto.getRandomValues(new Uint8Array(CSRF_BYTES));
-  const csrf = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const data: AdminSessionData = { userId: user.id, login: user.login, csrf };
+  const data: AdminSessionData = { userId: user.id, login: user.login, csrf: randomToken() };
   const createdAt = Date.now();
   const sealed = await sealAdminSession(config.sessionSecret, data, createdAt);
   setCookie(event, SESSION_COOKIE, sealed, { ...COOKIE_ATTRIBUTES, maxAge: SESSION_MAX_AGE_S });

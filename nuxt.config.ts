@@ -6,6 +6,7 @@ import { HEAD_SCRIPT } from "./app/themes/headScript";
 import { readHeaderRule } from "./app/utils/headersFile";
 
 const headersFile = fileURLToPath(new URL("./public/_headers", import.meta.url));
+const adminErrorHandler = fileURLToPath(new URL("./server/errorHandlers/admin.ts", import.meta.url));
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-04-18",
@@ -51,6 +52,8 @@ export default defineNuxtConfig({
     // to _headers, including a second /_nuxt/builds/* that overrides ours.
     // public/_headers is the source of truth: restore it after Nitro writes.
     "nitro:init"(nitro) {
+      // Runs before Nuxt's error handler. Setting nitro.errorHandler instead would replace Nuxt's.
+      nitro.options.errorHandler = [adminErrorHandler, nitro.options.errorHandler ?? []].flat();
       // compiled also fires on every dev rebundle, when there is no .output to write to.
       if (nitro.options.dev) return;
       nitro.hooks.hook("compiled", async () => {
