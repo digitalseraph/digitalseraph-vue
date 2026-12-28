@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 // Override with E2E_PORT when the port is taken by another server.
 const port = Number(process.env.E2E_PORT ?? 3000);
-// The broken-d1 project's Worker, on a D1 with the work table dropped (pnpm e2e:db:broken).
+// The broken-d1 project's Worker, on a D1 with the work and site tables dropped (pnpm e2e:db:broken).
 const brokenPort = port + 1;
 
 export default defineConfig({

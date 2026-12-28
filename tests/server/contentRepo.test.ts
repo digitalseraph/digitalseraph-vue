@@ -164,12 +164,10 @@ describe("contentRepo", () => {
     for (const sql of sqls) expect(sql).not.toMatch(/"(draft|draft_updated_at|body_md)"/);
   });
 
-  it("getSite falls back to default when the query fails", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  // A D1 failure must reach the API as a 500 (never cached), not a 200 with the default theme.
+  it("getSite rejects when the query fails", async () => {
     await d1.exec("DROP TABLE site");
-    expect(await getSite(db)).toEqual({ theme: "default", board: null });
-    expect(error).toHaveBeenCalledTimes(1);
-    error.mockRestore();
+    await expect(getSite(db)).rejects.toThrow();
   });
 
   it("getAbout and getResume read published data only", async () => {

@@ -137,16 +137,13 @@ export async function getContentIndex(db: Db): Promise<ContentIndexRows> {
   };
 }
 
-/** The site settings; a failed query or a missing or invalid row falls back to the default theme with no board. */
+/**
+ * The site settings; a missing or invalid row falls back to the default theme with no board.
+ * A failed query rejects, so the API answers 500 (never cached) instead of a cacheable default;
+ * pages still render with the default theme through useSiteSettings.
+ */
 export async function getSite(db: Db): Promise<SiteSettings> {
-  let row: { data: unknown } | undefined;
-  try {
-    [row] = await db.select({ data: site.data }).from(site).where(eq(site.id, SINGLETON_ID));
-  } catch (error) {
-    // Every page needs the theme, so a D1 failure must not take the site down.
-    console.error("[contentRepo] site settings query failed, using defaults", error);
-    return DEFAULT_SITE;
-  }
+  const [row] = await db.select({ data: site.data }).from(site).where(eq(site.id, SINGLETON_ID));
   const parsed = siteSchema.safeParse(row?.data);
   if (!parsed.success) {
     console.error("[contentRepo] site settings missing or invalid, using defaults", parsed.error.issues);
