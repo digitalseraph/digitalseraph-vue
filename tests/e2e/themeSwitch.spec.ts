@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
-import { THEME_IDS, type ThemeId } from "../../app/themes/ids";
+import { THEME_IDS, THEME_LABELS, type ThemeId } from "../../app/themes/ids";
+import { holdThemeAssets } from "./themeReady";
 
 const STORAGE_KEY = "ds-theme-name";
 // The site default is content in D1; these specs follow whatever the served Worker reads.
@@ -70,6 +71,43 @@ test.describe("site default", () => {
     expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
   });
 
+  test("a stored theme that loads slowly switches in late, with the page visible before that", async ({ page }) => {
+    await page.addInitScript(([k, theme]) => localStorage.setItem(k, theme), [STORAGE_KEY, NOT_SITE_DEFAULT] as const);
+    const release = await holdThemeAssets(page, "/");
+    // Not "load": the held theme's stylesheets can hold that event back.
+    await page.goto("/", { waitUntil: "commit" });
+    const html = page.locator("html");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    // The failsafe shows the site theme while the stored one is still loading.
+    await expect(html).not.toHaveClass(/theme-pending/);
+    await expect(html).toHaveAttribute("data-theme-name", SITE_DEFAULT);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    release();
+    await expect(html).toHaveAttribute("data-theme-name", NOT_SITE_DEFAULT);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe(NOT_SITE_DEFAULT);
+  });
+
+  test("a slow first pick in the picker applies once the theme has loaded", async ({ page }) => {
+    await page.clock.install();
+    const release = await holdThemeAssets(page, "/");
+    await page.goto("/");
+    const html = page.locator("html");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await page.getByRole("button", { name: "Theme" }).first().click();
+    await page
+      .getByRole("menuitemradio", { name: THEME_LABELS[NOT_SITE_DEFAULT], exact: true })
+      .first()
+      .click();
+    await page.clock.fastForward(10_000); // well past the 1.5 s failsafe
+    await expect(html).toHaveAttribute("data-theme-name", SITE_DEFAULT);
+
+    release();
+    await expect(html).toHaveAttribute("data-theme-name", NOT_SITE_DEFAULT);
+    expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe(NOT_SITE_DEFAULT);
+  });
+
   test("stored theme that no longer exists is ignored", async ({ page }) => {
     await page.addInitScript((k) => localStorage.setItem(k, "retired-theme"), STORAGE_KEY);
     await page.goto("/");
@@ -108,6 +146,8 @@ test("served HTML carries HEAD_SCRIPT byte for byte", async ({ request }) => {
 test("picker choice persists across reload", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  // The stored theme can swap in some time after hydration; a menu opened before that would close.
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
 
   const trigger = page.getByRole("button", { name: "Theme" }).first();
   await trigger.focus();
@@ -129,7 +169,7 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   await page.goto("/work/01-jump");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
   // The stored default theme swaps in after hydration; its command palette exists only after that.
-  await expect(page.locator("html")).not.toHaveClass(/theme-pending/);
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
   // Scroll inside the poll: the swapped-in view may still be growing to its full height.
   await expect
@@ -160,6 +200,7 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
 test("picking Living type on a project page swaps in place without a reload", async ({ page }) => {
   await page.goto("/work/01-jump");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   const title = await page.getByRole("heading", { level: 1 }).first().innerText();
   await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
 
@@ -176,6 +217,8 @@ test("Living type entrance plays on first mount only, not after going back", asy
   await page.addInitScript((k) => localStorage.setItem(k, "living-type"), STORAGE_KEY);
   await page.goto("/");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  // The site theme has an Introduction region too, so wait for the stored theme.
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
   const hero = page.getByRole("region", { name: "Introduction" });
   await expect(hero).toHaveAttribute("data-enter", "true");
 
@@ -201,6 +244,7 @@ test("switching default, Departures board, Living type, default keeps the page a
   await page.addInitScript(() => localStorage.setItem("ds-theme", "dark"));
   await page.goto("/work/01-jump");
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   const title = await page.getByRole("heading", { level: 1 }).first().innerText();
   await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
 
