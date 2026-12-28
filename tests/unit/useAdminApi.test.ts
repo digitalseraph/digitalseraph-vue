@@ -329,14 +329,14 @@ describe("publish and purge", () => {
     expect(await useAdminApi().publish(POST_REF, null)).toEqual({ ok: false, status: 422, issues: ISSUES });
   });
 
-  it("resolves a 409 without issues", async () => {
-    answers[PUBLISH] = reply(409, { ok: false, reason: "conflict" });
-    expect(await useAdminApi().publish(POST_REF, 5)).toEqual({ ok: false, status: 409 });
+  it.each(["conflict", "no-draft"])("resolves a 409 with its reason, %s", async (reason) => {
+    answers[PUBLISH] = reply(409, { ok: false, reason });
+    expect(await useAdminApi().publish(POST_REF, 5)).toEqual({ ok: false, status: 409, reason });
   });
 
-  it.each([401, 403, 404, 500])("resolves a %i", async (status) => {
+  it.each([401, 403, 404, 500])("resolves a %i, which has no reason", async (status) => {
     answers[PUBLISH] = refuse(status);
-    expect(await useAdminApi().publish(POST_REF, 5)).toEqual({ ok: false, status });
+    expect(await useAdminApi().publish(POST_REF, 5)).toStrictEqual({ ok: false, status });
   });
 
   it("resolves the status of a refused token request", async () => {
@@ -437,6 +437,14 @@ describe("signOut", () => {
     answers["POST logout"] = refuse(status);
     await expect(useAdminApi().signOut()).rejects.toMatchObject({ statusCode: status });
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 500])("forgets the token after a %i", async (status) => {
+    answers["POST logout"] = refuse(status);
+    await expect(useAdminApi().signOut()).rejects.toMatchObject({ statusCode: status });
+    answers["GET session"] = () => ({ login: "me", csrf: "token-2" });
+    await useAdminApi().saveDraft(POST_REF, INPUT);
+    expect(callsTo(PUT_DRAFT).map((call) => call.token)).toEqual(["token-2"]);
   });
 
   // An autosave that runs while the public site loads must not start a new sign-in.

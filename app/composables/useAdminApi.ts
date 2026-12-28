@@ -4,6 +4,7 @@ import type {
   DeleteResponse,
   EditableItem,
   Issue,
+  PublishRefusal,
   PublishResponse,
   PurgeResponse,
   SaveDraftInput,
@@ -15,8 +16,8 @@ import type { ContentRef, MinimarkBody } from "#shared/types/content";
 type ItemType = Extract<ContentRef, { slug: string }>["type"];
 type Write = { method: "POST" | "PUT" | "DELETE"; body?: Blob | Record<string, unknown>; query?: Record<string, string> };
 
-/** Every answered error of a publish; `status` is 401 or 403 when the session was refused. */
-export type PublishFailure = { ok: false; status: number; issues?: Issue[] };
+/** Every answered error of a publish: a 409 has a `reason`, a 422 has `issues`, a 401 or 403 is a refused session. */
+export type PublishFailure = { ok: false; status: number; reason?: PublishRefusal["reason"]; issues?: Issue[] };
 export type PreviewFailure = { ok: false; issues: Issue[] };
 
 export interface AdminApi {
@@ -44,7 +45,9 @@ export const refPath = (ref: ContentRef): string => ("slug" in ref ? `${ref.type
 
 const statusOf = (error: unknown): number | undefined => (error as { statusCode?: number } | null)?.statusCode;
 
-const issuesOf = (error: unknown): Issue[] | undefined => (error as { data?: { issues?: Issue[] } } | null)?.data?.issues;
+type Refusal = { reason?: PublishRefusal["reason"]; issues?: Issue[] };
+/** The body of an answered error, empty when it has none. */
+const refusalOf = (error: unknown): Refusal => (error as { data?: Refusal } | null)?.data ?? {};
 
 // Browser only (see `guarded`), so these are never shared between visitors.
 let pendingSession: Promise<AdminSessionInfo> | null = null;
@@ -105,8 +108,10 @@ function useAdminRequests() {
       await send("logout", { method: "POST" });
     } catch (error) {
       if (statusOf(error) !== 401) throw error;
+    } finally {
+      // Ended or refused, this session is not used again.
+      cached.value = null;
     }
-    cached.value = null;
     // Until the next session, so an autosave that runs while the public site loads starts no sign-in.
     hasSignedOut = true;
     window.location.assign("/");
@@ -150,8 +155,8 @@ export function useAdminApi(): AdminApi {
     } catch (error) {
       const status = statusOf(error);
       if (status === undefined) throw error;
-      const issues = issuesOf(error);
-      return { ok: false, status, ...(issues && { issues }) };
+      const { reason, issues } = refusalOf(error);
+      return { ok: false, status, ...(reason && { reason }), ...(issues && { issues }) };
     }
   }
 
@@ -159,7 +164,7 @@ export function useAdminApi(): AdminApi {
     try {
       return await write<MinimarkBody>("preview", { method: "POST", body: { bodyMd } });
     } catch (error) {
-      const issues = issuesOf(error);
+      const { issues } = refusalOf(error);
       if (issues) return { ok: false, issues };
       throw error;
     }

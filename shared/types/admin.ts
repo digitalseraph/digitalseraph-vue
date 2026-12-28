@@ -47,6 +47,9 @@ export type SaveDraftResult =
 
 export type PublishResponse = { ok: true; publishedAt: number; purge: "ok" | "not-configured" | "failed" };
 
+/** Body of a publish's 409: the stamp was not the draft's, or the item has no draft to publish. */
+export type PublishRefusal = { ok: false; reason: "conflict" | "no-draft" };
+
 export type PurgeResponse = { purge: PublishResponse["purge"] };
 
 /** `purge` is null when the item was never published, so there was nothing to purge. */

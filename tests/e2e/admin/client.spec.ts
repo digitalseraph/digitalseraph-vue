@@ -56,13 +56,14 @@ test("the client and the real handlers agree on create, save, conflict, publish,
     const invalidPublish = await client.publish(ref, again.draftUpdatedAt);
     const staleDiscard = await client.discard(ref, 1);
     const discarded = await client.discard(ref, again.draftUpdatedAt);
+    const nothingToPublish = await client.publish(ref, null);
     const item = await client.item(ref);
     const listed = (await client.lists()).writing.some((post) => post.slug === slug);
     const removed = await client.remove("writing", slug);
     const gone = await statusOf(client.item(ref));
     return {
       taken, saved, stale, missing, refused, stalePublish, published, again, invalidPublish,
-      staleDiscard, discarded, hasDraft: item.hasDraft, listed, removed, gone,
+      staleDiscard, discarded, nothingToPublish, hasDraft: item.hasDraft, listed, removed, gone,
     };
   });
 
@@ -72,12 +73,13 @@ test("the client and the real handlers agree on create, save, conflict, publish,
     stale: { ok: false, reason: "conflict" },
     missing: { ok: false, reason: "not-found" },
     refused: 400,
-    stalePublish: { ok: false, status: 409 },
+    stalePublish: { ok: false, status: 409, reason: "conflict" },
     published: { ok: true, publishedAt: expect.any(Number), purge: "not-configured" },
     again: { ok: true, draftUpdatedAt: expect.any(Number), issues: [{ path: ["date"], message: expect.any(String) }] },
     invalidPublish: { ok: false, status: 422, issues: [{ path: ["date"], message: expect.any(String) }] },
     staleDiscard: "conflict",
     discarded: "ok",
+    nothingToPublish: { ok: false, status: 409, reason: "no-draft" },
     hasDraft: false,
     listed: true,
     removed: { ok: true, purge: "not-configured" },
