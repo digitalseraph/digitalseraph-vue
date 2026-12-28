@@ -37,3 +37,35 @@ test("a 404 from the Worker carries the site's security headers", async ({ reque
   }
   expect(headers["content-security-policy"]).toBeUndefined();
 });
+
+// The public content API, served from D1 (needs a seeded or imported local D1).
+test("GET /api/content/work lists 5 projects, newest first", async ({ request }) => {
+  const res = await request.get("/api/content/work");
+  expect(res.status()).toBe(200);
+  const work = await res.json();
+  expect(work).toHaveLength(5);
+  const years = work.map((w: { year: number }) => w.year);
+  expect(years).toEqual([...years].sort((a, b) => b - a));
+});
+
+test("GET /api/content/writing/2026-03-12-first-post is 404 (a draft)", async ({ request }) => {
+  const res = await request.get("/api/content/writing/2026-03-12-first-post");
+  expect(res.status()).toBe(404);
+});
+
+test("GET /api/content/writing lists no drafts", async ({ request }) => {
+  const res = await request.get("/api/content/writing");
+  expect(res.status()).toBe(200);
+  const posts = await res.json();
+  expect(posts.map((p: { stem: string }) => p.stem)).not.toContain("writing/2026-03-12-first-post");
+});
+
+test("GET /api/content/work/01-JUMP is 404", async ({ request }) => {
+  const res = await request.get("/api/content/work/01-JUMP");
+  expect(res.status()).toBe(404);
+});
+
+test("GET /api/content/writing?limit=0 is 400", async ({ request }) => {
+  const res = await request.get("/api/content/writing?limit=0");
+  expect(res.status()).toBe(400);
+});
