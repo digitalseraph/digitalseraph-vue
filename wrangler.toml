@@ -18,7 +18,7 @@ run_worker_first = ["/_studio", "/_studio/*", "/__nuxt_studio/*", "/sw.js"]
 [[d1_databases]]
 binding = "DB"
 database_name = "digitalseraph-vue-content"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "b0956393-69db-4e8f-959b-6a38eff73e47"
 
 [vars]
 SITE_URL = "https://digitalseraph.com"
