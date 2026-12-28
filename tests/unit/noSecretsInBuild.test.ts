@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 // Checks the output of a build made with the dummy Studio secrets below
 // (NUXT_STUDIO_AUTH_GITHUB_CLIENT_ID=test-client-id and so on); skipped until a build has run.
@@ -20,8 +20,12 @@ function files(dir: string): string[] {
   });
 }
 
+// The scan goes in beforeAll: vitest still runs a skipped describe's body to collect its tests.
 describe.skipIf(!existsSync(publicDir))(".output/public holds no secrets or local paths", () => {
-  const all = files(publicDir);
+  let all: string[] = [];
+  beforeAll(() => {
+    all = files(publicDir);
+  });
 
   it.each(FORBIDDEN)("no file contains %s", (needle) => {
     const hits = all.filter((file) => readFileSync(file).includes(needle));

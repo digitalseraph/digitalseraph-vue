@@ -29,10 +29,10 @@ function toDocument(row: Record<string, unknown>): Record<string, unknown> {
   );
 }
 
+// Reads go inside `it`: vitest still runs a skipped describe's body to collect its tests.
 describe.skipIf(!existsSync(dumpFile))("Studio saving a work file", () => {
-  const row = loadDump(dumpFile).prepare("SELECT * FROM _content_work WHERE id = ?").get("work/work/01-jump.md");
-
   it("writes no description into the frontmatter", async () => {
+    const row = loadDump(dumpFile).prepare("SELECT * FROM _content_work WHERE id = ?").get("work/work/01-jump.md");
     expect(row).toBeTruthy();
     const document = toDocument(row as Record<string, unknown>);
     const markdown = await contentFromDocument(document as unknown as Parameters<typeof contentFromDocument>[0]);
