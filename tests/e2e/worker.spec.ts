@@ -127,3 +127,12 @@ for (const [path, location] of [
     expect(res.headers()["location"]).toBe(location);
   });
 }
+
+// Browsers strip tabs and newlines from a Location, so a redirect to /<tab>/example.com would leave the site.
+for (const path of ["/%09/example.com/", "/%0a/example.com/"]) {
+  test(`${path} is a 404, not a redirect`, async ({ request }) => {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status()).toBe(404);
+    expect(res.headers()["location"]).toBeUndefined();
+  });
+}
