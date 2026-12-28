@@ -115,3 +115,15 @@ test("SSR html carries data-site-theme from D1", async ({ request }) => {
   expect(htmlTag).toContain(`data-site-theme="${theme}"`);
   expect(htmlTag).toContain(`data-theme-name="${theme}"`);
 });
+
+// One URL per page: a trailing-slash path would otherwise render and be cached under its own key.
+for (const [path, location] of [
+  ["/writing/", "/writing"],
+  ["/work/01-jump/", "/work/01-jump"],
+]) {
+  test(`${path} is a 301 to ${location}`, async ({ request }) => {
+    const res = await request.get(path!, { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers()["location"]).toBe(location);
+  });
+}
