@@ -91,13 +91,17 @@ describe("publish", () => {
     expect(await readPost("broken")).toMatchObject({ status: "draft", draft, draftUpdatedAt: edited, publishedAt: null });
   });
 
-  it("stores bodyMd as typed while the rendered body drops page-taking HTML", async () => {
+  it("stores bodyMd as typed while the rendered body shows its HTML as text", async () => {
     const bodyMd = '---\n<iframe src="https://evil.example"></iframe>  \n\n<div style="position:fixed">x</div>\t';
     await db.insert(writing).values({ slug: "typed", draft: { data: postData, bodyMd }, draftUpdatedAt: edited });
     await publish(db, { type: "writing", slug: "typed" }, now);
     const row = await readPost("typed");
     expect(row.bodyMd).toBe(bodyMd);
-    expect(JSON.stringify(row.bodyAst)).not.toMatch(/iframe|evil|style|position/);
+    expect(row.bodyAst?.value).toEqual([
+      ["hr", {}],
+      ["p", {}, expect.stringContaining('<iframe src="https://evil.example"></iframe>')],
+      ["p", {}, expect.stringContaining('<div style="position:fixed">x</div>')],
+    ]);
   });
 
   it("returns no-draft", async () => {

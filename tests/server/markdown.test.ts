@@ -28,9 +28,8 @@ describe("renderMarkdown", () => {
     expect(JSON.stringify(body)).toMatch(/"rel":\[[^\]]*"nofollow"/);
   });
 
-  it("keeps inline html", async () => {
-    const body = await renderMarkdown("Press <kbd>K</kbd> to open.");
-    expect(JSON.stringify(body)).toContain('["kbd",{},"K"]');
+  it("renders Markdown between typed tags", async () => {
+    expect((await renderMarkdown("<b>**x**</b>")).value).toEqual([["p", {}, "<b>", ["strong", {}, "x"], "</b>"]]);
   });
 });
 
@@ -93,9 +92,15 @@ describe("renderMarkdown always settles", () => {
     expect(await settle(">".repeat(depth) + " deep")).toBeInstanceOf(MarkdownError);
   });
 
-  it("settles for the :href body that threw inside the compile callback", async () => {
-    const out = await settle('<a :href=\'{"toString":1,"valueOf":1}\'>x</a>');
-    expect(out === "ok" || out instanceof MarkdownError).toBe(true);
+  it("renders the :href body that threw inside the compile callback", async () => {
+    expect(await settle('<a :href=\'{"toString":1,"valueOf":1}\'>x</a>')).toBe("ok");
+  });
+
+  it.each([101, 5000])("renders %i nested HTML tags, which are only text", async (depth) => {
+    for (const tag of ["div", "b"]) {
+      const body = `<${tag}>`.repeat(depth) + "x" + `</${tag}>`.repeat(depth);
+      expect(plainText(["root", {}, ...(await renderMarkdown(body)).value])).toBe(body);
+    }
   });
 
   it("the compile guard turns a throw in the compiler into data, not an unhandled rejection", async () => {
@@ -123,41 +128,46 @@ function inventory(value: unknown[]): { tags: string[]; props: string[] } {
   value.forEach(walk);
   return { tags, props };
 }
-const inventoryOf = async (markdown: string) => inventory((await renderMarkdown(markdown)).value);
 const textOf = (value: unknown): string => JSON.stringify(value);
 /** The text nodes of a body, in order. */
 const plainText = (node: unknown): string =>
   typeof node === "string" ? node : Array.isArray(node) ? node.slice(2).map(plainText).join("") : "";
 
-const NEVER_A_TAG = /frame|style|link|meta|object|embed|form|script|base|svg|animate|binding|template/;
+/** Checks that a body is plain paragraphs whose text is exactly what was typed. */
+async function expectLiteral(markdown: string, typed = markdown): Promise<void> {
+  const { value } = await renderMarkdown(markdown);
+  const { tags, props } = inventory(value);
+  expect(tags.filter((t) => t !== "p")).toEqual([]);
+  expect(props).toEqual([]);
+  // Text loose at the top level would be dropped by the parser.
+  expect(value.every((node) => Array.isArray(node))).toBe(true);
+  expect(plainText(["root", {}, ...value])).toBe(typed);
+}
 
-describe("renderMarkdown allows only safe HTML", () => {
+describe("renderMarkdown shows raw HTML as typed", () => {
   it.each(["i_frame", "sty_le", "li_nk", "me_ta", "fr_ame", "frame_set", "ob_ject", "em_bed", "fo_rm"])(
-    "drops <%s> although MDCRenderer would turn it into a real element",
-    async (tag) => {
-      const { tags } = await inventoryOf(`<div><${tag} src="/x" action="https://evil.example">inner</${tag}></div>`);
-      expect(tags.filter((t) => NEVER_A_TAG.test(t))).toEqual([]);
-    },
+    "shows <%s>, which MDCRenderer would turn into a real element, as text",
+    (tag) => expectLiteral(`<div><${tag} src="/x" action="/evil">inner</${tag}></div>`),
   );
 
   it.each(["script", "style", "link", "meta", "base", "iframe", "frame", "frameset", "object", "embed", "form", "SCRIPT", "IFrame"])(
-    "drops <%s> with its contents",
+    "shows <%s> and its contents as text, in a block and in a sentence",
     async (tag) => {
-      const out = await renderMarkdown(`<${tag} src="https://evil.example">inner-text</${tag}>\n\nAfter`);
-      expect(inventory(out.value).tags.filter((t) => NEVER_A_TAG.test(t))).toEqual([]);
-      expect(textOf(out.value)).toContain("After");
-      // The parser itself drops <frame> and <frameset> tags and `IFrame` becomes the unknown `i-frame`: their text stays, as text.
-      if (!["link", "meta", "base", "embed", "form", "frame", "frameset", "IFrame"].includes(tag)) expect(textOf(out.value)).not.toContain("inner-text");
+      const html = `<${tag} src="https://evil.example">inner-text</${tag}>`;
+      await expectLiteral(`${html}\n\nAfter`, `${html}After`);
+      await expectLiteral(`Before ${html} after`);
     },
   );
 
-  it("keeps the ordinary text of a <form>, but not of form controls", async () => {
-    const out = textOf((await renderMarkdown("<div><form><label>Name</label><textarea>stray</textarea><select><option>pick</option></select></form></div>")).value);
-    expect(out).toContain("Name");
-    expect(out).not.toMatch(/stray|pick/);
-  });
-
   it.each([
+    ["the Nuxt payload id", '<div id="__NUXT_DATA__">junk</div>'],
+    ["an img name that shadows document.getElementById", '<img name="getElementById" src="/favicon.svg">'],
+    ["an anchor name", '<a name="teleports" href="#x">x</a>'],
+    ["ids on a table", '<table><tr><th id="h1">h</th><td headers="h1" id="__nuxt">c</td></tr></table>'],
+    ["aria references", '<p id="p1" aria-labelledby="__nuxt" aria-describedby="teleports">t</p>'],
+    ["a label for", '<label for="x">l</label><input id="x" name="y" type="checkbox">'],
+    ["typed footnote ids", '<div id="user-content-fn-1">x</div><span id="user-content-fnref-1">y</span>'],
+    ["form controls", "<div><form><label>Name</label><textarea>stray</textarea><select><option>pick</option></select></form></div>"],
     ["v-bind with a style key", `<div v-bind='{"style":"position:fixed;inset:0"}'>x</div>`],
     ["v-bind with a Style key", `<div v-bind='{"Style":"position:fixed;inset:0"}'>x</div>`],
     ["v-model:style", `<div v-model:style="position:fixed;inset:0">x</div>`],
@@ -167,12 +177,41 @@ describe("renderMarkdown allows only safe HTML", () => {
     ["a bound :style", `<div :style="{position:'fixed'}">x</div>`],
     ["an @click", `<div @click="alert(1)">x</div>`],
     ["an onclick", `<div onclick="alert(1)">x</div>`],
-  ])("drops every prop of %s", async (_name, markdown) => {
-    const { tags, props } = await inventoryOf(markdown);
-    expect(tags).toContain("div");
-    expect(props.filter((p) => /^(style|class|on|:|@|v-|v_)/i.test(p) || /^(vbind|vmodel)/i.test(p))).toEqual([]);
+    ["an svg with a style and an animation", '<svg style="position:fixed"><style>*{display:none}</style><animate attributeName="x" values="javascript:alert(1)"/></svg>'],
+    ["an aside", "<aside>Text</aside>"],
+    ["a figure", '<figure><img src="/a.png" alt="A"><figcaption>Cap</figcaption></figure>'],
+    ["inline tags", "Press <kbd>K</kbd> or <sup>2</sup> a<br>b"],
+    ["a table", "<table><tr><td>cell</td></tr></table>"],
+    ["a comment in a sentence", "a <!-- note --> b"],
+    ["a comment block", "<!-- more -->"],
+    ["a comment over several lines", "<!--\none\n\ntwo\n-->"],
+    ["an unclosed block tag", "<div>\n**not bold in an HTML block**"],
+    ["an unclosed inline tag", "one <b>two"],
+    ["a closing tag alone", "</div>"],
+    ["a processing instruction", "<?php echo 1 ?>"],
+    ["a doctype", "<!DOCTYPE html>"],
+    ["CDATA", "<![CDATA[ x ]]>"],
+  ])("shows %s as text", (_name, markdown) => expectLiteral(markdown));
+
+  it("shows a block tag inside a quote, a list item and a footnote", async () => {
+    const { value } = await renderMarkdown("> <div>q</div>\n\n- <div>l</div>\n\nx[^1]\n\n[^1]: <div>f</div>");
+    expect(inventory(value).tags).not.toContain("div");
+    for (const text of ["<div>q</div>", "<div>l</div>", "<div>f</div>"]) expect(plainText(["root", {}, ...value])).toContain(text);
   });
 
+  it("puts Markdown between block tags in blocks of its own, never inside a paragraph", async () => {
+    const { value } = await renderMarkdown("<del>\n\nPara\n\n- item\n\n</del>");
+    expect(value).toEqual([["p", {}, "<del>"], ["p", {}, "Para"], ["ul", {}, ["li", {}, "item"]], ["p", {}, "</del>"]]);
+  });
+
+  it("shows inline tags in a heading, a link, emphasis and a table cell", async () => {
+    const { value } = await renderMarkdown("## A <i>b</i>\n\n[c <i>d</i>](/x) *e <i>f</i>* ~~g <i>h</i>~~\n\n| <i>t</i> |\n|---|");
+    expect(inventory(value).tags).not.toContain("i");
+    for (const text of ["A <i>b</i>", "c <i>d</i>", "e <i>f</i>", "g <i>h</i>", "<i>t</i>"]) expect(plainText(["root", {}, ...value])).toContain(text);
+  });
+});
+
+describe("renderMarkdown allows only safe output", () => {
   it.each([
     ["the component renderer with a body", `::m-d-c-renderer{:body='{"type":"root","children":[{"type":"element","tag":"iframe","props":{"src":"https://evil.example"},"children":[]}]}'}`],
     ["the component renderer with a tag", `::m-d-c-renderer{tag="iframe" src="https://evil.example" :body='{"type":"root","children":[]}'}`],
@@ -190,25 +229,10 @@ describe("renderMarkdown allows only safe HTML", () => {
     expect(plainText(["root", {}, ...out.value])).toContain(markdown.slice(0, 10));
   });
 
-  it("drops <svg> with a style and an animation", async () => {
-    const out = await renderMarkdown('<svg style="position:fixed"><style>*{display:none}</style><animate attributeName="x" values="javascript:alert(1)"/><rect width="1"/></svg>');
-    const { tags, props } = inventory(out.value);
-    expect(tags.filter((t) => NEVER_A_TAG.test(t) || t === "rect")).toEqual([]);
-    expect(props).toEqual([]);
-    expect(textOf(out.value)).not.toMatch(/display|javascript/);
-  });
-
   it("drops javascript: and data: links and keeps safe ones", async () => {
     const out = textOf((await renderMarkdown('[a](javascript:alert(1)) [b](data:text/html,x) [c](https://example.com) [d](/work/01-jump) [e](#top) [f](mailto:a@b.co)')).value);
     expect(out).not.toMatch(/javascript:|data:text/);
     for (const href of ["https://example.com", "/work/01-jump", "#top", "mailto:a@b.co"]) expect(out).toContain(href);
-  });
-
-  it("keeps ordinary raw HTML", async () => {
-    const out = await inventoryOf(
-      "<kbd>K</kbd> <sup>2</sup> <sub>3</sub> a<br>b\n\n<details><summary>More</summary>hidden</details>\n\n<table><tr><td>cell</td></tr></table>",
-    );
-    for (const tag of ["kbd", "sup", "sub", "br", "details", "summary", "table", "td"]) expect(out.tags).toContain(tag);
   });
 
   it("keeps GFM tables, task lists and footnotes, and their links resolve", async () => {
@@ -250,123 +274,109 @@ describe("renderMarkdown allows only safe HTML", () => {
   });
 });
 
-describe("renderMarkdown never lets author HTML claim an id or a name", () => {
-  const idish = /^(id|name|headers|htmlFor|for|useMap|usemap|ariaLabelledBy|ariaDescribedBy|aria-.*by)$/i;
+describe("renderMarkdown ids", () => {
+  const idsOf = (json: string) => [...json.matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]);
+  const hashesOf = (json: string) => [...json.matchAll(/"href":"#([^"]+)"/g)].map((m) => m[1]);
 
-  it.each([
-    ["the Nuxt payload id", '<div id="__NUXT_DATA__">junk</div>'],
-    ["an img name that shadows document.getElementById", '<img name="getElementById" src="/favicon.svg">'],
-    ["an anchor name", '<a name="teleports" href="#x">x</a>'],
-    ["ids on a table", '<table><tr><th id="h1">h</th><td headers="h1" id="__nuxt">c</td></tr></table>'],
-    ["aria references", '<p id="p1" aria-labelledby="__nuxt" aria-describedby="teleports">t</p>'],
-    ["a label for", '<label for="x">l</label><input id="x" name="y" type="checkbox">'],
-  ])("drops every id-like prop of %s", async (_name, markdown) => {
-    const { props } = await inventoryOf(`<div>${markdown}</div>`);
-    expect(props.filter((p) => idish.test(p))).toEqual([]);
-  });
-
-  it("keeps the ids remark-rehype gives footnotes, and their links resolve", async () => {
-    const out = await renderMarkdown("Note[^1] and again[^1].\n\n[^1]: The note.");
-    const json = textOf(out.value);
-    const ids = [...json.matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(expect.arrayContaining(["user-content-fn-1", "user-content-fnref-1", "footnote-label"]));
-    for (const href of [...json.matchAll(/"href":"#([^"]+)"/g)].map((m) => m[1])) expect(ids).toContain(href);
-  });
-
-  it("gives an author who types a footnote id nothing but a duplicate anchor", async () => {
-    const { props, tags } = await inventoryOf('<div id="user-content-fn-1">x</div><span id="user-content-fnref-1">y</span>');
-    expect(tags).toContain("div");
-    expect(props).not.toContain("id");
-  });
+  // The label is typed as is; the id is its percent-encoded form.
+  it.each(["1", "note:1", "smith(2020)", "a/b", "it's", "caf\u00e9", "a&b", "a%b", "<i>", "__proto__"])(
+    "links the references and the note both ways for the footnote [^%s]",
+    async (label) => {
+      const json = textOf((await renderMarkdown(`Note[^${label}] and again[^${label}].\n\n[^${label}]: The note.`)).value);
+      const safe = encodeURI(label);
+      const ids = idsOf(json);
+      expect(ids).toEqual([`user-content-fnref-${safe}`, `user-content-fnref-${safe}-2`, "footnote-label", `user-content-fn-${safe}`]);
+      expect(hashesOf(json)).toEqual([ids[3], ids[3], ids[0], ids[1]]);
+    },
+  );
 
   it.each(["teleports", "__nuxt", "main"])("does not let the heading %s take the id a page element has", async (text) => {
-    const out = await renderMarkdown(`## ${text}\n\n<h3>${text}</h3>`);
-    const ids = [...textOf(out.value).matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]);
+    const out = await renderMarkdown(`## ${text}\n\n### ${text}`);
+    const ids = idsOf(textOf(out.value));
     expect(ids).toHaveLength(2);
     expect(ids).not.toContain(text);
     expect((out.toc?.links as { id: string }[]).map((l) => l.id).every((id) => ids.includes(id))).toBe(true);
   });
 
-  it("replaces an author heading id with the one made from its text", async () => {
-    const out = await renderMarkdown('<h2 id="__nuxt">Title</h2>');
-    expect(textOf(out.value)).toContain('"id":"title"');
-    expect(textOf(out.value)).not.toContain("__nuxt");
-  });
-
   it("leaves the ids of ordinary headings alone", async () => {
     const out = await renderMarkdown("## The rewrite\n\n## 2024 plans\n\n## The rewrite");
-    expect([...textOf(out.value).matchAll(/"id":"([^"]+)"/g)].map((m) => m[1])).toEqual(["the-rewrite", "_2024-plans", "the-rewrite-1"]);
-  });
-});
-
-describe("renderMarkdown keeps the text of unwrapped top-level elements", () => {
-  it.each([
-    ["an aside", "<aside>Aside text</aside>", ["Aside text"]],
-    ["an aside with inline markup", "<aside>Hello <b>big</b> world</aside>", ["Hello ", "big", " world"]],
-    ["a figure with a caption", '<figure><img src="/a.png" alt="A"><figcaption>Cap</figcaption></figure>', ["Cap"]],
-  ])("keeps %s", async (_name, markdown, texts) => {
-    const out = await renderMarkdown(markdown);
-    for (const text of texts) expect(plainText(["root", {}, ...out.value])).toContain(text);
-    // The text sits in a paragraph, not loose at the top level.
-    expect(out.value.every((node) => Array.isArray(node))).toBe(true);
-  });
-
-  it("does not wrap whitespace or blocks, so ordinary Markdown keeps its shape", async () => {
-    const out = await renderMarkdown("Intro **bold**.\n\n## Head\n\n- one\n\n```ts\nlet a = 1\n```");
-    expect(out.value.map((n) => (Array.isArray(n) ? n[0] : n))).toEqual(["p", "h2", "ul", "pre", "style"]);
+    expect(idsOf(textOf(out.value))).toEqual(["the-rewrite", "_2024-plans", "the-rewrite-1"]);
   });
 });
 
 describe("renderMarkdown bounds highlight ranges", () => {
   const F = "```";
   const fence = (info: string, lines = 3) => `${F}${info}\n${Array.from({ length: lines }, (_, i) => `let a${i}`).join("\n")}\n${F}`;
-  const highlightsOf = (out: { value: unknown[] }): number[] => {
-    const pre = (out.value as unknown[][]).find((n) => n[0] === "pre");
-    return ((pre?.[1] as { highlights?: number[] })?.highlights ?? []) as number[];
-  };
+  type Pre = { highlights?: number[]; filename?: string };
+  const preOf = async (info: string, lines?: number): Promise<Pre> =>
+    ((await renderMarkdown(fence(info, lines))).value as unknown[][]).find((n) => n[0] === "pre")?.[1] as Pre;
+
+  // Small numbers on purpose: they show the range is bounded without running out of memory when it is not.
+  it.each([
+    ["ts{1- 5000}", [1, 2, 3]],
+    ["ts{1-2, 2-5000}", [1, 2, 3]],
+    ["{ 1-5000}", [1, 2, 3]],
+    ["ts{1, 3-5000}", [1, 3]],
+    ["ts{1 -5000}", [1, 2, 3]],
+    ["ts {1-0x1388}", [1, 2, 3]],
+    ["ts {1-5e3}", [1, 2, 3]],
+    ["ts {-5000}", [1, 2, 3]],
+    ["ts {x-5000}", [1, 2, 3]],
+    ["ts {1&#10;-5000}", [1, 2, 3]],
+    ["ts {5000-9000}", undefined],
+  ])("bounds %s on a 2-line fence", async (info, expected) => {
+    expect((await preOf(info, 2)).highlights).toEqual(expected);
+  });
+
+  it("bounds the total of ranges that each fit the fence", async () => {
+    const { highlights } = await preOf(`ts {${Array.from({ length: 200 }, () => "1-100").join(",")}}`, 100);
+    expect(highlights).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+  });
+
+  it.each([
+    ["ts{1, 3}", [1, 3]],
+    ["ts {3,1}", [3, 1]],
+    ["ts {1-2,2-3}", [1, 2, 2, 3]],
+    ["ts {3-1}", undefined],
+  ])("leaves %s, which fits the fence, as typed", async (info, expected) => {
+    expect((await preOf(info)).highlights).toEqual(expected);
+  });
+
+  it.each(["{slug}.ts", "{2024}.ts", "[id].vue"])("keeps the filename %s", async (filename) => {
+    expect((await preOf(`ts [${filename}]`)).filename).toBe(filename);
+  });
 
   it.each([
     ["ts {1-10000000}", [1, 2, 3, 4]],
     ["ts {1-3000000000}", [1, 2, 3, 4]],
     ["ts{1-10000000}", [1, 2, 3, 4]],
     ["ts [file.ts] {1,3-9999999999}", [1, 3, 4]],
+    ["ts{1- 3000000000}", [1, 2, 3, 4]],
+    ["ts{1-2, 4-20000000}", [1, 2, 4]],
+    ["{ 1-20000000}", [1, 2, 3, 4]],
+    ["ts{1, 3-300000000}", [1, 3, 4]],
+    ["ts{1 -300000000}", [1, 2, 3, 4]],
+    ["ts {1-Infinity}", [1, 2, 3, 4]],
+    // Its size is not a number, which must not hide the range after it.
+    ["ts {Infinity,1-1e10}", [1, 2, 3, 4]],
   ])("settles quickly for %s and keeps the lines that exist", async (info, expected) => {
     const started = Date.now();
-    const out = await renderMarkdown(fence(info));
+    const { highlights } = await preOf(info);
     expect(Date.now() - started).toBeLessThan(3000);
-    expect(highlightsOf(out)).toEqual(expected);
+    expect(highlights).toEqual(expected);
   });
 
-  it("handles reversed, zero, overlapping and very many ranges", async () => {
-    expect(highlightsOf(await renderMarkdown(fence("ts {3-1}")))).toEqual([]);
-    expect(highlightsOf(await renderMarkdown(fence("ts {0}")))).toEqual([]);
-    expect(highlightsOf(await renderMarkdown(fence("ts {1-2,2-3}")))).toEqual([1, 2, 3]);
+  it("handles reversed, zero and very many ranges", async () => {
+    expect((await preOf("ts {3-1}")).highlights).toBeUndefined();
+    // Line 0 does not exist, so this marks nothing.
+    expect((await preOf("ts {0}")).highlights).toEqual([0]);
     const started = Date.now();
     const many = Array.from({ length: 50000 }, () => "1-1000000").join(",");
-    expect(highlightsOf(await renderMarkdown(fence(`ts {${many}}`)))).toEqual([1, 2, 3, 4]);
+    expect((await preOf(`ts {${many}}`)).highlights).toEqual([1, 2, 3, 4]);
     expect(Date.now() - started).toBeLessThan(3000);
   });
 
   it("leaves a valid fence as it was, with its filename and meta", async () => {
-    const out = await renderMarkdown(fence("ts [app.ts] {1,3}", 5));
-    const pre = (out.value as unknown[][]).find((n) => n[0] === "pre");
-    expect(pre?.[1]).toMatchObject({ language: "ts", filename: "app.ts", highlights: [1, 3] });
-  });
-});
-
-describe("renderMarkdown limits the depth of raw HTML too", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-  });
-  afterEach(() => vi.restoreAllMocks());
-
-  const nested = (depth: number) => "<div>".repeat(depth) + "x" + "</div>".repeat(depth);
-
-  it("renders 50 nested divs", async () => {
-    expect(await settle(nested(50))).toBe("ok");
-  });
-
-  it.each([101, 1000, 5000])("rejects %i nested divs with a MarkdownError", async (depth) => {
-    expect(await settle(nested(depth))).toBeInstanceOf(MarkdownError);
+    expect(await preOf("ts [app.ts] {1,3}", 5)).toMatchObject({ language: "ts", filename: "app.ts", highlights: [1, 3] });
   });
 });

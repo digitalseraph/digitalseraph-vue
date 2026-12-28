@@ -288,13 +288,13 @@ test("creating an existing slug is 409, a singleton ref is 404, and delete repor
   expect(await (await api.del(`items/writing/${draftOnly}`)).json()).toEqual({ ok: true, purge: null });
 });
 
-test("preview is the publish renderer: no event handlers or javascript: links, and bad bodies are 400", async () => {
-  const md = 'Hi <img src=x onerror=alert(1)> [x](javascript:alert(1))\n\n```ts\nlet a = 1;\n```';
-  const res = await api.post("preview", { bodyMd: md });
+test("preview is the publish renderer: HTML is text, no javascript: links, and bad bodies are 400", async () => {
+  const html = "<img src=x onerror=alert(1)>";
+  const res = await api.post("preview", { bodyMd: `Hi ${html} [x](javascript:alert(1))\n\n\`\`\`ts\nlet a = 1;\n\`\`\`` });
   expect(res.status()).toBe(200);
-  const text = JSON.stringify(await res.json());
-  expect(text).toContain('"type":"minimark"');
-  expect(text).not.toMatch(/onerror|javascript:/);
+  const body = await res.json();
+  expect(body.type).toBe("minimark");
+  expect(body.value[0]).toEqual(["p", {}, `Hi ${html} `, ["a", expect.not.objectContaining({ href: expect.anything() }), "x"]]);
   expect((await api.post("preview", { bodyMd: 1 })).status()).toBe(400);
 });
 
@@ -320,24 +320,33 @@ test("POST /api/admin/purge reports the purge result and needs the CSRF token", 
   expect((await context.request.post("/api/admin/purge")).status()).toBe(403);
 });
 
-test("a post that claims Nuxt's ids still renders and hydrates", async ({ page }) => {
-  const slug = "2099-01-16-e2e-id-clobber";
-  const body = 'Safe paragraph.\n\n<div id="__NUXT_DATA__">junk-payload</div>\n\n<img name="getElementById" src="/favicon.svg">\n\n## teleports';
-  const item = await newPost(slug, "Id clobber", body);
+test("a post with literal HTML and a footnote renders and hydrates without a mismatch", async ({ page }) => {
+  const slug = "2099-01-16-e2e-literal-html";
+  const literal = ['<div id="__NUXT_DATA__">junk-payload</div>', '<img name="getElementById" src="/favicon.svg">', "Press <kbd>K</kbd> <!-- note --> now"];
+  const body = `Safe paragraph[^smith(2020)].\n\n${literal.join("\n\n")}\n\n<del>\n\n- item\n\n</del>\n\n## teleports\n\n[^smith(2020)]: The note.`;
+  const item = await newPost(slug, "Literal HTML", body);
   expect((await publish(slug, item.draftUpdatedAt)).status()).toBe(200);
 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (/hydration/i.test(msg.text())) errors.push(msg.text());
+  });
   // The Authorization header keeps this read out of the edge cache.
   await page.setExtraHTTPHeaders({ authorization: "Bearer bypass-the-edge-cache" });
   await page.goto(`/writing/${slug}`);
 
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  await expect(page.getByText("Safe paragraph.")).toBeVisible();
-  await expect(page.getByText("junk-payload")).toBeVisible();
+  await expect(page.getByText("Safe paragraph")).toBeVisible();
+  for (const typed of literal) await expect(page.getByText(typed)).toBeVisible();
   expect(await page.evaluate(() => document.getElementById("__NUXT_DATA__")?.tagName)).toBe("SCRIPT");
   expect(await page.evaluate(() => typeof document.getElementById)).toBe("function");
   expect(await page.evaluate(() => document.getElementById("teleports")?.tagName)).not.toBe("H2");
+  // Both footnote links point at an element that is on the page.
+  for (const [link, target] of [["[data-footnote-ref]", "LI"], ["[data-footnote-backref]", "A"]] as const) {
+    const id = (await page.locator(link).getAttribute("href"))!.slice(1);
+    expect(await page.evaluate((id) => document.getElementById(id)?.tagName, id)).toBe(target);
+  }
   expect(errors).toEqual([]);
 });
 
