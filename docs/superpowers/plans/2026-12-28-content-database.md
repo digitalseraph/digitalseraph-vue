@@ -350,7 +350,7 @@ The site still prerenders here; this moves the test harness first so the switch 
 No code. The executor prepares commands and stops before each outward step. Order matters: production must have tables, data and secrets before the merge deploys the new Worker.
 
 - [ ] **Step 1: Confirm the database id (read-only).** `pnpm exec wrangler d1 info digitalseraph-vue-content` - Expected: its UUID equals `database_id` in `wrangler.toml`.
-- [ ] **Step 2: David upgrades to Workers Paid** in the dashboard.
+- [x] **Step 2: Workers Paid.** Already active on the account (David confirmed 2026-12-28).
 - [ ] **Step 3 (David approves): remote migrations.** `pnpm db:migrate:remote` - Expected: `0000_content_tables.sql` applied.
 - [ ] **Step 4 (David approves): remote import** from current `master` as in runbook section 3. Then `pnpm exec wrangler d1 execute DB --remote --command "SELECT slug, status FROM work"` - Expected: 5 rows, all `published`.
 - [ ] **Step 5 (David approves): secrets.** `pnpm exec wrangler secret put CLOUDFLARE_ZONE_ID` and `pnpm exec wrangler secret put CLOUDFLARE_PURGE_TOKEN` (David types the values).
