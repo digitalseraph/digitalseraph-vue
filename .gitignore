@@ -39,6 +39,6 @@ coverage
 # Wrangler / miniflare local state
 .wrangler/
 
-# Wrangler dev secrets (Studio OAuth)
+# Wrangler dev secrets
 .dev.vars
 .dev.vars.*

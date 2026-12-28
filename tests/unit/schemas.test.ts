@@ -7,12 +7,12 @@ const frontmatter = (path: string) => parse(readFileSync(path, "utf8").split("--
 
 describe("workSchema", () => {
   it("accepts a real work frontmatter", () => {
-    const data = frontmatter("content/work/01-jump.md");
+    const data = frontmatter("tests/fixtures/content/work/01-alpha.md");
     expect(workSchema.safeParse(data).success).toBe(true);
   });
 
   it("defaults featured to false when absent", () => {
-    const { featured: _featured, ...data } = frontmatter("content/work/01-jump.md");
+    const { featured: _featured, ...data } = frontmatter("tests/fixtures/content/work/01-alpha.md");
     expect(workSchema.parse(data).featured).toBe(false);
   });
 });
@@ -45,9 +45,9 @@ describe("siteSchema", () => {
 });
 
 describe("resumeSchema", () => {
-  const resume = parse(readFileSync("content/resume.yml", "utf8"));
+  const resume = parse(readFileSync("tests/fixtures/content/resume.yml", "utf8"));
 
-  it("accepts content/resume.yml", () => {
+  it("accepts the resume fixture", () => {
     expect(resumeSchema.safeParse(resume).success).toBe(true);
   });
 

@@ -1,4 +1,4 @@
-// Plain TS, no Vue/Nuxt imports: the shared schemas (and so content.config.ts) import this.
+// Plain TS, no Vue/Nuxt imports: the shared schemas import this.
 export const THEME_IDS = ["default", "living-type", "departures-board"] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];

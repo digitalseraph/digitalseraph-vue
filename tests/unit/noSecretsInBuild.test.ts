@@ -14,7 +14,7 @@ function files(dir: string): string[] {
 }
 
 // The scan goes in beforeAll: vitest still runs a skipped describe's body to collect its tests.
-describe.skipIf(!existsSync(publicDir))(".output/public holds no secrets or local paths", () => {
+describe.skipIf(!existsSync(publicDir))(".output/public holds no local paths", () => {
   let all: string[] = [];
   beforeAll(() => {
     all = files(publicDir);

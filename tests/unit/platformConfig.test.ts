@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HEAD_SCRIPT } from "../../app/themes/headScript";
@@ -34,7 +34,7 @@ describe("public/_headers", () => {
     expect(headers).toContain("Permissions-Policy: camera=(), microphone=(), geolocation=()");
   });
 
-  it("forbids framing on every path (Studio overlays public pages once signed in)", () => {
+  it("forbids framing on every path (the admin editor will overlay public pages once signed in)", () => {
     expect(readHeaderRule(headers, "/*")["X-Frame-Options"]).toBe("DENY");
   });
 });
@@ -97,5 +97,11 @@ describe("Workers preset", () => {
     expect(read("wrangler.toml")).not.toContain("run_worker_first");
     expect(read("nuxt.config.ts")).not.toMatch(/nuxt-studio|_studio/);
     expect(JSON.parse(read("package.json")).dependencies).not.toHaveProperty("nuxt-studio");
+  });
+});
+
+describe("repo content", () => {
+  it("keeps no content files in the repo", () => {
+    expect(existsSync("content")).toBe(false);
   });
 });
