@@ -74,6 +74,15 @@ describe("preloadTheme", () => {
     await expect(result).resolves.toBe(false);
   });
 
+  // The picker relies on the default limit, so a slow first pick still applies.
+  it("allows a slow theme 30 s by default", async () => {
+    vi.useFakeTimers();
+    __setThemeViewsForTest(views(() => new Promise((r) => setTimeout(() => r({ default: stub }), 29_000))));
+    const result = preloadTheme("living-type");
+    await vi.advanceTimersByTimeAsync(29_000);
+    await expect(result).resolves.toBe(true);
+  });
+
   it("resolves false when a loader rejects", async () => {
     __setThemeViewsForTest(views(() => Promise.reject(new Error("chunk failed"))));
     await expect(preloadTheme("living-type")).resolves.toBe(false);
