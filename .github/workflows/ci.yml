@@ -118,11 +118,22 @@ jobs:
           path: .output
       - name: Check route JS budget
         run: |
-          pnpm e2e:serve > wrangler.log &
-          timeout 120 bash -c 'until curl -sf http://localhost:3000/ -o /dev/null; do sleep 2; done'
-          curl -s http://localhost:3000/ -o index.html
-          node scripts/check-route-budget.mjs index.html 122880 .output/public
-          # free port 3000 for the Lighthouse server
-          pkill -f wrangler || true
-          pkill -f workerd || true
+          set -m # own process group for the server, so the whole tree can be stopped
+          pnpm e2e:serve > wrangler.log 2> wrangler.err &
+          server=$!
+          stop_server() {
+            kill -- -"$server" 2>/dev/null || true
+            # wait for port 3000 to be free, so Lighthouse's own server can bind it
+            for _ in $(seq 30); do
+              curl -s -o /dev/null http://localhost:3000/ || return 0
+              sleep 1
+            done
+            echo "port 3000 still in use" >&2
+            return 1
+          }
+          fail() { echo "$1" >&2; cat wrangler.log wrangler.err; stop_server; exit 1; }
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 2; done' || fail "server did not start"
+          curl -s http://localhost:3000/ -o index.html || fail "could not fetch /"
+          node scripts/check-route-budget.mjs index.html 122880 .output/public || fail "route JS budget check failed"
+          stop_server
       - run: pnpm exec lhci autorun --config=lighthouserc.json
