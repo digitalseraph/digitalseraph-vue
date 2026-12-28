@@ -1,46 +1,47 @@
 import { z } from "zod";
+import { listOf, requiredGroup, requiredNumber, requiredText } from "./fields";
 
 export const resumeSchema = z.object({
-  header: z.object({
-    name: z.string(),
-    title: z.string(),
+  header: requiredGroup({
+    name: requiredText,
+    title: requiredText,
     subtitle: z.string().optional(),
-    location: z.string(),
-    email: z.string(),
-    github: z.string(),
-    linkedin: z.string(),
+    location: requiredText,
+    email: requiredText,
+    github: requiredText,
+    linkedin: requiredText,
   }),
-  summary: z.string(),
-  experience: z.array(z.object({
-    role: z.string(),
-    company: z.string(),
-    location: z.string(),
-    start: z.string(),
-    end: z.string(),
-    bullets: z.array(z.string()),
-    tech: z.array(z.string()),
+  summary: requiredText,
+  experience: listOf(z.object({
+    role: requiredText,
+    company: requiredText,
+    location: requiredText,
+    start: requiredText,
+    end: requiredText,
+    bullets: listOf(requiredText),
+    tech: listOf(requiredText),
     freelance: z.boolean().optional(),
   })),
-  education: z.array(z.object({
-    school: z.string(),
-    location: z.string(),
-    degree: z.string(),
+  education: listOf(z.object({
+    school: requiredText,
+    location: requiredText,
+    degree: requiredText,
     field: z.string().optional(),
-    year: z.number(),
+    year: requiredNumber,
   })),
-  certifications: z.array(z.object({
-    name: z.string(),
+  certifications: listOf(z.object({
+    name: requiredText,
     code: z.string().optional(),
     issued: z.string().regex(/^\d{4}-\d{2}(-\d{2})?$/, "issued must be YYYY-MM or YYYY-MM-DD"),
   })),
-  skills: z.array(z.object({
-    group: z.string(),
-    items: z.array(z.string()),
+  skills: listOf(z.object({
+    group: requiredText,
+    items: listOf(requiredText),
   })),
-  contact: z.object({
-    email: z.string(),
-    github: z.string(),
-    linkedin: z.string(),
+  contact: requiredGroup({
+    email: requiredText,
+    github: requiredText,
+    linkedin: requiredText,
   }),
 });
 

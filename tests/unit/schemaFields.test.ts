@@ -94,6 +94,17 @@ describe("describeSchema", () => {
     expect(nodeAt("site", "board").label).toBe("Departures board");
   });
 
+  it.each([
+    ["resume", "header.github", "GitHub"],
+    ["resume", "header.linkedin", "LinkedIn"],
+    ["resume", "contact.github", "GitHub"],
+    ["resume", "contact.linkedin", "LinkedIn"],
+    ["about", "portrait.src", "Image path"],
+    ["about", "portrait.alt", "Image description"],
+  ] as const)("labels %s.%s %s", (type, path, label) => {
+    expect(nodeAt(type, path).label).toBe(label);
+  });
+
   it("throws on an unsupported type", () => {
     const schema = z.object({ x: z.union([z.string(), z.number()]) });
     expect(() => describeSchema(schema)).toThrow("Unsupported schema type union at x");

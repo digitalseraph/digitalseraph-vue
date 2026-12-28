@@ -104,7 +104,7 @@ describe("saveDraft", () => {
   it("stores bodyMd byte for byte", async () => {
     await db.insert(writing).values({ slug: "p", status: "published", ...postData });
     const bodyMd = "# T\n\n\tcode  \n- x";
-    const data = { tags: [], title: "Z", excerpt: "", date: "2026-12-02" };
+    const data = { tags: [], title: "Z", excerpt: "e", date: "2026-12-02" };
     const res = await saveDraft(db, postRef, { data, bodyMd, base: null, basePublishedAt: null }, t0);
     expect(res).toEqual({ ok: true, draftUpdatedAt: t0.getTime(), issues: [] });
     const row = await readPost("p");
@@ -164,6 +164,22 @@ describe("saveDraft", () => {
     if (!res.ok) throw new Error("expected ok");
     expect(res.issues.map((i) => i.path)).toEqual([["date"]]);
     expect((await readPost("p")).draft?.data).toMatchObject({ date: "2026-1-2" });
+  });
+
+  it("saves an incomplete draft and lists everything that is missing", async () => {
+    await createItem(db, "writing", "p", "My post", t0);
+    const data = { title: " ", date: "", tags: [""] };
+    const res = await saveDraft(db, postRef, { data, base: t0.getTime(), basePublishedAt: null }, t0);
+    expect(res).toMatchObject({
+      ok: true,
+      issues: [
+        { path: ["title"], message: "Must not be empty" },
+        { path: ["date"], message: "date must be YYYY-MM-DD" },
+        { path: ["tags", 0], message: "Must not be empty" },
+        { path: ["excerpt"], message: "Must not be empty" },
+      ],
+    });
+    expect((await readPost("p")).draft?.data).toEqual(data);
   });
 
   it("inserts a missing singleton", async () => {

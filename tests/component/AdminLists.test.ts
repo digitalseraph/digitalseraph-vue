@@ -235,11 +235,11 @@ describe("object lists", () => {
 
 describe("issues in lists", () => {
   it("shows each at its own item, by index", async () => {
-    const experience = [JOBS.experience[0], { ...JOBS.experience[1], bullets: ["2a", 5] }];
+    const experience = [JOBS.experience[0], { ...JOBS.experience[1], bullets: ["2a", ""] }];
     form = await mountAdminForm("resume", { ...JOBS, experience });
     const bullet = form.control("Bullet 2", group("Experience item 2"));
     expect(bullet.getAttribute("aria-invalid")).toBe("true");
-    expect(form.errorsOf(bullet)).toContain("expected string");
+    expect(form.errorsOf(bullet)).toBe("Must not be empty");
     expect(form.wrapper.findAll("[aria-invalid]")).toHaveLength(1);
   });
 

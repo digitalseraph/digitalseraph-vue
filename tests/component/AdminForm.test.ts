@@ -77,7 +77,7 @@ describe("fields", () => {
     form = await mountAdminForm("site", { ...SITE, theme: "neon" });
     const select = form.wrapper.find("select");
     expect(select.element.selectedOptions[0]?.text).toBe("Choose one");
-    expect(form.errorsOf(select.element)).toContain("Invalid option");
+    expect(form.errorsOf(select.element)).toBe("Must be one of the themes in the list");
   });
 
   it("emits a checkbox as a boolean, off as well as on", async () => {
@@ -122,7 +122,7 @@ describe("numbers", () => {
     await form.type(year, "");
     expect(form.last()).not.toHaveProperty("year");
     expect(year.value).toBe("");
-    expect(form.errorsOf(year)).toContain("expected number");
+    expect(form.errorsOf(year)).toBe("Must be a number");
   });
 
   it("keeps a text that is not a number in view, with the schema's error", async () => {
@@ -131,7 +131,7 @@ describe("numbers", () => {
     await form.type(year, "20x4");
     expect(year.value).toBe("20x4");
     expect(year.getAttribute("aria-invalid")).toBe("true");
-    expect(form.errorsOf(year)).toContain("expected number");
+    expect(form.errorsOf(year)).toBe("Must be a number");
   });
 
   it("keeps the text as typed while it reads as the same number", async () => {
@@ -157,12 +157,12 @@ describe("optional fields", () => {
     expect(form.wrapper.find("legend").text()).toBe("Portrait (optional)");
     expect(form.valid).toHaveBeenLastCalledWith(true);
 
-    await form.type(form.control("Src"), "/media/me.jpg");
+    await form.type(form.control("Image path"), "/media/me.jpg");
     expect(form.last()).toStrictEqual({ ...ABOUT, portrait: { src: "/media/me.jpg", alt: "" } });
-    expect(form.control("Alt").getAttribute("aria-invalid")).toBe("true");
+    expect(form.control("Image description").getAttribute("aria-invalid")).toBe("true");
     expect(form.valid).toHaveBeenLastCalledWith(false);
 
-    await form.type(form.control("Src"), "");
+    await form.type(form.control("Image path"), "");
     expect(form.last()).toStrictEqual(ABOUT);
     expect(form.valid).toHaveBeenLastCalledWith(true);
   });
@@ -182,6 +182,19 @@ describe("validation", () => {
     expect(form.errorsOf(date)).toBe("date must be YYYY-MM-DD");
   });
 
+  it("clears a resume's missing groups and lists one by one as they are filled in", async () => {
+    form = await mountAdminForm("resume", {});
+    const groups = () => form.wrapper.findAll("fieldset").map((g) => [g.find("legend").text(), form.errorsOf(g.element)]);
+    expect(groups()).toContainEqual(["Header", "Must be filled in"]);
+    expect(groups()).toContainEqual(["Skills", "Must be a list, so add an item"]);
+    await form.type(form.control("Name"), "N");
+    await form.press("Add skill");
+    await form.press("Remove skill 1");
+    expect(groups()).toContainEqual(["Header", null]);
+    expect(groups()).toContainEqual(["Skills", null]);
+    expect(form.errorsOf(form.control("GitHub"))).toBe("Must not be empty");
+  });
+
   it("marks nothing on a valid field", async () => {
     form = await mountAdminForm("writing", POST);
     const date = form.control("Date");
@@ -191,6 +204,12 @@ describe("validation", () => {
 
   it("emits valid false while a required field is empty", async () => {
     form = await mountAdminForm("work", WORK);
+    await form.type(form.control("Title"), " ");
+    expect(form.last()).toEqual({ ...WORK, title: " " });
+    expect(form.errorsOf(form.control("Title"))).toBe("Must not be empty");
+    expect(form.valid).toHaveBeenLastCalledWith(false);
+    await form.type(form.control("Title"), "Alpha");
+    expect(form.valid).toHaveBeenLastCalledWith(true);
     await form.type(form.control("Year"), "");
     expect(form.valid).toHaveBeenLastCalledWith(false);
     await form.type(form.control("Year"), "2024");

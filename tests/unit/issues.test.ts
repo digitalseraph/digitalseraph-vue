@@ -27,10 +27,10 @@ describe("issuesByPath", () => {
 
 describe("toIssues", () => {
   it("keeps the path and message of each zod issue", () => {
-    const result = writingSchema.safeParse({ title: "t", date: "2026-1-2", tags: ["a", 1], excerpt: "e" });
+    const result = writingSchema.safeParse({ title: "t", date: "2026-1-2", tags: ["a", ""], excerpt: "e" });
     expect(toIssues(result.error!.issues)).toEqual([
       { path: ["date"], message: "date must be YYYY-MM-DD" },
-      { path: ["tags", 1], message: expect.stringContaining("expected string") },
+      { path: ["tags", 1], message: "Must not be empty" },
     ]);
   });
 });

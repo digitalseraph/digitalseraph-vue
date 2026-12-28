@@ -94,6 +94,14 @@ describe("POST /api/admin/publish/<ref>", () => {
     expect(fetchStub).not.toHaveBeenCalled();
   });
 
+  it("422 at the title for a post with a blank one, and nothing is published", async () => {
+    await seed("blank", { ...post, title: " " });
+    const { out, status } = await callPublish("blank", { base: 5000 });
+    expect(status).toBe(422);
+    expect(out).toEqual({ issues: [{ path: ["title"], message: "Must not be empty" }] });
+    expect(await listPosts(db)).toHaveLength(0);
+  });
+
   it("422 on bodyMd for a body that fails to render, with no purge request", async () => {
     env = { ...env, ...purgeEnv };
     await db.insert(writing).values({

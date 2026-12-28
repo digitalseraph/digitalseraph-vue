@@ -33,11 +33,22 @@ export type FieldHints = Record<string, Partial<Pick<FieldNode, "kind" | "label"
 
 /** What a schema cannot say about its fields. */
 export const FIELD_HINTS: Record<ContentType, FieldHints> = {
-  about: { summary: { kind: "textarea" } },
+  about: {
+    summary: { kind: "textarea" },
+    "portrait.src": { label: "Image path" },
+    "portrait.alt": { label: "Image description" },
+  },
   work: { summary: { kind: "textarea" } },
   writing: { date: { kind: "date" }, excerpt: { kind: "textarea" } },
   site: { board: { label: "Departures board" } },
-  resume: { summary: { kind: "textarea" }, "experience[].bullets[]": { kind: "textarea" } },
+  resume: {
+    "header.github": { label: "GitHub" },
+    "header.linkedin": { label: "LinkedIn" },
+    summary: { kind: "textarea" },
+    "experience[].bullets[]": { kind: "textarea" },
+    "contact.github": { label: "GitHub" },
+    "contact.linkedin": { label: "LinkedIn" },
+  },
 };
 
 type Path = FieldNode["path"];

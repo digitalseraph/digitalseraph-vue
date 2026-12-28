@@ -108,6 +108,21 @@ describe("import SQL", () => {
     }
   });
 
+  it("refuses a post with a blank title, a draft too", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "import-"));
+    try {
+      await cp(FIXTURES, dir, { recursive: true });
+      const blank = '---\ntitle: " "\ndate: "2026-03-03"\nexcerpt: e\n---\n\nBody.\n';
+      await writeFile(join(dir, "writing/2026-03-03-blank.md"), blank);
+      await writeFile(join(dir, "writing/_drafts/2026-03-04-blank.md"), blank);
+      const error = await readContentDir(dir).catch((e: Error) => e);
+      expect((error as Error).message).toContain("writing/2026-03-03-blank.md\n  - title: Must not be empty");
+      expect((error as Error).message).toContain("writing/_drafts/2026-03-04-blank.md\n  - title: Must not be empty");
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  });
+
   it("names every invalid file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "import-"));
     try {
