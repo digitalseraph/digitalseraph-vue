@@ -67,6 +67,10 @@ function limitDepth() {
   };
 }
 
+// A second instance for after rehype-raw: before it, nested HTML tags are still flat text in `raw` nodes.
+// It must be a different function, or unified treats it as the same plugin and keeps only one place for it.
+const limitDepthAfterRaw = () => limitDepth();
+
 type CompilerHost = { Compiler?: (tree: unknown, file: { data: Record<string, unknown> }) => unknown };
 
 /**
@@ -90,28 +94,146 @@ export function guardCompiler(this: CompilerHost): void {
 // The site has no content components: MDC syntax (`::block`, `:inline`, `{attrs}`, `{{ binding }}`) stays literal text.
 const REMARK_PLUGINS = { "remark-mdc": false as const };
 
+// Attributes that name an element or point at one. Author HTML never gets any: an `id="__NUXT_DATA__"` or a
+// `name="getElementById"` shadows what Nuxt reads by id (document order, then name lookups on `document`).
+const ID_ATTRIBUTES = new Set(["id", "name", "headers", "htmlFor", "useMap", "ariaDescribedBy", "ariaLabelledBy"]);
+const withoutIdAttributes = (list: readonly unknown[] = []) =>
+  list.filter((attribute) => !ID_ATTRIBUTES.has(Array.isArray(attribute) ? attribute[0] : attribute));
+const defaultAttributes = Object.fromEntries(
+  Object.entries(defaultSchema.attributes ?? {}).map(([tag, list]) => [tag, withoutIdAttributes(list)]),
+) as NonNullable<typeof defaultSchema.attributes>;
+
 // What author HTML may contain: GitHub-style sanitising plus what the site's Markdown output needs.
 // Elements outside the list lose their tag but keep their text; `strip` also removes the contents.
 const SAFE_SCHEMA = {
   ...defaultSchema,
-  // remark-rehype already prefixes footnote ids and links; prefixing again would break their match.
+  clobber: [],
   clobberPrefix: "",
   strip: ["script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "noscript", "template", "title", "textarea", "select", "option"],
   protocols: { ...defaultSchema.protocols, href: [...(defaultSchema.protocols?.href ?? []), "tel"] },
   attributes: {
-    ...defaultSchema.attributes,
-    // `rel` and `target` come from rehype-external-links, which runs before the sanitizer.
-    a: [...(defaultSchema.attributes?.a ?? []), "rel", "target"],
+    ...defaultAttributes,
+    // `rel` and `target` come from rehype-external-links, which runs before the sanitizer. The footnote reference
+    // and its label are the only ids that stay: remark-rehype generates them and the footnote links point at them.
+    a: [...(defaultAttributes.a ?? []), "rel", "target", ["id", /^user-content-fnref-[\w.%~-]+$/], ["ariaDescribedBy", "footnote-label"]],
+    li: [...(defaultAttributes.li ?? []), ["id", /^user-content-fn-[\w.%~-]+$/]],
+    h2: [...(defaultAttributes.h2 ?? []), ["id", "footnote-label"]],
     // What the code fence handler puts on pre and code for the highlighter.
     pre: ["language", "filename", "highlights", "meta", "code", ["className", /^language-./]],
-    code: [...(defaultSchema.attributes?.code ?? []), "__ignoreMap"],
+    code: [...(defaultAttributes.code ?? []), "__ignoreMap"],
   },
 };
+
+const INLINE_TAGS = new Set([
+  "a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "del", "dfn", "em", "i", "img", "ins", "kbd", "mark", "q", "ruby", "rt", "rp",
+  "s", "samp", "small", "span", "strike", "strong", "sub", "sup", "time", "tt", "u", "var", "wbr",
+]);
+
+type HastChild = { type: string; tagName?: string; value?: string; children?: HastChild[]; properties?: object };
+const isBlank = (node: HastChild): boolean => node.type === "text" && !node.value?.trim();
+const isInline = (node: HastChild): boolean => node.type === "text" || (node.type === "element" && INLINE_TAGS.has(node.tagName ?? ""));
+
+/**
+ * After sanitising, text and inline elements can sit loose at the top level (an unwrapped `<aside>` or `<figure>`),
+ * and the parser drops top-level text. Each such run goes into a paragraph; blank text and blocks stay as they are.
+ */
+function wrapLooseInline() {
+  return (tree: HastChild): void => {
+    const out: HastChild[] = [];
+    let run: HastChild[] = [];
+    const flush = () => {
+      const start = run.findIndex((n) => !isBlank(n));
+      if (start === -1) return void out.push(...run);
+      const end = run.length - [...run].reverse().findIndex((n) => !isBlank(n));
+      out.push(...run.slice(0, start), { type: "element", tagName: "p", properties: {}, children: run.slice(start, end) }, ...run.slice(end));
+    };
+    for (const node of tree.children ?? []) {
+      if (isInline(node)) run.push(node);
+      else {
+        flush();
+        run = [];
+        out.push(node);
+      }
+    }
+    flush();
+    tree.children = out;
+  };
+}
+
+type MdastCode = { type: string; lang?: string | null; meta?: string | null; value?: string; children?: MdastCode[] };
+// Work allowed per fence for highlight ranges; far more than a real fence needs.
+const MAX_HIGHLIGHT_WORK = 100_000;
+
+/** Highlight ranges clamped to the fence's lines, each line once; anything that is not `a` or `a-b` is dropped. */
+function boundRanges(ranges: string, lineCount: number): string {
+  const covered = new Set<number>();
+  const kept: string[] = [];
+  let work = 0;
+  for (const token of ranges.split(",")) {
+    const match = /^\s*(\d{1,10})\s*(?:-\s*(\d{1,10})\s*)?$/.exec(token);
+    if (!match) continue;
+    const start = Math.max(Number(match[1]), 1);
+    const end = Math.min(Number(match[2] ?? match[1]), lineCount);
+    if (start > end) continue;
+    let first = -1;
+    let last = -1;
+    for (let line = start; line <= end && work < MAX_HIGHLIGHT_WORK; line++, work++) {
+      if (covered.has(line)) continue;
+      covered.add(line);
+      first = first === -1 ? line : first;
+      last = line;
+    }
+    if (first !== -1) kept.push(first === last ? String(first) : `${first}-${last}`);
+  }
+  return kept.join(",");
+}
+
+/**
+ * Remark step before the fence handler, which expands `{1-9999999999}` into an array before any later step runs.
+ * The handler reads the first `{...}` in `lang`, else in `meta`; that one is bounded.
+ */
+function limitHighlights() {
+  return (tree: MdastCode): void => {
+    const pending = [tree];
+    for (let node = pending.pop(); node; node = pending.pop()) {
+      pending.push(...(node.children ?? []));
+      if (node.type !== "code") continue;
+      const lineCount = (node.value?.split("\n").length ?? 0) + 1;
+      const braces = /\{([^}]*)\}/;
+      const field = braces.test(node.lang ?? "") ? "lang" : "meta";
+      const text = node[field];
+      if (text) node[field] = text.replace(braces, (_m, ranges: string) => `{${boundRanges(ranges, lineCount)}}`);
+    }
+  };
+}
+
+// Ids that page elements own: a heading with the same text would otherwise take them (`teleports` sits after the content).
+const PAGE_IDS = new Set(["__nuxt", "teleports", "main"]);
+const pageSafeId = (id: string): string => (PAGE_IDS.has(id) ? `${id}-section` : id);
+
+type JsonNode = { type: string; tag?: string; props?: Record<string, unknown>; children?: JsonNode[] };
+type TocLink = { id: string; children?: TocLink[] };
+
+/** Heading ids come from the heading text after the sanitiser ran; keep them off the ids the page needs. */
+function renameReservedIds(body: JsonNode, toc: { links: TocLink[] } | undefined): void {
+  const pending = [body];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    pending.push(...(node.children ?? []));
+    if (node.props && typeof node.props.id === "string") node.props.id = pageSafeId(node.props.id);
+  }
+  const links = [...(toc?.links ?? [])];
+  for (let link = links.pop(); link; link = links.pop()) {
+    link.id = pageSafeId(link.id);
+    links.push(...(link.children ?? []));
+  }
+}
 
 // Runs after rehype-raw (author HTML is parsed by then) and before the highlighter, so the highlighter's
 // own classes and inline styles are added to clean nodes.
 const REHYPE_PLUGINS = {
+  "depth-after-raw": { instance: limitDepthAfterRaw },
   sanitize: { instance: rehypeSanitize, options: SAFE_SCHEMA },
+  "wrap-loose-inline": { instance: wrapLooseInline },
   highlight: { instance: rehypeHighlight },
 };
 
@@ -130,9 +252,10 @@ export async function renderMarkdown(markdown: string): Promise<MinimarkBody> {
       remark: { plugins: REMARK_PLUGINS },
       rehype: { plugins: REHYPE_PLUGINS },
       // The plugins are typed structurally (no hast or unified imports), so unified needs the cast.
-      configs: [{ unified: { rehype: (p) => p.use(limitDepth as never), post: (p) => p.use(guardCompiler as never) } }],
+      configs: [{ unified: { remark: (p) => p.use(limitHighlights as never), rehype: (p) => p.use(limitDepth as never), post: (p) => p.use(guardCompiler as never) } }],
     });
     if (parsed.data.compileError) throw parsed.data.compileError;
+    renameReservedIds(parsed.body as JsonNode, parsed.toc as { links: TocLink[] } | undefined);
     return { ...fromHast(parsed.body), toc: parsed.toc } as MinimarkBody;
   } catch (error) {
     // The name only: a parser message can quote the body.

@@ -7,12 +7,17 @@ import { renderMarkdown } from "../../server/utils/markdown";
 
 // The markup a visitor's browser gets: the stored body goes through ContentBody and MDCRenderer, which is
 // where a tag such as `i_frame` used to turn into a real iframe.
+// Every body ends with SAFE, so a case cannot pass just because everything rendered as nothing.
+const SAFE = "safe-text-after";
+
 async function renderedHtml(markdown: string): Promise<string> {
-  const body = await renderMarkdown(markdown);
+  const body = await renderMarkdown(`${markdown}\n\n${SAFE}`);
   const nuxtApp = useNuxtApp();
   const linkNuxt = { install: (app: App) => Object.assign(app, { $nuxt: nuxtApp }) };
   const wrapper = await mountSuspended(ContentBody, { props: { value: { body } }, global: { plugins: [linkNuxt] } });
-  return wrapper.html();
+  const html = wrapper.html();
+  expect(html).toContain(SAFE);
+  return html;
 }
 
 describe("the HTML a rendered Markdown body becomes", () => {
@@ -36,6 +41,26 @@ describe("the HTML a rendered Markdown body becomes", () => {
     const html = await renderedHtml(markdown);
     // Typed text may mention these words; no tag may carry them.
     expect(html).not.toMatch(/<iframe|<[a-z][^>]*\b(style|class|v-bind)=/i);
+  });
+
+  it.each([
+    ["the Nuxt payload id", '<div id="__NUXT_DATA__">junk-payload</div>', /id="__NUXT_DATA__"/],
+    ["an element named getElementById", '<img name="getElementById" src="/favicon.svg">', /name="getElementById"/],
+    ["an element with a teleports id", '<div id="teleports">t</div>', /id="teleports"/],
+  ])("has no author id or name from %s", async (_name, markdown, forbidden) => {
+    expect(await renderedHtml(markdown)).not.toMatch(forbidden);
+  });
+
+  it.each(["teleports", "__nuxt", "main"])("gives a heading %s an id the page does not use", async (text) => {
+    const html = await renderedHtml(`## ${text}`);
+    expect(html).not.toContain(`id="${text}"`);
+    expect(html).toContain(`id="${text}-section"`);
+  });
+
+  it("keeps the text of unwrapped top-level elements", async () => {
+    const html = await renderedHtml('<aside>Hello <b>big</b> world</aside>\n\n<figure><img src="/a.png" alt="A"><figcaption>Caption-text</figcaption></figure>');
+    expect(html).toContain("Hello");
+    expect(html).toContain("Caption-text");
   });
 
   it("shows MDC-looking text as typed and evaluates nothing", async () => {

@@ -146,12 +146,12 @@ describe("renderMarkdown allows only safe HTML", () => {
       const out = await renderMarkdown(`<${tag} src="https://evil.example">inner-text</${tag}>\n\nAfter`);
       expect(inventory(out.value).tags.filter((t) => NEVER_A_TAG.test(t))).toEqual([]);
       expect(textOf(out.value)).toContain("After");
-      if (!["link", "meta", "base", "embed", "form"].includes(tag)) expect(textOf(out.value)).not.toContain("inner-text");
+      // The parser itself drops <frame> and <frameset> tags and `IFrame` becomes the unknown `i-frame`: their text stays, as text.
+      if (!["link", "meta", "base", "embed", "form", "frame", "frameset", "IFrame"].includes(tag)) expect(textOf(out.value)).not.toContain("inner-text");
     },
   );
 
   it("keeps the ordinary text of a <form>, but not of form controls", async () => {
-    // Inside a div: the parser drops text that sits directly at the top level of a body.
     const out = textOf((await renderMarkdown("<div><form><label>Name</label><textarea>stray</textarea><select><option>pick</option></select></form></div>")).value);
     expect(out).toContain("Name");
     expect(out).not.toMatch(/stray|pick/);
@@ -247,5 +247,126 @@ describe("renderMarkdown allows only safe HTML", () => {
     expect(inventory(out.value).tags.filter((t) => t !== "p")).toEqual([]);
     expect(textOf(out.value)).toContain(expected);
     expect(textOf(out.value)).not.toContain("binding");
+  });
+});
+
+describe("renderMarkdown never lets author HTML claim an id or a name", () => {
+  const idish = /^(id|name|headers|htmlFor|for|useMap|usemap|ariaLabelledBy|ariaDescribedBy|aria-.*by)$/i;
+
+  it.each([
+    ["the Nuxt payload id", '<div id="__NUXT_DATA__">junk</div>'],
+    ["an img name that shadows document.getElementById", '<img name="getElementById" src="/favicon.svg">'],
+    ["an anchor name", '<a name="teleports" href="#x">x</a>'],
+    ["ids on a table", '<table><tr><th id="h1">h</th><td headers="h1" id="__nuxt">c</td></tr></table>'],
+    ["aria references", '<p id="p1" aria-labelledby="__nuxt" aria-describedby="teleports">t</p>'],
+    ["a label for", '<label for="x">l</label><input id="x" name="y" type="checkbox">'],
+  ])("drops every id-like prop of %s", async (_name, markdown) => {
+    const { props } = await inventoryOf(`<div>${markdown}</div>`);
+    expect(props.filter((p) => idish.test(p))).toEqual([]);
+  });
+
+  it("keeps the ids remark-rehype gives footnotes, and their links resolve", async () => {
+    const out = await renderMarkdown("Note[^1] and again[^1].\n\n[^1]: The note.");
+    const json = textOf(out.value);
+    const ids = [...json.matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(expect.arrayContaining(["user-content-fn-1", "user-content-fnref-1", "footnote-label"]));
+    for (const href of [...json.matchAll(/"href":"#([^"]+)"/g)].map((m) => m[1])) expect(ids).toContain(href);
+  });
+
+  it("gives an author who types a footnote id nothing but a duplicate anchor", async () => {
+    const { props, tags } = await inventoryOf('<div id="user-content-fn-1">x</div><span id="user-content-fnref-1">y</span>');
+    expect(tags).toContain("div");
+    expect(props).not.toContain("id");
+  });
+
+  it.each(["teleports", "__nuxt", "main"])("does not let the heading %s take the id a page element has", async (text) => {
+    const out = await renderMarkdown(`## ${text}\n\n<h3>${text}</h3>`);
+    const ids = [...textOf(out.value).matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(2);
+    expect(ids).not.toContain(text);
+    expect((out.toc?.links as { id: string }[]).map((l) => l.id).every((id) => ids.includes(id))).toBe(true);
+  });
+
+  it("replaces an author heading id with the one made from its text", async () => {
+    const out = await renderMarkdown('<h2 id="__nuxt">Title</h2>');
+    expect(textOf(out.value)).toContain('"id":"title"');
+    expect(textOf(out.value)).not.toContain("__nuxt");
+  });
+
+  it("leaves the ids of ordinary headings alone", async () => {
+    const out = await renderMarkdown("## The rewrite\n\n## 2024 plans\n\n## The rewrite");
+    expect([...textOf(out.value).matchAll(/"id":"([^"]+)"/g)].map((m) => m[1])).toEqual(["the-rewrite", "_2024-plans", "the-rewrite-1"]);
+  });
+});
+
+describe("renderMarkdown keeps the text of unwrapped top-level elements", () => {
+  it.each([
+    ["an aside", "<aside>Aside text</aside>", ["Aside text"]],
+    ["an aside with inline markup", "<aside>Hello <b>big</b> world</aside>", ["Hello ", "big", " world"]],
+    ["a figure with a caption", '<figure><img src="/a.png" alt="A"><figcaption>Cap</figcaption></figure>', ["Cap"]],
+  ])("keeps %s", async (_name, markdown, texts) => {
+    const out = await renderMarkdown(markdown);
+    for (const text of texts) expect(plainText(["root", {}, ...out.value])).toContain(text);
+    // The text sits in a paragraph, not loose at the top level.
+    expect(out.value.every((node) => Array.isArray(node))).toBe(true);
+  });
+
+  it("does not wrap whitespace or blocks, so ordinary Markdown keeps its shape", async () => {
+    const out = await renderMarkdown("Intro **bold**.\n\n## Head\n\n- one\n\n```ts\nlet a = 1\n```");
+    expect(out.value.map((n) => (Array.isArray(n) ? n[0] : n))).toEqual(["p", "h2", "ul", "pre", "style"]);
+  });
+});
+
+describe("renderMarkdown bounds highlight ranges", () => {
+  const F = "```";
+  const fence = (info: string, lines = 3) => `${F}${info}\n${Array.from({ length: lines }, (_, i) => `let a${i}`).join("\n")}\n${F}`;
+  const highlightsOf = (out: { value: unknown[] }): number[] => {
+    const pre = (out.value as unknown[][]).find((n) => n[0] === "pre");
+    return ((pre?.[1] as { highlights?: number[] })?.highlights ?? []) as number[];
+  };
+
+  it.each([
+    ["ts {1-10000000}", [1, 2, 3, 4]],
+    ["ts {1-3000000000}", [1, 2, 3, 4]],
+    ["ts{1-10000000}", [1, 2, 3, 4]],
+    ["ts [file.ts] {1,3-9999999999}", [1, 3, 4]],
+  ])("settles quickly for %s and keeps the lines that exist", async (info, expected) => {
+    const started = Date.now();
+    const out = await renderMarkdown(fence(info));
+    expect(Date.now() - started).toBeLessThan(3000);
+    expect(highlightsOf(out)).toEqual(expected);
+  });
+
+  it("handles reversed, zero, overlapping and very many ranges", async () => {
+    expect(highlightsOf(await renderMarkdown(fence("ts {3-1}")))).toEqual([]);
+    expect(highlightsOf(await renderMarkdown(fence("ts {0}")))).toEqual([]);
+    expect(highlightsOf(await renderMarkdown(fence("ts {1-2,2-3}")))).toEqual([1, 2, 3]);
+    const started = Date.now();
+    const many = Array.from({ length: 50000 }, () => "1-1000000").join(",");
+    expect(highlightsOf(await renderMarkdown(fence(`ts {${many}}`)))).toEqual([1, 2, 3, 4]);
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
+  it("leaves a valid fence as it was, with its filename and meta", async () => {
+    const out = await renderMarkdown(fence("ts [app.ts] {1,3}", 5));
+    const pre = (out.value as unknown[][]).find((n) => n[0] === "pre");
+    expect(pre?.[1]).toMatchObject({ language: "ts", filename: "app.ts", highlights: [1, 3] });
+  });
+});
+
+describe("renderMarkdown limits the depth of raw HTML too", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const nested = (depth: number) => "<div>".repeat(depth) + "x" + "</div>".repeat(depth);
+
+  it("renders 50 nested divs", async () => {
+    expect(await settle(nested(50))).toBe("ok");
+  });
+
+  it.each([101, 1000, 5000])("rejects %i nested divs with a MarkdownError", async (depth) => {
+    expect(await settle(nested(depth))).toBeInstanceOf(MarkdownError);
   });
 });

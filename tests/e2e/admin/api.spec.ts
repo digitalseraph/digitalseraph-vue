@@ -320,6 +320,27 @@ test("POST /api/admin/purge reports the purge result and needs the CSRF token", 
   expect((await context.request.post("/api/admin/purge")).status()).toBe(403);
 });
 
+test("a post that claims Nuxt's ids still renders and hydrates", async ({ page }) => {
+  const slug = "2099-01-16-e2e-id-clobber";
+  const body = 'Safe paragraph.\n\n<div id="__NUXT_DATA__">junk-payload</div>\n\n<img name="getElementById" src="/favicon.svg">\n\n## teleports';
+  const item = await newPost(slug, "Id clobber", body);
+  expect((await publish(slug, item.draftUpdatedAt)).status()).toBe(200);
+
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  // The Authorization header keeps this read out of the edge cache.
+  await page.setExtraHTTPHeaders({ authorization: "Bearer bypass-the-edge-cache" });
+  await page.goto(`/writing/${slug}`);
+
+  await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await expect(page.getByText("Safe paragraph.")).toBeVisible();
+  await expect(page.getByText("junk-payload")).toBeVisible();
+  expect(await page.evaluate(() => document.getElementById("__NUXT_DATA__")?.tagName)).toBe("SCRIPT");
+  expect(await page.evaluate(() => typeof document.getElementById)).toBe("function");
+  expect(await page.evaluate(() => document.getElementById("teleports")?.tagName)).not.toBe("H2");
+  expect(errors).toEqual([]);
+});
+
 test("every admin API response is private, no-store", async () => {
   const slug = "2099-01-13-e2e-headers";
   const item = await newPost(slug, "Headers");
