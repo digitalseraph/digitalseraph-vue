@@ -5,7 +5,6 @@ import { purgeAfterWrite } from "../../../utils/adminPurge";
 import { readContentRef } from "../../../utils/contentRefParam";
 import { useDb } from "../../../utils/db";
 import { publish } from "../../../utils/publish";
-import type { PurgeEnv } from "../../../utils/purgeSiteCache";
 
 // The only route that changes the live site. A failed or unconfigured purge is reported, never an error.
 export default defineEventHandler(async (event) => {
@@ -20,6 +19,6 @@ export default defineEventHandler(async (event) => {
     return reply(event, 409, { ok: false, reason: result.reason });
   }
 
-  const purge = await purgeAfterWrite(event.context.cloudflare?.env as PurgeEnv);
+  const purge = await purgeAfterWrite(event);
   return { ok: true, publishedAt: result.publishedAt.getTime(), purge } satisfies PublishResponse;
 });

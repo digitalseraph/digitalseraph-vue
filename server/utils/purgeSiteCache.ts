@@ -3,6 +3,9 @@ export interface PurgeEnv {
   CLOUDFLARE_PURGE_TOKEN?: string;
 }
 
+/** Longer than any purge takes; a hung request ends as a failure the author can retry. */
+export const PURGE_TIMEOUT_MS = 10_000;
+
 export type PurgeResult =
   | { ok: true }
   | { ok: false; reason: "not-configured" | "api-error"; status?: number };
@@ -11,7 +14,11 @@ export type PurgeResult =
  * Purges the whole zone's cache. Every failure is logged, never with the token.
  * Callers decide what a failure means (a publish still succeeds; pages update when the cache is next purged).
  */
-export async function purgeSiteCache(env: PurgeEnv, fetcher: typeof fetch = fetch): Promise<PurgeResult> {
+export async function purgeSiteCache(
+  env: PurgeEnv,
+  fetcher: typeof fetch = fetch,
+  signal: AbortSignal = AbortSignal.timeout(PURGE_TIMEOUT_MS),
+): Promise<PurgeResult> {
   const zoneId = env.CLOUDFLARE_ZONE_ID;
   const token = env.CLOUDFLARE_PURGE_TOKEN;
   if (!zoneId || !token) {
@@ -25,6 +32,7 @@ export async function purgeSiteCache(env: PurgeEnv, fetcher: typeof fetch = fetc
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ purge_everything: true }),
+      signal,
     });
   } catch (error) {
     // Only the message: an error object could carry the request, and with it the token.

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 import { eq } from "drizzle-orm";
 import { SINGLETON_ID, about, site, work, writing } from "../../server/db/schema";
@@ -80,6 +80,24 @@ describe("publish", () => {
     expect(result.issues[0]?.path).toEqual(["date"]);
     const row = await readPost("bad");
     expect(row).toMatchObject({ status: "draft", draft, draftUpdatedAt: edited, publishedAt: null });
+  });
+
+  it("returns invalid for a body that fails to render and publishes nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const draft = { data: postData, bodyMd: "::note\n---\na: *nope\n---\n::" };
+    await db.insert(writing).values({ slug: "broken", draft, draftUpdatedAt: edited });
+    const result = await publish(db, { type: "writing", slug: "broken" }, now);
+    expect(result).toMatchObject({ ok: false, reason: "invalid", issues: [{ path: ["bodyMd"] }] });
+    expect(await readPost("broken")).toMatchObject({ status: "draft", draft, draftUpdatedAt: edited, publishedAt: null });
+  });
+
+  it("stores bodyMd as typed while the rendered body drops page-taking HTML", async () => {
+    const bodyMd = '---\n<iframe src="https://evil.example"></iframe>  \n\n<div style="position:fixed">x</div>\t';
+    await db.insert(writing).values({ slug: "typed", draft: { data: postData, bodyMd }, draftUpdatedAt: edited });
+    await publish(db, { type: "writing", slug: "typed" }, now);
+    const row = await readPost("typed");
+    expect(row.bodyMd).toBe(bodyMd);
+    expect(JSON.stringify(row.bodyAst)).not.toMatch(/iframe|evil|style|position/);
   });
 
   it("returns no-draft", async () => {

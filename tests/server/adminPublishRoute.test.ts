@@ -29,10 +29,11 @@ afterEach(async () => {
   await dispose();
 });
 
-async function callPublish(slug: string, body: unknown) {
+async function callPublish(slug: string, body: unknown, waitUntil?: (promise: Promise<unknown>) => void) {
   const { event, res } = adminEvent(`/api/admin/publish/writing/${slug}`, { method: "POST", env: env as never });
   event.context.cloudflare = { env } as never;
   event.context.params = { ref: `writing/${slug}` };
+  if (waitUntil) event.waitUntil = waitUntil;
   // h3 reads the body from the request stream, so hand it over as a ready-made body.
   (event as unknown as { _requestBody: string })._requestBody = JSON.stringify(body);
   const out = await publishRoute(event);
@@ -53,6 +54,17 @@ describe("POST /api/admin/publish/<ref>", () => {
     expect(fetchStub).toHaveBeenCalledTimes(1);
     expect(String(fetchStub.mock.calls[0]![0])).toContain("/zones/zone/purge_cache");
     expect((await listPosts(db)).map((p) => p.stem)).toEqual(["writing/hello"]);
+  });
+
+  it("registers the purge with waitUntil and still reports its result", async () => {
+    env = { ...env, ...purgeEnv };
+    fetchStub.mockResolvedValue(new Response(JSON.stringify({ success: true })));
+    await seed("hello");
+    const waitUntil = vi.fn();
+    const { out } = await callPublish("hello", { base: 5000 }, waitUntil);
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    expect(waitUntil.mock.calls[0]![0]).toBeInstanceOf(Promise);
+    expect(out).toMatchObject({ purge: "ok" });
   });
 
   it("reports purge not-configured without failing", async () => {
@@ -80,6 +92,21 @@ describe("POST /api/admin/publish/<ref>", () => {
     expect(status).toBe(422);
     expect(out).toMatchObject({ issues: [{ path: ["date"] }] });
     expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  it("422 on bodyMd for a body that fails to render, with no purge request", async () => {
+    env = { ...env, ...purgeEnv };
+    await db.insert(writing).values({
+      slug: "broken",
+      draft: { data: post, bodyMd: "::note\n---\na: *nope\n---\n::" },
+      draftUpdatedAt: new Date(5000),
+    });
+    const { out, status } = await callPublish("broken", { base: 5000 });
+    expect(status).toBe(422);
+    expect(out).toMatchObject({ issues: [{ path: ["bodyMd"], message: expect.stringContaining("could not be rendered") }] });
+    expect(JSON.stringify(out)).not.toMatch(/nope|stack|Alias/);
+    expect(fetchStub).not.toHaveBeenCalled();
+    expect(await listPosts(db)).toHaveLength(0);
   });
 
   it("409 for a stale base, with no purge and nothing published", async () => {

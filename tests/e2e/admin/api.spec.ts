@@ -25,6 +25,17 @@ function expectPrivate(res: APIResponse) {
   expect(res.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 }
 
+/**
+ * A public read that cannot be served from, or stored in, the edge cache: the Worker never caches a request
+ * with an Authorization header. The `x-edge-cache` header is how a cached answer announces itself, so its
+ * absence proves the read went to the origin.
+ */
+async function fresh(request: APIRequestContext, path: string): Promise<APIResponse> {
+  const res = await request.get(path, { headers: { authorization: "Bearer bypass-the-edge-cache" } });
+  expect(res.headers()["x-edge-cache"], `${path} was served through the edge cache`).toBeUndefined();
+  return res;
+}
+
 let api: Api;
 let created: string[] = [];
 
@@ -65,7 +76,7 @@ test("create, save and publish a post makes it live on the next request", async 
 
   // A visitor with no cookies, so nothing admin-only can leak into what is checked.
   const visitor = await playwright.request.newContext({ baseURL: baseURL! });
-  const page = await visitor.get(`/writing/${slug}`);
+  const page = await fresh(visitor, `/writing/${slug}`);
   expect(page.status()).toBe(200);
   const html = await page.text();
   expect(html).toContain("E2E live post");
@@ -74,13 +85,28 @@ test("create, save and publish a post makes it live on the next request", async 
   await visitor.dispose();
 });
 
+test("a fresh read bypasses the edge copy that a plain read keeps serving", async ({ request }) => {
+  const slug = "2099-01-14-e2e-bypass";
+  const before = await request.get("/api/content/writing");
+  expect(before.headers()["x-edge-cache"]).toMatch(/^(HIT|MISS)$/);
+  expect(await before.text()).not.toContain(slug);
+
+  const item = await newPost(slug, "Bypass");
+  expect((await publish(slug, item.draftUpdatedAt)).status()).toBe(200);
+  // No purge is configured, so the plain read still gets the copy stored before the publish.
+  const stale = await request.get("/api/content/writing");
+  expect(stale.headers()["x-edge-cache"]).toBe("HIT");
+  expect(await stale.text()).not.toContain(slug);
+  expect(await (await fresh(request, "/api/content/writing")).text()).toContain(slug);
+});
+
 test("a new post is invisible until published", async ({ request }) => {
   const slug = "2099-01-02-e2e-hidden";
   await newPost(slug, "E2E hidden post");
 
-  expect((await request.get(`/writing/${slug}`)).status()).toBe(404);
+  expect((await fresh(request, `/writing/${slug}`)).status()).toBe(404);
   for (const path of ["/api/content/writing", "/feed.xml", "/sitemap.xml"]) {
-    const res = await request.get(path);
+    const res = await fresh(request, path);
     expect(res.status()).toBe(200);
     expect(await res.text(), path).not.toContain(slug);
   }
@@ -98,10 +124,10 @@ test("discarding a draft leaves the live page unchanged", async ({ request }) =>
     basePublishedAt: live.publishedAt,
   });
   const { draftUpdatedAt } = (await saved.json()) as { draftUpdatedAt: number };
-  expect(await (await request.get(`/writing/${slug}`)).text()).not.toContain("Draft title");
+  expect(await (await fresh(request, `/writing/${slug}`)).text()).not.toContain("Draft title");
 
   expect(await (await api.del(`draft/writing/${slug}?base=${draftUpdatedAt}`)).json()).toEqual({ ok: true });
-  expect(await (await request.get(`/writing/${slug}`)).text()).toContain("Live title");
+  expect(await (await fresh(request, `/writing/${slug}`)).text()).toContain("Live title");
   expect(await (await api.get(`items/writing/${slug}`)).json()).toMatchObject({ hasDraft: false, data: { title: "Live title" } });
 });
 
@@ -149,8 +175,8 @@ test("a stale publish gets 409 and leaves the live page unchanged", async ({ req
   const stale = await publish(slug, draftUpdatedAt - 1);
   expect(stale.status()).toBe(409);
   expect(await stale.json()).toEqual({ ok: false, reason: "conflict" });
-  expect(await (await request.get(`/writing/${slug}`)).text()).toContain("Live title");
-  expect(await (await request.get(`/writing/${slug}`)).text()).not.toContain("Other tab title");
+  expect(await (await fresh(request, `/writing/${slug}`)).text()).toContain("Live title");
+  expect(await (await fresh(request, `/writing/${slug}`)).text()).not.toContain("Other tab title");
 });
 
 test("a save from a tab opened before another publish gets 409", async () => {
@@ -201,14 +227,14 @@ test("bad bodies and queries are 400 with issues, never 500", async ({ baseURL, 
   const slug = "2099-01-10-e2e-bad-input";
   await newPost(slug, "Bad input");
   const csrf = (await (await context.request.get("/api/admin/session")).json()).csrf as string;
-  const raw = (path: string, body: string) =>
+  const raw = (body: string) =>
     context.request.put(`/api/admin/draft/writing/${slug}`, {
       headers: { "x-csrf-token": csrf, origin: baseURL!, "content-type": "application/json" },
       data: body,
     });
 
   for (const body of ["{not json", "", "null", "[]", '{"data":{},"base":-1,"basePublishedAt":null}', '{"data":[],"base":null,"basePublishedAt":null}']) {
-    const res = await raw(slug, body);
+    const res = await raw(body);
     expect(res.status(), body).toBe(400);
     expect(Array.isArray((await res.json()).issues), body).toBe(true);
   }
@@ -250,10 +276,10 @@ test("creating an existing slug is 409, a singleton ref is 404, and delete repor
   expect((await api.del("items/site")).status()).toBe(404);
 
   // A draft was never public: nothing to purge. A published post is purged (not configured here).
-  // The public page is not fetched before the delete: the edge keeps a 200 until a purge, which is not configured here.
   await publish(slug, item.draftUpdatedAt);
+  expect((await fresh(request, `/writing/${slug}`)).status()).toBe(200);
   expect(await (await api.del(`items/writing/${slug}`)).json()).toEqual({ ok: true, purge: "not-configured" });
-  expect((await request.get(`/writing/${slug}`)).status()).toBe(404);
+  expect((await fresh(request, `/writing/${slug}`)).status()).toBe(404);
   expect((await api.del(`items/writing/${slug}`)).status()).toBe(404);
 
   const draftOnly = "2099-01-12-e2e-draft-only";
@@ -272,6 +298,28 @@ test("preview is the publish renderer: no event handlers or javascript: links, a
   expect((await api.post("preview", { bodyMd: 1 })).status()).toBe(400);
 });
 
+test("preview answers 422 on bodyMd for Markdown that cannot render, and a leading rule renders", async () => {
+  const broken = await api.post("preview", { bodyMd: "::note\n---\na: *nope\n---\n::" });
+  expect(broken.status()).toBe(422);
+  expect(await broken.json()).toMatchObject({ issues: [{ path: ["bodyMd"] }] });
+  const rule = await api.post("preview", { bodyMd: "---\nJust a sentence.\n---\n\nBody" });
+  expect(JSON.stringify(await rule.json())).toContain("Just a sentence.");
+});
+
+test("a draft whose Markdown cannot render is 422 on publish and nothing goes live", async ({ request }) => {
+  const slug = "2099-01-15-e2e-broken-md";
+  const item = await newPost(slug, "Broken", "::note\n---\na: *nope\n---\n::");
+  const res = await publish(slug, item.draftUpdatedAt);
+  expect(res.status()).toBe(422);
+  expect(await res.json()).toMatchObject({ issues: [{ path: ["bodyMd"] }] });
+  expect((await fresh(request, `/writing/${slug}`)).status()).toBe(404);
+});
+
+test("POST /api/admin/purge reports the purge result and needs the CSRF token", async ({ context }) => {
+  expect(await (await api.post("purge")).json()).toEqual({ purge: "not-configured" });
+  expect((await context.request.post("/api/admin/purge")).status()).toBe(403);
+});
+
 test("every admin API response is private, no-store", async () => {
   const slug = "2099-01-13-e2e-headers";
   const item = await newPost(slug, "Headers");
@@ -285,9 +333,10 @@ test("every admin API response is private, no-store", async () => {
     await api.post(`publish/writing/${slug}`, {}),
     await api.post(`publish/writing/${slug}`, { base: item.draftUpdatedAt! + 1 }),
     await api.post("preview", { bodyMd: "x" }),
+    await api.post("purge"),
     await api.del(`draft/writing/${slug}?base=null`),
     await api.get("nope"),
   ];
   for (const res of responses) expectPrivate(res);
-  expect(responses.map((r) => r.status())).toEqual([200, 200, 404, 404, 409, 400, 400, 409, 200, 409, 404]);
+  expect(responses.map((r) => r.status())).toEqual([200, 200, 404, 404, 409, 400, 400, 409, 200, 200, 409, 404]);
 });

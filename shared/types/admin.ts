@@ -47,6 +47,8 @@ export type SaveDraftResult =
 
 export type PublishResponse = { ok: true; publishedAt: number; purge: "ok" | "not-configured" | "failed" };
 
+export type PurgeResponse = { purge: PublishResponse["purge"] };
+
 /** `purge` is null when the item was never published, so there was nothing to purge. */
 export type DeleteResponse = { ok: true; purge: PublishResponse["purge"] | null };
 

@@ -4,7 +4,7 @@ import { SINGLETON_ID, about, resume, site, work, writing, type Draft } from "..
 import { aboutSchema, resumeSchema, siteSchema, workSchema, writingSchema } from "../../shared/schemas";
 import type { ContentRef } from "../../shared/types/content";
 import type { Db } from "./db";
-import { renderMarkdown } from "./markdown";
+import { MarkdownError, markdownIssue, renderMarkdown } from "./markdown";
 
 export type PublishResult =
   | { ok: true; publishedAt: Date }
@@ -93,7 +93,9 @@ export async function publish(
   const parsed = t.schema.safeParse(row.draft.data);
   if (!parsed.success) return { ok: false, reason: "invalid", issues: parsed.error.issues };
 
-  const body = t.hasBody ? await renderBody(row.draft.bodyMd ?? row.bodyMd ?? "") : {};
+  const rendered = await renderBodyOrIssue(t, row);
+  if (!rendered.ok) return { ok: false, reason: "invalid", issues: rendered.issues };
+  const body = rendered.body;
   const { table } = t;
   // A null stamp cannot tell two publishes of the same read apart, so also require the draft to still exist.
   const unchanged = row.draftUpdatedAt
@@ -108,6 +110,17 @@ export async function publish(
   return updated.length ? { ok: true, publishedAt: now } : { ok: false, reason: "conflict" };
 }
 
-async function renderBody(bodyMd: string) {
-  return { bodyMd, bodyAst: await renderMarkdown(bodyMd) };
+/** The columns for a rendered body, or the issue when the Markdown cannot be rendered. */
+async function renderBodyOrIssue(
+  t: Target,
+  row: DraftRow,
+): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; issues: z.core.$ZodIssue[] }> {
+  if (!t.hasBody) return { ok: true, body: {} };
+  const bodyMd = row.draft?.bodyMd ?? row.bodyMd ?? "";
+  try {
+    return { ok: true, body: { bodyMd, bodyAst: await renderMarkdown(bodyMd) } };
+  } catch (error) {
+    if (error instanceof MarkdownError) return { ok: false, issues: [markdownIssue(error)] };
+    throw error;
+  }
 }
