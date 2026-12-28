@@ -8,14 +8,17 @@ const store = useThemeStore();
 
 // Keyed by loader identity, so each view is wrapped once and a theme that falls back to
 // default shares its wrapper. Holds stateless component definitions only, so a module-level
-// map is safe across prerendered routes; the lookup is just a pure function of the loader.
+// map is safe across server-rendered requests; the lookup is just a pure function of the loader.
 const wrappers = new WeakMap<ViewLoader, Component>();
 
 const view = computed(() => {
   const loader = viewLoader(store.active, props.name);
   let wrapper = wrappers.get(loader);
   if (!wrapper) {
-    wrapper = defineAsyncComponent(loader);
+    // Unwrap the module here: in the Worker bundle a lazy chunk's namespace object has no
+    // Symbol.toStringTag "Module", so defineAsyncComponent would take it for the component
+    // itself and render nothing on the server.
+    wrapper = defineAsyncComponent(() => loader().then((mod) => mod.default));
     wrappers.set(loader, wrapper);
   }
   return wrapper;

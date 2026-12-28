@@ -46,6 +46,18 @@ describe("ThemedView", () => {
     expect(wrapper.find(".stub").attributes("id")).toBe("x");
   });
 
+  // The Worker bundle's lazy chunks resolve to plain { default } objects, not tagged ES modules.
+  it("renders a view whose module is a plain object with a default export", async () => {
+    __setThemeViewsForTest({
+      default: { home: () => Promise.resolve({ default: view("plain home") }) },
+      "living-type": {},
+      "departures-board": {},
+    });
+    const wrapper = (mounted = await mountSuspended(ThemedView, { props: { name: "home" } }));
+    await flushPromises();
+    expect(wrapper.text()).toContain("plain home");
+  });
+
   it("switches to the active theme's view", async () => {
     register();
     const wrapper = (mounted = await mountSuspended(ThemedView, { props: { name: "home" } }));
