@@ -11,6 +11,10 @@ import { useScrollY } from "~/composables/useScrollY";
 
 const scrollY = useScrollY();
 
+const TAGLINE = "Full-Stack · Cloud · DevOps";
+const profile = useProfile();
+const subtitle = [profile.value?.title, profile.value?.company, "10+ years"].filter(Boolean).join(" · ");
+
 const motion = useMotionStore();
 const { reduced } = storeToRefs(motion);
 const { transform: foregroundTransform } = useParallax({ speed: 1.2, reduced });
@@ -84,13 +88,13 @@ watch(
 );
 
 const taglineTyping = useTyping({
-  text: "Full-Stack · Cloud · DevOps",
+  text: TAGLINE,
   speed: 35,
   reduced,
 });
 
 const subtitleTyping = useTyping({
-  text: "Senior Software Engineer III · Cox Communications · 10+ years",
+  text: subtitle,
   speed: 22,
   reduced,
 });
@@ -100,9 +104,9 @@ const subtitleRevealed = ref(false);
 watch(nameVisible, (v) => {
   if (!v) return;
   if (reduced.value) {
-    taglineTyping.displayed.value = "Full-Stack · Cloud · DevOps";
+    taglineTyping.displayed.value = TAGLINE;
     taglineTyping.done.value = true;
-    subtitleTyping.displayed.value = "Senior Software Engineer III · Cox Communications · 10+ years";
+    subtitleTyping.displayed.value = subtitle;
     subtitleTyping.done.value = true;
     subtitleRevealed.value = true;
     return;
@@ -160,7 +164,7 @@ watch(() => subtitleTyping.done.value, (d) => {
           </div>
           <div class="font-mono text-mono text-[var(--text-dim)] min-h-[1.5em]">
             <template v-if="subtitleRevealed">
-              Senior Software Engineer III · <NuxtLink to="/work/01-jump" class="hover:text-[var(--accent)] hover:underline underline-offset-4 transition-colors">Cox Communications</NuxtLink> · <YearsCounter :to="10" />
+              <template v-if="profile">{{ profile.title }} · </template><template v-if="profile?.company"><NuxtLink to="/resume" class="hover:text-[var(--accent)] hover:underline underline-offset-4 transition-colors">{{ profile.company }}</NuxtLink> · </template><YearsCounter :to="10" />
             </template>
             <template v-else>
               <span>{{ subtitleTyping.displayed }}</span><span class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true" />

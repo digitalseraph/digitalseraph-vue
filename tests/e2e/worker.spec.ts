@@ -136,3 +136,18 @@ for (const path of ["/%09/example.com/", "/%0a/example.com/"]) {
     expect(res.headers()["location"]).toBeUndefined();
   });
 }
+
+test("the title and employer in search and social data are the resume's", async ({ request }) => {
+  const resume = await (await request.get("/api/content/resume")).json();
+  const about = await (await request.get("/api/content/about")).json();
+  const { company } = resume.experience.find((job: { end: string }) => job.end === "present");
+
+  const aboutHtml = await (await request.get("/about")).text();
+  const person = JSON.parse(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s.exec(aboutHtml)![1]!);
+  expect(person).toMatchObject({ jobTitle: resume.header.title, worksFor: { name: company } });
+  expect(aboutHtml).toContain(`property="og:description" content="${about.summary}"`);
+
+  const homeHtml = await (await request.get("/")).text();
+  const [, social] = /property="og:description" content="([^"]*)"/.exec(homeHtml)!;
+  expect(social).toContain(`${resume.header.title} · 10+ years · `);
+});

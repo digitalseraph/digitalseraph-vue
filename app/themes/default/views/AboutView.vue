@@ -2,6 +2,8 @@
 import type { AboutItem } from "#shared/types/content";
 
 defineProps<{ about?: AboutItem | null }>();
+
+const profile = useProfile();
 </script>
 
 <template>
@@ -32,9 +34,9 @@ defineProps<{ about?: AboutItem | null }>();
         <div class="rounded-md border border-[var(--accent)] bg-[var(--canvas-raised)] p-4 font-mono text-mono">
           <div class="text-[var(--accent)] tracking-[0.2em] uppercase mb-3">$ cat now.md</div>
           <dl class="space-y-2">
-            <div>
+            <div v-if="profile">
               <dt class="text-[var(--text-muted)]">currently</dt>
-              <dd class="text-[var(--text)]">lead engineer on Jump, Cox's internal URL shortener platform</dd>
+              <dd class="text-[var(--text)]">{{ profile.title }}<template v-if="profile.company"> at {{ profile.company }}</template></dd>
             </div>
             <div>
               <dt class="text-[var(--text-muted)]">learning</dt>
@@ -55,17 +57,17 @@ defineProps<{ about?: AboutItem | null }>();
         <div>
           <div class="font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase mb-3">$ whoami --brief</div>
           <dl class="space-y-2 font-mono text-mono">
-            <div class="flex gap-3">
+            <div v-if="profile" class="flex gap-3">
               <dt class="text-[var(--text-dim)] min-w-[80px]">role</dt>
-              <dd class="text-[var(--text)]">Senior Software Engineer III</dd>
+              <dd class="text-[var(--text)]">{{ profile.title }}</dd>
             </div>
-            <div class="flex gap-3">
+            <div v-if="profile?.company" class="flex gap-3">
               <dt class="text-[var(--text-dim)] min-w-[80px]">company</dt>
-              <dd class="text-[var(--text)]">Cox Communications</dd>
+              <dd class="text-[var(--text)]">{{ profile.company }}</dd>
             </div>
-            <div class="flex gap-3">
+            <div v-if="profile" class="flex gap-3">
               <dt class="text-[var(--text-dim)] min-w-[80px]">location</dt>
-              <dd class="text-[var(--text)]">Marietta, GA · Remote</dd>
+              <dd class="text-[var(--text)]">{{ profile.location }}</dd>
             </div>
             <div class="flex gap-3">
               <dt class="text-[var(--text-dim)] min-w-[80px]">years</dt>
