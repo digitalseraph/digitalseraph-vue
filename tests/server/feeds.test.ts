@@ -74,4 +74,11 @@ describe("feeds", () => {
       [`/writing/${PUBLISHED}`]: "2026-05-01",
     });
   });
+
+  it("sitemap.xml gives no date when none is known", async () => {
+    for (const table of ["about", "resume", "work", "writing"]) await d1.prepare(`UPDATE ${table} SET published_at = NULL`).run();
+    const xml = (await sitemapHandler(event().e)) as string;
+    expect(xml).toContain("<loc>https://digitalseraph.com/work/01-alpha</loc>");
+    expect(xml).not.toContain("lastmod");
+  });
 });

@@ -12,12 +12,16 @@ const faces = await Promise.all(FONTS.map(async ([family, weight, file]) => {
 }));
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-for (const file of (await readdir("public/og")).filter((name) => name.endsWith(".svg"))) {
-  const svg = await readFile(`public/og/${file}`, "utf8");
-  await page.setContent(`<style>${faces.join("")} body { margin: 0 } svg { display: block }</style>${svg}`);
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `public/og/${file.replace(".svg", ".png")}` });
-  console.log(file);
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  for (const file of (await readdir("public/og")).filter((name) => name.endsWith(".svg"))) {
+    const svg = await readFile(`public/og/${file}`, "utf8");
+    await page.setContent(`<style>${faces.join("")} body { margin: 0 } svg { display: block }</style>${svg}`);
+    // Asked for by name: `fonts.ready` alone can answer before a font has started to load.
+    await page.evaluate((fonts) => Promise.all(fonts.map((font) => document.fonts.load(font))), FONTS.map(([family, weight]) => `${weight} 16px "${family}"`));
+    await page.screenshot({ path: `public/og/${file.replace(".svg", ".png")}` });
+    console.log(file);
+  }
+} finally {
+  await browser.close();
 }
-await browser.close();

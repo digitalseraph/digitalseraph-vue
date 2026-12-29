@@ -30,6 +30,11 @@ it("leaves the query and the hash out of the address", async () => {
   expect(await tags("/work?utm_source=x#top", { title: "Work", description: "d" })).toMatchObject({ ogUrl: "https://digitalseraph.com/work" });
 });
 
+// The router takes /ABOUT for /about, and one page must not have two addresses.
+it("gives the same address however the path is typed", async () => {
+  expect(await tags("/ABOUT", { title: "About", description: "d" })).toMatchObject({ ogUrl: "https://digitalseraph.com/about" });
+});
+
 it("keeps the home page's own title and address", async () => {
   expect(await tags("/", { title: "David Miller — digitalseraph.com", description: "d", isFullTitle: true })).toMatchObject({
     title: "David Miller — digitalseraph.com", ogUrl: "https://digitalseraph.com/",

@@ -17,7 +17,8 @@ interface PageSeo {
 
 /** The tags that search engines and link previews read. Every page calls it once. */
 export function usePageSeo({ title, isFullTitle, description, social, image, type = "website" }: PageSeo): void {
-  const url = `${SITE_URL}${useRoute().path}`;
+  // The router takes /ABOUT for /about; every path of the site is lower case.
+  const url = `${SITE_URL}${useRoute().path.toLowerCase()}`;
   const fullTitle = () => (isFullTitle ? toValue(title) : `${toValue(title)} — digitalseraph`);
   useSeoMeta({
     title: fullTitle,
