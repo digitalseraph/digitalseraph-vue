@@ -119,7 +119,7 @@ app/
 ├── components/
 │   ├── layout/          NavBar, Footer, AppLayout, CommandPalette
 │   ├── landing/         HeroTerminal + 4 section teasers
-│   ├── primitives/      GridBackdrop, TerminalPrompt, SectionReveal, ProjectCard, PostCard, CopyInline, PillLink, TagChip
+│   ├── primitives/      GridBackdrop, TerminalPrompt, SectionReveal, ProjectCard, PostCard, EmailLink, PageHeader, PillLink, TagChip
 │   ├── resume/          Terminal + Sidebar + Buffer + Prompt + PrintView + 6 output renderers
 │   └── writing/         PostMetaHeader, PostMetaTags, PostNav
 ├── composables/         useScrollY, useParallax, useReveal, useTyping, useKeyboard, useResume

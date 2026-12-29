@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TagChip from "~/components/primitives/TagChip.vue";
 const resume = useResume();
 const skills = computed(() => resume.value?.skills ?? []);
 </script>
@@ -8,11 +9,7 @@ const skills = computed(() => resume.value?.skills ?? []);
     <div v-for="(group, gi) in skills" :key="group.group" class="reveal-line" :style="{ '--delay': `${gi * 25}ms` }">
       <div class="text-[var(--text-dim)] text-xs uppercase tracking-[0.15em] mb-1.5">{{ group.group }}</div>
       <div class="flex flex-wrap gap-1.5">
-        <span
-          v-for="item in group.items"
-          :key="item"
-          class="inline-block px-2 py-0.5 rounded-full border border-[var(--line)] text-[var(--text)] text-xs"
-        >{{ item }}</span>
+        <TagChip v-for="item in group.items" :key="item">{{ item }}</TagChip>
       </div>
     </div>
   </div>

@@ -89,13 +89,13 @@ watch(
 
 const taglineTyping = useTyping({
   text: TAGLINE,
-  speed: 35,
+  speed: 14,
   reduced,
 });
 
 const subtitleTyping = useTyping({
   text: subtitle,
-  speed: 22,
+  speed: 9,
   reduced,
 });
 
@@ -111,8 +111,8 @@ watch(nameVisible, (v) => {
     subtitleRevealed.value = true;
     return;
   }
-  // Name reveal total time: 10 letters * 60ms + 200ms offset + 150ms = ~950ms
-  sequenceTimers.push(setTimeout(() => { taglineTyping.start(); }, 950));
+  // The last letters of the name are still arriving, so the two read as one movement.
+  sequenceTimers.push(setTimeout(() => { taglineTyping.start(); }, 450));
 });
 
 // Second line starts after first finishes
@@ -128,13 +128,13 @@ watch(() => subtitleTyping.done.value, (d) => {
 </script>
 
 <template>
-  <section class="relative min-h-[88vh] flex items-center overflow-hidden">
+  <section class="relative min-h-[88vh] py-20 flex items-center overflow-hidden">
     <GridBackdrop :speed="0.1" />
-    <div class="max-w-[1280px] mx-auto px-8 w-full relative z-10">
+    <div class="max-w-[1280px] mx-auto px-6 md:px-8 w-full relative z-10">
       <div class="font-mono text-mono text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
         ~/digitalseraph.com · online
       </div>
-      <TerminalPrompt ref="promptRef" command="whoami" class="mb-2" />
+      <TerminalPrompt ref="promptRef" command="whoami" :speed="30" class="mb-2" />
       <div class="pl-4 border-l-2 border-[var(--accent)]">
         <h1
           :class="['hero-title text-[clamp(2.5rem,8vw,4.5rem)] font-display font-semibold tracking-[-0.04em] leading-[0.95] text-[var(--text)]', { 'is-revealed': nameVisible }]"
@@ -170,6 +170,17 @@ watch(() => subtitleTyping.done.value, (d) => {
               <span>{{ subtitleTyping.displayed }}</span><span class="inline-block w-[6px] h-[12px] align-[-1px] bg-[var(--accent)] cursor-blink" aria-hidden="true" />
             </template>
           </div>
+        </div>
+      </div>
+      <!-- There from the start: nobody has to wait for the typing to go on. -->
+      <div class="mt-10 pl-4 space-y-6">
+        <p class="flex items-baseline gap-2.5 text-[var(--text)]">
+          <span class="shrink-0 w-2 h-2 rounded-full bg-[var(--accent)] translate-y-[-1px]" aria-hidden="true" />
+          Open to senior and staff roles, remote or in Atlanta
+        </p>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <NuxtLink to="/resume" class="inline-flex items-center min-h-[44px] px-5 rounded-sm bg-[var(--accent)] text-[var(--canvas)] font-medium underline-offset-4 hover:underline">Read my résumé</NuxtLink>
+          <NuxtLink to="/work" class="inline-flex items-center min-h-[44px] text-[var(--text)] underline underline-offset-4 decoration-[var(--text-dim)] hover:text-[var(--accent)] hover:decoration-[var(--accent)] transition-colors">See selected work</NuxtLink>
         </div>
       </div>
     </div>
@@ -236,7 +247,7 @@ watch(() => subtitleTyping.done.value, (d) => {
   50% { transform: translateY(6px); }
 }
 .scroll-arrow {
-  animation: scroll-bounce 2s ease-in-out infinite;
+  animation: scroll-bounce 2s ease-in-out 2;
 }
 @media (prefers-reduced-motion: reduce) {
   .scroll-arrow { animation: none; }

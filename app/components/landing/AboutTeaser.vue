@@ -11,7 +11,7 @@ const text = computed(() =>
 </script>
 
 <template>
-  <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
     <SectionKicker command="cat about.md" class="mb-6" />
     <p v-if="text" class="text-body-l text-[var(--text)] max-w-2xl leading-relaxed">
       {{ text }}

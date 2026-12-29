@@ -9,7 +9,7 @@ const projects = await useFeaturedWork();
 </script>
 
 <template>
-  <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="ls work/ --featured" />

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import CopyInline from "~/components/primitives/CopyInline.vue";
+import PageHeader from "~/components/primitives/PageHeader.vue";
+import EmailLink from "~/components/primitives/EmailLink.vue";
 import PillLink from "~/components/primitives/PillLink.vue";
 </script>
 
 <template>
-  <section class="max-w-2xl mx-auto px-8 py-24">
-    <div class="font-mono text-mono text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ contact</div>
-    <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-8">contact</h1>
+  <section class="max-w-2xl mx-auto px-6 md:px-8 py-24">
+    <PageHeader command="contact" title="contact" />
 
     <p class="text-[var(--text-muted)] mb-8">The simplest way is email. If you prefer something else, pick a link below.</p>
 
     <div class="font-mono text-mono-l mb-10">
-      <CopyInline value="hello@digitalseraph.com" />
+      <EmailLink address="hello@digitalseraph.com" />
     </div>
 
     <div class="flex flex-wrap gap-3 mb-12">

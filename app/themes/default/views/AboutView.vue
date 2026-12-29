@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHeader from "~/components/primitives/PageHeader.vue";
+import TagChip from "~/components/primitives/TagChip.vue";
 import type { AboutItem } from "#shared/types/content";
 
 defineProps<{ about?: AboutItem | null }>();
@@ -7,9 +9,8 @@ const profile = useProfile();
 </script>
 
 <template>
-  <section class="max-w-[1280px] mx-auto px-8 py-24">
-    <div class="font-mono text-mono text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ cat about.md</div>
-    <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-12">about</h1>
+  <section class="max-w-[1280px] mx-auto px-6 md:px-8 py-24">
+    <PageHeader command="cat about.md" title="about" />
 
     <div class="grid lg:grid-cols-[1fr_300px] gap-12">
       <article class="prose prose-invert min-w-0 max-w-[70ch]">
@@ -83,9 +84,7 @@ const profile = useProfile();
         <div>
           <div class="font-mono text-mono text-[var(--text-dim)] tracking-[0.2em] uppercase mb-3">$ ls skills/ --top</div>
           <div class="flex flex-wrap gap-1.5">
-            <span
-v-for="s in ['Vue 3','TypeScript','PHP/Laravel','AWS','GKE','Docker','Kubernetes','Node.js']" :key="s"
-              class="inline-block px-2 py-0.5 rounded-full border border-[var(--line)] text-[var(--text)] text-xs font-mono">{{ s }}</span>
+            <TagChip v-for="s in ['Vue 3','TypeScript','PHP/Laravel','AWS','GKE','Docker','Kubernetes','Node.js']" :key="s">{{ s }}</TagChip>
           </div>
         </div>
 

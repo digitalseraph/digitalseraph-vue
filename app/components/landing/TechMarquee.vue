@@ -40,18 +40,18 @@ const track2 = [...items2, ...items2];
       <ul class="marquee-track marquee-left flex items-center gap-10 whitespace-nowrap font-mono text-mono">
         <li v-for="(item, i) in track1" :key="`a-${i}`" class="flex items-center gap-10">
           <span class="text-[var(--text-muted)]">{{ item }}</span>
-          <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 137) % 7000}ms` }" aria-hidden="true">·</span>
+          <span class="text-[var(--accent)] select-none" aria-hidden="true">·</span>
         </li>
       </ul>
 
       <ul class="marquee-track marquee-right flex items-center gap-10 whitespace-nowrap font-mono text-mono">
         <li v-for="(item, i) in track2" :key="`b-${i}`" class="flex items-center gap-10">
           <span class="text-[var(--text-muted)]">{{ item }}</span>
-          <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 211 + 450) % 7000}ms` }" aria-hidden="true">·</span>
+          <span class="text-[var(--accent)] select-none" aria-hidden="true">·</span>
         </li>
       </ul>
     </div>
-    <div class="max-w-[1280px] mx-auto px-8 pt-1 text-right">
+    <div class="max-w-[1280px] mx-auto px-6 md:px-8 pt-1 text-right">
       <PauseButton v-model="isPaused" what="moving skills" />
     </div>
   </div>
@@ -75,23 +75,10 @@ const track2 = [...items2, ...items2];
 .marquee-right {
   animation: marquee-scroll-right 75s linear infinite;
 }
-@keyframes sep-flicker {
-  0%, 88%, 100% { opacity: 1; }
-  90% { opacity: 0.25; }
-  92% { opacity: 0.85; }
-  94% { opacity: 0.35; }
-  96% { opacity: 1; }
-}
-.marquee-sep {
-  animation: sep-flicker 7s ease-in-out infinite;
-  animation-delay: var(--flick-delay);
-}
-.is-paused .marquee-track,
-.is-paused .marquee-sep {
+.is-paused .marquee-track {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { animation: none; }
-  .marquee-sep { animation: none; }
 }
 </style>

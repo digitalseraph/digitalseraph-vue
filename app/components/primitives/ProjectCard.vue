@@ -26,9 +26,8 @@ useCardTilt(cardRef);
       :to="`/work/${slug}`"
       class="group block rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-5 transition-colors hover:border-[var(--accent)]"
     >
-      <div v-if="cover" class="mb-4 aspect-[16/9] overflow-hidden rounded-sm bg-[var(--canvas)] relative">
+      <div v-if="cover" class="mb-4 aspect-[16/9] overflow-hidden rounded-sm bg-[var(--canvas)]">
         <img :src="cover" :alt="''" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" >
-        <div class="scanlines absolute inset-0 pointer-events-none" aria-hidden="true" />
       </div>
       <div class="flex items-baseline justify-between mb-1">
         <component :is="tag" class="text-display-m font-display font-semibold tracking-[-0.02em] text-[var(--text)]">{{ title }}</component>
@@ -48,28 +47,5 @@ useCardTilt(cardRef);
   transition: transform 180ms cubic-bezier(0.2, 0.6, 0.2, 1);
   transform-style: preserve-3d;
   will-change: transform;
-}
-
-.scanlines {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--scanline) 0,
-    var(--scanline) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  opacity: 0;
-  transition: opacity 220ms ease-out;
-  mix-blend-mode: screen;
-}
-.group:hover .scanlines {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .scanlines { display: none; }
-}
-
-:root[data-theme="light"] .scanlines {
-  mix-blend-mode: multiply;
 }
 </style>
