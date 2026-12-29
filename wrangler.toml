@@ -1,7 +1,8 @@
 name = "digitalseraph-vue"
 compatibility_date = "2026-04-18"
 compatibility_flags = ["nodejs_compat"]
-main = "./.output/server/index.mjs"
+# Wraps Nitro's build in .output/server.
+main = "./worker/index.mjs"
 # Served only on the custom domains (set in the dashboard): the rate limit and the edge cache do not work on workers.dev.
 workers_dev = false
 preview_urls = false

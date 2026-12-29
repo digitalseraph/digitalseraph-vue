@@ -171,3 +171,18 @@ test("every page has its own description, its address and a picture that link pr
     expect([res.status(), res.headers()["content-type"]], path).toEqual([200, "image/png"]);
   }
 });
+
+// While a deploy spreads, a page can ask for a file that is not everywhere yet. A browser that kept
+// that answer would have a broken page for as long as it kept it.
+test("a missing build file is a small 404 that nobody keeps, and a file that is there is kept", async ({ request }) => {
+  for (const path of ["/_nuxt/no-such-file.js", "/_nuxt/no-such-file.css?v=1", "/_nuxt/builds/meta/no-such-build.json"]) {
+    const missing = await request.get(path);
+    expect(missing.status(), path).toBe(404);
+    expect(missing.headers()["cache-control"], path).toBe("no-store");
+    expect(missing.headers()["x-content-type-options"], path).toBe("nosniff");
+    expect((await missing.body()).length, path).toBeLessThan(100);
+  }
+  const [script] = /\/_nuxt\/[\w-]+\.js/.exec(await (await request.get("/")).text())!;
+  const found = await request.get(script);
+  expect([found.status(), found.headers()["cache-control"]]).toEqual([200, "public, max-age=31536000, immutable"]);
+});

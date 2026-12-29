@@ -79,7 +79,8 @@ describe("Workers preset", () => {
   });
 
   it("runs the Nitro server entry and serves the prerendered output as assets", () => {
-    expect(wrangler).toMatch(/^main = "\.\/\.output\/server\/index\.mjs"$/m);
+    expect(wrangler).toMatch(/^main = "\.\/worker\/index\.mjs"$/m);
+    expect(readFileSync("worker/index.mjs", "utf8")).toContain('from "../.output/server/index.mjs"');
     expect(wrangler).toMatch(/^directory = "\.\/\.output\/public"$/m);
   });
 

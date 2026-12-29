@@ -3,7 +3,7 @@
 ## Commands
 
 - `pnpm dev` — local dev server (http://localhost:3000)
-- `pnpm build` - production build (Nitro `cloudflare_module`): Worker in `.output/server`, static assets in `.output/public`
+- `pnpm build` - production build (Nitro `cloudflare_module`): Worker in `.output/server`, static assets in `.output/public`. `worker/index.mjs` wraps it and is what is deployed; build files (`/_nuxt/`) never reach Nitro's middleware
 - `pnpm test:unit` — vitest
 - `pnpm test:e2e` - playwright against `wrangler dev` with a seeded local D1 in `.wrangler/e2e` (run `pnpm build` first; `E2E_PORT` changes the port)
 - `pnpm og:render` - draws the PNG of each `public/og/*.svg`; run it after changing a drawing (link previews show no SVG)
