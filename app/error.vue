@@ -13,4 +13,5 @@ const AdminError = defineAsyncComponent(() => import("~/components/admin/AdminEr
 <template>
   <AdminError v-if="isAdmin" :status-code="error.statusCode" />
   <ThemedView v-else name="error" :error="error" />
+  <ThemeNotice v-if="!isAdmin" />
 </template>

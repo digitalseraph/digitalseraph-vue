@@ -12,7 +12,7 @@ import type { useThemeStore } from "~/stores/theme";
 export async function startClientTheme(store: ReturnType<typeof useThemeStore>) {
   store.init();
   try {
-    if (store.target !== store.siteTheme && (await store.switchTheme(store.chosen))) await nextTick();
+    if (store.target !== store.siteTheme && (await store.switchTheme(store.chosen)) === "switched") await nextTick();
   } finally {
     document.documentElement.classList.remove(THEME_PENDING_CLASS);
   }

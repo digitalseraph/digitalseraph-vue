@@ -5,6 +5,10 @@ import { preloadTheme } from "~/themes/registry";
 import { restoreScroll } from "~/utils/restoreScroll";
 
 type ThemeMode = "dark" | "light";
+/** "overtaken": a newer pick took over, so this one was not applied. */
+export type SwitchResult = "switched" | "overtaken" | "failed";
+/** What ThemeNotice.vue tells the visitor about the newest pick. */
+export type SwitchNotice = { theme: ThemeId; state: "loading" | "failed" };
 
 const STORAGE_KEY = "ds-theme";
 
@@ -65,6 +69,7 @@ export const useThemeStore = defineStore("theme", {
     siteTheme: "default" as ThemeId,
     chosen: null as ThemeId | null,
     active: "default" as ThemeId,
+    notice: null as SwitchNotice | null,
   }),
   getters: {
     target: (state): ThemeId => resolveActiveTheme(state.chosen, state.siteTheme),
@@ -101,21 +106,37 @@ export const useThemeStore = defineStore("theme", {
     },
     // Loads the target theme's views before swapping, so a slow or failed chunk never blanks the page.
     // On failure nothing is persisted and the active theme stays; chosen is realigned with what is active.
-    async switchTheme(id: ThemeId | null): Promise<boolean> {
+    // A quiet switch sets no notice, for a caller that shows the result itself.
+    async switchTheme(id: ThemeId | null, { quiet = false } = {}): Promise<SwitchResult> {
       const ticket = ++latestSwitch;
       const target = id ?? this.siteTheme;
       // The site theme rendered the page, so its views are already loaded.
-      const ok = target === this.siteTheme || target === this.active || (await preloadTheme(target));
-      if (ticket !== latestSwitch) return false;
+      const isLoaded = target === this.siteTheme || target === this.active;
+      this.notice = isLoaded || quiet ? null : { theme: target, state: "loading" };
+      const ok = isLoaded || (await preloadTheme(target));
+      if (ticket !== latestSwitch) return "overtaken";
       if (!ok) {
         if (this.target !== this.active) this.chosen = this.active === this.siteTheme ? null : this.active;
-        return false;
+        if (!quiet) this.noteFailure(target);
+        return "failed";
       }
+      this.notice = null;
       if (id) writeStoredName(id);
       else removeStoredName();
       this.chosen = id;
       this.activate(target);
-      return true;
+      return "switched";
+    },
+    noteFailure(theme: ThemeId) {
+      this.notice = { theme, state: "failed" };
+    },
+    dismissNotice() {
+      this.notice = null;
+    },
+    // A reload, not a retry: after a deploy the files of the build this page came from are gone.
+    reloadInto(id: ThemeId) {
+      writeStoredName(id);
+      window.location.reload();
     },
     activate(id: ThemeId) {
       const y = typeof window === "undefined" ? 0 : window.scrollY;

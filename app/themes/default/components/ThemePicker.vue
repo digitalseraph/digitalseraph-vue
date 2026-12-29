@@ -5,6 +5,7 @@ import type { ThemeId } from "~/themes/ids";
 
 // Menu button pattern: https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/
 const props = withDefaults(defineProps<{ placement?: "down" | "up" }>(), { placement: "down" });
+const emit = defineEmits<{ picked: [] }>();
 const { options, choose } = useThemePicker();
 
 const { open, root, button, itemEls, openMenu, close, onButtonKey, onItemKey } = useMenuButton(
@@ -19,6 +20,7 @@ function onButtonClick() {
 function pick(id: ThemeId | null) {
   choose(id);
   close(true);
+  emit("picked");
 }
 
 function onOptionKey(e: KeyboardEvent, index: number, id: ThemeId | null) {
