@@ -5,6 +5,7 @@
    and not at all with reduced motion. */
 @import "./admin-form.css";
 @import "./admin-editor.css";
+@import "./admin-preview.css";
 
 :root[data-admin] {
   --admin-bg: var(--canvas);

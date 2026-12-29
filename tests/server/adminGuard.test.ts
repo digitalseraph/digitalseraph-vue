@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import guard from "../../server/middleware/20.admin-guard";
 import trailingSlash from "../../server/middleware/05.trailing-slash";
+import { readHeaderRule } from "../../app/utils/headersFile";
 import { ORIGIN, adminEnv, adminEvent, sessionCookie } from "./adminEvent";
 
 const run = async (...args: Parameters<typeof adminEvent>) => {
@@ -149,6 +151,21 @@ describe("admin guard", () => {
     expect((await run("/Admin/preview?theme=default")).res.getHeader("x-frame-options")).toBe("SAMEORIGIN");
     expect((await run("/admin")).res.getHeader("x-frame-options")).toBeUndefined();
     expect((await run("/admin/preview/x")).res.getHeader("x-frame-options")).toBeUndefined();
+  });
+
+  it("lets the editor frame /admin/preview in the report-only policy, and changes nothing else in it", async () => {
+    const name = "Content-Security-Policy-Report-Only";
+    const policy = readHeaderRule(readFileSync("public/_headers", "utf8"), "/*")[name]!;
+    const policyOf = async (path: string) => {
+      const { event, res } = adminEvent(path);
+      // Nitro sets the site-wide headers from the route rules before any middleware.
+      res.setHeader(name, policy);
+      await guard(event);
+      return res.getHeader(name);
+    };
+    expect(policy).toContain("; frame-ancestors 'none';");
+    expect(await policyOf("/Admin/preview?x")).toBe(policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    for (const path of ["/admin", "/admin/preview/x", "/work"]) expect(await policyOf(path), path).toBe(policy);
   });
 
   // Nuxt matches route rules on more spellings than the router: /work/..%2Fadmin gets the admin's

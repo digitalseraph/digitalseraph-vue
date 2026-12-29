@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { test, expect, type APIResponse } from "@playwright/test";
+import { readHeaderRule } from "../../../app/utils/headersFile";
 import { signIn } from "./session";
 
 /** Only a page rendered in the browser (`ssr: false`, the admin) has this in its HTML. */
@@ -160,6 +162,16 @@ test("/admin/preview sends x-frame-options SAMEORIGIN", async ({ request }) => {
   const res = await request.get("/admin/preview", { maxRedirects: 0 });
   expect(res.headers()["x-frame-options"]).toBe("SAMEORIGIN");
   expect((await request.get("/admin", { maxRedirects: 0 })).headers()["x-frame-options"]).toBe("DENY");
+});
+
+test("only /admin/preview may be framed by its own origin in the report-only policy", async ({ baseURL, context }) => {
+  await signIn(context, baseURL!);
+  const policyOf = async (path: string) =>
+    (await context.request.get(path)).headers()["content-security-policy-report-only"]!;
+  const policy = readHeaderRule(readFileSync("public/_headers", "utf8"), "/*")["Content-Security-Policy-Report-Only"]!;
+  expect(await policyOf("/admin")).toBe(policy);
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(await policyOf("/admin/preview")).toBe(policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
 });
 
 test("/admin and /admin/auth/login are 503 on the server with no admin config", async ({ baseURL, request }) => {
