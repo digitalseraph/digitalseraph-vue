@@ -60,6 +60,9 @@
 }
 
 /* Header */
+:root[data-theme-name="departures-board"] {
+  scroll-padding-top: 5.5rem;
+}
 :root[data-theme-name="departures-board"] .db-header {
   position: sticky;
   top: 0;

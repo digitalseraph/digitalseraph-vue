@@ -166,7 +166,7 @@ test.describe("résumé terminal", () => {
 test("résumé terminal keeps its two-column grid at 1440", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/resume");
-  const display = await page.locator("main > div > :first-child").evaluate((el) => getComputedStyle(el).display);
+  const display = await page.locator("main > div > .grid").evaluate((el) => getComputedStyle(el).display);
   expect(display).toBe("grid");
 });
 
@@ -187,4 +187,39 @@ test("cat projects/<slug>.md does not download the SQLite engine", async ({ page
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: /read case study/ })).toBeVisible();
   expect(wasm).toEqual([]);
+});
+
+test.describe("résumé as a document", () => {
+  test("reads as a document, and goes back to the same terminal", async ({ page }) => {
+    await page.goto("/resume");
+    await expect(terminal(page).getByText("David Miller", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await page.getByRole("button", { name: "Read as a document" }).click();
+    await expect(terminal(page)).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1, name: "David Miller" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Work Experience" })).toBeVisible();
+    // Each job is a heading, to jump between them, and the addresses are links.
+    await expect(page.locator(".print-view .experience").getByRole("heading", { level: 3 })).not.toHaveCount(0);
+    await expect(page.locator(".print-view").getByRole("link", { name: "hello@digitalseraph.com" })).toHaveAttribute("href", "mailto:hello@digitalseraph.com");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+    await page.getByRole("button", { name: "Back to the terminal" }).click();
+    await expect(terminal(page).getByText("David Miller", { exact: false })).toBeVisible();
+    await expect(page.locator(".print-view")).toBeHidden();
+  });
+
+  test("saves as PDF through the browser's print window", async ({ page }) => {
+    await page.addInitScript(() => { window.print = () => { document.title = "printed"; }; });
+    await page.goto("/resume");
+    await page.getByRole("button", { name: "Save as PDF" }).click();
+    await expect(page).toHaveTitle("printed");
+  });
+
+  test("the prompt stays on the screen", async ({ page }) => {
+    for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 780 }]) {
+      await page.setViewportSize(size);
+      await page.goto("/resume");
+      await expect(page.getByRole("textbox", { name: /resume terminal prompt/i })).toBeInViewport({ ratio: 1 });
+    }
+  });
 });

@@ -64,7 +64,7 @@ test("a pick in the command palette is told too, and can be dismissed", async ({
   const { release, label } = await openIn(page, "default");
   await page.keyboard.press("ControlOrMeta+K");
   const palette = page.getByRole("dialog", { name: /command palette/i });
-  await palette.getByRole("textbox").fill(`theme: ${label.toLowerCase()}`);
+  await palette.getByRole("combobox").fill(`theme: ${label.toLowerCase()}`);
   await page.keyboard.press("Enter");
   await page.clock.fastForward(LOAD_LIMIT_MS);
   await expect(notice(page).getByRole("status")).toHaveText(`${label} could not load.`);

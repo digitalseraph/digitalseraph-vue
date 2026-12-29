@@ -4,6 +4,8 @@
 @import "./prose.css";
 
 html, body, #__nuxt { height: 100%; }
+/* A heading that a link jumps to stops below the top bar. The admin sets its own. */
+html:not([data-admin]) { scroll-padding-top: 4rem; }
 /* Set by the head script only while a stored non-default theme loads. Never display: none, so layout and focus are preserved. */
 html.theme-pending #__nuxt { visibility: hidden; }
 body {

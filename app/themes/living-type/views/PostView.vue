@@ -45,8 +45,10 @@ const facts = computed(() => {
       </ul>
     </div>
 
-    <Transition name="lt-toast">
-      <div v-if="toast" class="lt-toast" role="status" aria-live="polite">{{ toast }}</div>
-    </Transition>
+    <div role="status">
+      <Transition name="lt-toast">
+        <div v-if="toast" class="lt-toast">{{ toast }}</div>
+      </Transition>
+    </div>
   </section>
 </template>

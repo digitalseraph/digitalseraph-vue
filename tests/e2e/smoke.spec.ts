@@ -20,7 +20,7 @@ test("command palette opens with ctrl+k and routes", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   await page.keyboard.press("Control+K");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
-  await page.getByRole("textbox").fill("work");
+  await page.getByRole("combobox").fill("work");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/work/);
 });

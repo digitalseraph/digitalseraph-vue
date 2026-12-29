@@ -29,7 +29,7 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
 <template>
   <nav
     :class="[
-      'fixed top-0 inset-x-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--canvas)_85%,transparent)] backdrop-blur transition-transform duration-200',
+      'fixed top-0 inset-x-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--canvas)_85%,transparent)] backdrop-blur transition-transform duration-200 has-[:focus-visible]:translate-y-0',
       hidden ? '-translate-y-full' : 'translate-y-0',
     ]"
     aria-label="Primary"
@@ -59,7 +59,6 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
           type="button"
           class="hidden md:inline-block text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors"
           :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
-          :aria-pressed="theme.mode === 'light'"
           @click="theme.toggle()"
         >
           <span v-if="theme.mode === 'dark'" aria-hidden="true">○</span>

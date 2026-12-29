@@ -61,10 +61,10 @@ describe("living type layout", () => {
     store.setMode("dark");
     const wrapper = await mountAt("/");
     const toggle = wrapper.find('button[aria-label="Switch to light mode"]');
-    expect(toggle.attributes("aria-pressed")).toBe("false");
+    expect(toggle.attributes()).not.toHaveProperty("aria-pressed"); // its label already says what it does
     await toggle.trigger("click");
     expect(store.mode).toBe("light");
-    expect(wrapper.find('button[aria-label="Switch to dark mode"]').attributes("aria-pressed")).toBe("true");
+    expect(wrapper.find('button[aria-label="Switch to dark mode"]').exists()).toBe(true);
     store.setMode("dark");
   });
 

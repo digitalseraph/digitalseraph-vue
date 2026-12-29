@@ -48,7 +48,7 @@ test.describe("living type", () => {
     await openLivingType(page);
     await page.getByRole("button", { name: "Switch to light mode" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(page.getByRole("button", { name: "Switch to dark mode" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
   });
 
   test("picker opens with ArrowDown, Escape returns focus, Default swaps without reload", async ({ page }) => {

@@ -49,6 +49,9 @@
 }
 
 /* Header */
+:root[data-theme-name="living-type"] {
+  scroll-padding-top: 5.5rem;
+}
 :root[data-theme-name="living-type"] .lt-header {
   position: sticky;
   top: 0;

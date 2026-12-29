@@ -1,24 +1,33 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, ref } from "vue";
+
 const props = defineProps<{ value: string }>();
-const copied = ref(false);
+const status = ref("");
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function copy() {
-  if (typeof navigator === "undefined") return;
-  await navigator.clipboard.writeText(props.value);
-  copied.value = true;
-  setTimeout(() => { copied.value = false; }, 1400);
+  try {
+    await navigator.clipboard.writeText(props.value);
+    status.value = "copied";
+  } catch {
+    // Blocked, or no clipboard: the text is there to select.
+    status.value = "copy failed";
+  }
+  clearTimeout(timer);
+  timer = setTimeout(() => { status.value = ""; }, 1400);
 }
+onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-  <button
-    type="button"
-    class="font-mono inline-flex items-center gap-2 underline decoration-dotted underline-offset-4 decoration-[var(--text-dim)] hover:decoration-[var(--accent)] hover:text-[var(--accent)] transition-colors"
-    :aria-label="`Copy ${value}`"
-    @click="copy"
-  >
-    {{ value }}
-    <span v-if="copied" class="text-[var(--accent)] text-xs" aria-live="polite">copied</span>
-  </button>
+  <span class="relative inline-flex">
+    <button
+      type="button"
+      class="font-mono inline-flex items-center gap-2 underline decoration-dotted underline-offset-4 decoration-[var(--text-dim)] hover:decoration-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+      :aria-label="`Copy ${value}`"
+      @click="copy"
+    >{{ value }}</button>
+    <!-- Beside the button and always there, so that a screen reader announces it. -->
+    <span role="status" class="absolute left-0 top-full pt-0.5 whitespace-nowrap text-[var(--accent)] text-xs">{{ status }}</span>
+  </span>
 </template>

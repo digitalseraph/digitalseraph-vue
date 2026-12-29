@@ -21,21 +21,21 @@ import PillLink from "~/components/primitives/PillLink.vue";
     </div>
 
     <dl class="space-y-4 font-mono text-mono border-t border-[var(--line)] pt-8">
-      <div class="flex gap-4">
+      <div class="flex flex-wrap gap-x-4">
         <dt class="text-[var(--text-dim)] min-w-[140px]">response time</dt>
-        <dd class="text-[var(--text-muted)]">within 2 business days</dd>
+        <dd class="basis-0 grow min-w-[12rem] text-[var(--text-muted)]">within 2 business days</dd>
       </div>
-      <div class="flex gap-4">
+      <div class="flex flex-wrap gap-x-4">
         <dt class="text-[var(--text-dim)] min-w-[140px]">timezone</dt>
-        <dd class="text-[var(--text-muted)]">EST · UTC-5 (flexible for scheduled calls)</dd>
+        <dd class="basis-0 grow min-w-[12rem] text-[var(--text-muted)]">EST · UTC-5 (flexible for scheduled calls)</dd>
       </div>
-      <div class="flex gap-4">
+      <div class="flex flex-wrap gap-x-4">
         <dt class="text-[var(--text-dim)] min-w-[140px]">happy to hear about</dt>
-        <dd class="text-[var(--text-muted)]">senior/staff/principal IC roles · full-time or contract · remote or Atlanta metro · interesting technical problems</dd>
+        <dd class="basis-0 grow min-w-[12rem] text-[var(--text-muted)]">senior/staff/principal IC roles · full-time or contract · remote or Atlanta metro · interesting technical problems</dd>
       </div>
-      <div class="flex gap-4">
+      <div class="flex flex-wrap gap-x-4">
         <dt class="text-[var(--text-dim)] min-w-[140px]">please skip</dt>
-        <dd class="text-[var(--text-muted)]">cold sales, crypto/web3, mandatory on-site outside Atlanta metro</dd>
+        <dd class="basis-0 grow min-w-[12rem] text-[var(--text-muted)]">cold sales, crypto/web3, mandatory on-site outside Atlanta metro</dd>
       </div>
     </dl>
   </section>

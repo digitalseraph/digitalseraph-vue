@@ -38,19 +38,20 @@ const { toast } = useHeadingAnchors(articleRef);
     </div>
   </section>
 
-  <Transition
-    enter-active-class="transition-opacity duration-150"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="transition-opacity duration-300"
-    leave-from-class="opacity-100"
-    leave-to-class="opacity-0"
-  >
-    <div
-      v-if="toast"
-      class="fixed bottom-6 right-6 z-40 font-mono text-mono bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] px-3 py-2 rounded-md"
-      role="status"
-      aria-live="polite"
-    >{{ toast }}</div>
-  </Transition>
+  <!-- There from the start: a screen reader only announces a status that it knew before. -->
+  <div role="status">
+    <Transition
+      enter-active-class="transition-opacity duration-150"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-300"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="toast"
+        class="fixed bottom-6 right-6 z-40 font-mono text-mono bg-[var(--canvas-raised)] border border-[var(--accent)] text-[var(--accent)] px-3 py-2 rounded-md"
+      >{{ toast }}</div>
+    </Transition>
+  </div>
 </template>

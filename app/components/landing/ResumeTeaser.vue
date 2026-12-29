@@ -2,6 +2,7 @@
 import { ref, computed, watch, onBeforeUnmount } from "vue";
 import SectionReveal from "~/components/primitives/SectionReveal.vue";
 import SectionKicker from "~/components/primitives/SectionKicker.vue";
+import PauseButton from "~/components/primitives/PauseButton.vue";
 import { useReveal } from "~/composables/useReveal";
 import { useMotionStore } from "~/stores/motion";
 import { storeToRefs } from "pinia";
@@ -48,6 +49,7 @@ const visibleResultCount = ref(0);
 
 let timers: ReturnType<typeof setTimeout>[] = [];
 let running = false;
+const isPaused = ref(false);
 
 function schedule(fn: () => void, ms: number) {
   const t = setTimeout(fn, ms);
@@ -115,10 +117,10 @@ function showStaticScene() {
   visibleResultCount.value = scenes[0]!.results.length;
 }
 
-watch([visible, reduced], ([isVisible, isReduced]) => {
+watch([visible, reduced, isPaused], ([isVisible, isReduced, isHeld]) => {
   if (isReduced) showStaticScene();
-  else if (isVisible && !running) loop();
-  else if (!isVisible && running) stop();
+  else if (isVisible && !isHeld && !running) loop();
+  else if ((!isVisible || isHeld) && running) stop();
 }, { immediate: true });
 
 onBeforeUnmount(stop);
@@ -128,7 +130,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
 
 <template>
   <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
-    <div class="flex items-baseline justify-between mb-10">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-10">
       <div>
         <SectionKicker command="./resume" />
         <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
@@ -136,7 +138,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
       <NuxtLink to="/resume" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
     </div>
 
-    <div ref="rootRef" class="rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]">
+    <div ref="rootRef" class="resume-demo rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]" :class="{ 'is-paused': isPaused }">
       <div>
         <span class="text-[var(--text-dim)]">$</span>
         <span class="ml-2 text-[var(--text)]">{{ typedCommand }}</span>
@@ -150,7 +152,9 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
       >{{ line }}</div>
     </div>
 
-    <p class="mt-6 text-[var(--text-muted)] max-w-xl">
+    <div class="mt-1 text-right"><PauseButton v-model="isPaused" what="resume demo" /></div>
+
+    <p class="mt-2 text-[var(--text-muted)] max-w-xl">
       A real shell, not a résumé page. Command history, tab completion, file system layout, grep across my whole career. <NuxtLink to="/resume" class="text-[var(--accent)] underline underline-offset-4">open it →</NuxtLink>
     </p>
   </SectionReveal>
@@ -159,6 +163,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
 <style scoped>
 @keyframes cursor-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .cursor-blink { animation: cursor-blink 1.1s infinite; }
+.is-paused .cursor-blink { animation: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .cursor-blink { animation: none; opacity: 1; }
 }
