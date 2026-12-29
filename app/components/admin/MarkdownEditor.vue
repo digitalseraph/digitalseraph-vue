@@ -8,6 +8,7 @@ import type { MarkdownCommand } from "~/utils/admin/markdownCommands";
 import type { MarkdownEditorHandle } from "~/utils/admin/markdownEditor";
 
 const props = defineProps<{
+  /** Echo every emitted value at once. A later echo is taken for a loaded text and replaces what was typed since. */
   modelValue: string;
   /** The accessible name of the text. */
   label: string;

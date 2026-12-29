@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_UPLOAD_BYTES } from "#shared/images";
 import { withoutPhotoMetadata } from "~/utils/admin/photoMetadata";
+import { imageFile } from "./imageFixtures";
 
 // happy-dom decodes and draws nothing, so the steps are answered here. A real browser with a real photo
 // is checked in tests/e2e/admin/photoMetadata.spec.ts.
@@ -47,30 +49,59 @@ describe("withoutPhotoMetadata", () => {
     },
   );
 
-  it("passes any other image on unchanged, whatever its name", async () => {
-    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "photo.jpg", { type: "image/jpeg" });
-    expect(await withoutPhotoMetadata(png)).toBe(png);
-    const empty = new File([], "empty.png", { type: "image/png" });
-    expect(await withoutPhotoMetadata(empty)).toBe(empty);
-    expect(decode).not.toHaveBeenCalled();
+  it.each([["fake.png", "GIF87"], ["empty.png", ""], ["drawing.svg", "<svg></svg>"], ["photo.heic", "\0\0\0\x18ftypheic"]])(
+    "refuses %s, which is not a supported image",
+    async (name, content) => {
+      await expect(withoutPhotoMetadata(new File([content], name, { type: "image/png" }))).rejects.toMatchObject({ reason: "unsupported" });
+    },
+  );
+
+  it("sends the bytes it checked, with the type they have", async () => {
+    const gif = new File([imageFile("animated.gif")], "a.png", { type: "image/png" });
+    const result = await withoutPhotoMetadata(gif);
+    expect(result).not.toBe(gif);
+    expect([result.name, result.type]).toEqual(["a.png", "image/gif"]);
+    expect(new Uint8Array(await result.arrayBuffer())).toEqual(imageFile("animated.gif"));
+  });
+
+  it("refuses a large file before reading all of it, but not a large photo", async () => {
+    const large = (start: Uint8Array) => new File([start, new Uint8Array(MAX_UPLOAD_BYTES)], "large");
+    const png = large(imageFile("photo.png"));
+    const read = vi.spyOn(png, "arrayBuffer");
+    await expect(withoutPhotoMetadata(png)).rejects.toMatchObject({ reason: "tooLarge" });
+    expect(read).not.toHaveBeenCalled();
+    expect(await (await withoutPhotoMetadata(large(new Uint8Array(JPEG_START)))).text()).toBe("clean");
+  });
+
+  it("refuses a photo that is still too large after it was drawn again", async () => {
+    output = new Blob([new Uint8Array(MAX_UPLOAD_BYTES + 1)], { type: "image/jpeg" });
+    await expect(withoutPhotoMetadata(jpeg())).rejects.toMatchObject({ reason: "tooLarge" });
+    output = new Blob([new Uint8Array(MAX_UPLOAD_BYTES)], { type: "image/jpeg" });
+    expect((await withoutPhotoMetadata(jpeg())).size).toBe(MAX_UPLOAD_BYTES);
+  });
+
+  it("says when the file cannot be read", async () => {
+    const gone = jpeg();
+    vi.spyOn(gone, "slice").mockReturnValue({ arrayBuffer: () => Promise.reject(new DOMException("gone", "NotReadableError")) } as unknown as Blob);
+    await expect(withoutPhotoMetadata(gone)).rejects.toMatchObject({ reason: "unreadable" });
   });
 
   // Never the original: it may say where the photo was taken.
   it("fails when the photo cannot be decoded", async () => {
     decode.mockRejectedValue(new Error("broken"));
-    await expect(withoutPhotoMetadata(jpeg())).rejects.toThrow("broken");
+    await expect(withoutPhotoMetadata(jpeg())).rejects.toMatchObject({ reason: "photo" });
   });
 
   it("fails when there is no canvas to draw on", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    await expect(withoutPhotoMetadata(jpeg())).rejects.toThrow();
+    await expect(withoutPhotoMetadata(jpeg())).rejects.toMatchObject({ reason: "photo" });
     expect(bitmap.close).toHaveBeenCalled();
   });
 
   it("fails when the canvas exports nothing, or something else", async () => {
     output = null;
-    await expect(withoutPhotoMetadata(jpeg())).rejects.toThrow();
+    await expect(withoutPhotoMetadata(jpeg())).rejects.toMatchObject({ reason: "photo" });
     output = new Blob(["x"], { type: "image/png" });
-    await expect(withoutPhotoMetadata(jpeg())).rejects.toThrow();
+    await expect(withoutPhotoMetadata(jpeg())).rejects.toMatchObject({ reason: "photo" });
   });
 });

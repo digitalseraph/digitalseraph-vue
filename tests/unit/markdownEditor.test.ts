@@ -72,6 +72,65 @@ describe("accessibility", () => {
   });
 });
 
+describe("leaving with Escape, then Tab", () => {
+  /** Whether Tab was left to the browser, which moves the focus on. */
+  const leaves = () => {
+    h.press("Escape", 27);
+    return h.press("Tab", 9);
+  };
+
+  it("works while text is selected", () => {
+    h = openEditor("one two");
+    h.view.dispatch({ selection: { anchor: 0, head: 3 } });
+    expect(leaves()).toBe(true);
+    expect(h.text()).toBe("one two");
+  });
+
+  it("works while the search is open", () => {
+    h = openEditor("one two");
+    h.press("f", 70, { ctrlKey: true });
+    expect(h.parent.querySelector(".cm-search")).not.toBeNull();
+    expect(leaves()).toBe(true);
+    expect(h.text()).toBe("one two");
+    // Escape still does its own work.
+    expect(h.parent.querySelector(".cm-search")).toBeNull();
+  });
+});
+
+describe("typing Markdown", () => {
+  it.each(["<div>", "<b>x</", "<script>"])("adds nothing to %s", (typed) => {
+    h = openEditor();
+    for (const c of typed) h.key(c);
+    expect(h.text()).toBe(typed);
+  });
+
+  it("Enter continues a list and numbers the rest again", () => {
+    h = openEditor("1. a\n2. b");
+    h.view.dispatch({ selection: { anchor: 4 } });
+    h.press("Enter", 13);
+    expect(h.text()).toBe("1. a\n2. \n3. b");
+  });
+
+  it("Backspace takes the list marker away", () => {
+    h = openEditor("- a\n- ");
+    h.view.dispatch({ selection: { anchor: 6 } });
+    h.press("Backspace", 8);
+    expect(h.text()).toBe("- a\n  ");
+  });
+
+  it("a pasted address becomes the link of the selected text", () => {
+    h = openEditor("docs");
+    h.view.dispatch({ selection: { anchor: 0, head: 4 } });
+    h.paste([], "https://example.com/a");
+    expect(h.text()).toBe("[docs](https://example.com/a)");
+  });
+
+  it("has the spelling checked", () => {
+    h = openEditor();
+    expect(h.view.contentDOM.getAttribute("spellcheck")).toBe("true");
+  });
+});
+
 describe("commands", () => {
   it("a shortcut wins over the default for the same key", () => {
     h = openEditor("one word");

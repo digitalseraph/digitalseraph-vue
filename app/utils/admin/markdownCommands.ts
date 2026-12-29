@@ -15,10 +15,15 @@ function trimmed(state: EditorState, range: SelectionRange): SelectionRange {
   return EditorSelection.range(from, from + text.trim().length);
 }
 
-/** Whether runs of the marker's character this long hold the marker. In a run of `*`, two are bold and an odd one is italic. */
-function holdsMarker(marker: Marker, before: number, after: number): boolean {
+/**
+ * How many characters the marker takes from runs of its character this long, or 0 when they do not hold it. In a run of
+ * `*`, two are bold and an odd one is italic. The ends of code are equally long, however long they are.
+ */
+function markerSize(marker: Marker, before: number, after: number): number {
+  if (marker === "`") return before === after ? before : 0;
   const run = Math.min(before, after);
-  return marker === "*" ? run % 2 === 1 : run >= marker.length;
+  const isHeld = marker === "*" ? run % 2 === 1 : run >= marker.length;
+  return isHeld ? marker.length : 0;
 }
 
 /** How many times `char` repeats in `text`, counted from its start. */
@@ -31,43 +36,64 @@ function runLength(text: Iterable<string>, char: string): number {
   return length;
 }
 
-/** Whether the text starts and ends with the marker, as one pair: in `*a* and *b*` the ends belong to two words. */
-function isWrapped(text: string, marker: Marker): boolean {
-  const char = marker[0]!;
-  const before = runLength(text, char);
-  const after = runLength([...text].reverse(), char);
-  const inside = text.slice(before, text.length - after);
-  return inside !== "" && !inside.includes(char) && holdsMarker(marker, before, after);
+/** The runs in the text that hold the marker, and whether each can open or close it: `*` next to a space cannot. */
+function markerRuns(text: string, marker: Marker, codeSize: number): { opens: boolean; closes: boolean }[] {
+  if (marker === "`") {
+    return [...text.matchAll(/`+/g)].filter(([run]) => run.length === codeSize).map(() => ({ opens: true, closes: true }));
+  }
+  return [...text.matchAll(/\\.|\*+/g)]
+    .filter(([run]) => run.startsWith("*") && markerSize(marker, run.length, run.length))
+    .map(({ index, 0: run }) => ({
+      opens: /\S/.test(text.charAt(index + run.length)),
+      closes: /\S/.test(text.charAt(index - 1)),
+    }));
+}
+
+/** Whether a marker right after this text would close one that the text opened. */
+function closesEarlier(text: string, marker: Marker, codeSize: number): boolean {
+  const isOpen = markerRuns(text, marker, codeSize).reduce((open, run) => (open ? !run.closes : run.opens), false);
+  return isOpen && (marker === "`" || /\S$/.test(text));
+}
+
+/** The size of the marker around `inside`, or 0 when its ends are not one pair: in `*a* and *b*` they belong to two. */
+function pairSize(marker: Marker, before: number, inside: string, after: number): number {
+  const size = markerSize(marker, before, after);
+  return markerRuns(inside, marker, size).some((run) => run.closes) ? 0 : size;
 }
 
 /** Bold, italic or code on each selected range, or off again where it is on already. */
 export function toggleWrap(state: EditorState, marker: Marker): TransactionSpec {
-  const size = marker.length;
   const char = marker[0]!;
   return state.changeByRange((selected) => {
     const range = trimmed(state, selected);
     const { from, to } = range;
     const text = state.sliceDoc(from, to);
     const line = state.doc.lineAt(from);
-    const before = runLength([...state.sliceDoc(line.from, from)].reverse(), char);
+    const lineBefore = state.sliceDoc(line.from, from);
+    const before = runLength([...lineBefore].reverse(), char);
     const after = runLength(state.sliceDoc(to, state.doc.lineAt(to).to), char);
 
-    if (holdsMarker(marker, before, after)) {
+    const around = pairSize(marker, before, text, after);
+    if (around && !closesEarlier(lineBefore.slice(0, lineBefore.length - before), marker, around)) {
       return {
-        changes: [{ from: from - size, to: from }, { from: to, to: to + size }],
-        range: EditorSelection.range(from - size, to - size),
+        changes: [{ from: from - around, to: from }, { from: to, to: to + around }],
+        range: EditorSelection.range(from - around, to - around),
       };
     }
     // The selection may include the markers themselves.
-    if (isWrapped(text, marker)) {
+    const start = runLength(text, char);
+    const end = runLength([...text].reverse(), char);
+    const inside = text.slice(start, text.length - end);
+    const within = inside && pairSize(marker, start, inside, end);
+    if (within) {
       return {
-        changes: [{ from, to: from + size }, { from: to - size, to }],
-        range: EditorSelection.range(from, to - 2 * size),
+        changes: [{ from, to: from + within }, { from: to - within, to }],
+        range: EditorSelection.range(from, to - 2 * within),
       };
     }
     return {
       changes: [{ from, insert: marker }, { from: to, insert: marker }],
-      range: EditorSelection.range(from + size, to + size),
+      range: EditorSelection.range(from + marker.length, to + marker.length),
     };
   });
 }

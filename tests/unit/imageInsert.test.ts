@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altText, hasUploadPlaceholder, imageFiles, imageMarkdown, pastedImages, placeholderRanges, uploadPlaceholder } from "~/utils/admin/imageInsert";
+import { altText, hasUploadPlaceholder, imageFiles, imageMarkdown, occurrences, pastedImages, uploadAddress, uploadPlaceholder } from "~/utils/admin/imageInsert";
 
 const file = (name: string, type: string) => new File(["x"], name, { type });
 const png = file("shot.png", "image/png");
@@ -88,32 +88,35 @@ describe("uploadPlaceholder", () => {
   });
 });
 
-describe("placeholderRanges", () => {
-  const found = (text: string, id = "a1") => placeholderRanges(text, id).map(({ from, to }) => text.slice(from, to));
-
-  it("finds the placeholder with this id only", () => {
-    const mine = uploadPlaceholder("a [b]\\.png", "a1");
-    expect(found(`x ${uploadPlaceholder("c.png", "a12")} ${mine} y`)).toEqual([mine]);
-    expect(found("no placeholder")).toEqual([]);
-  });
-
-  it("finds it with a new name, and in every copy", () => {
-    expect(found("![My cat](#upload-a1)\n![](#upload-a1)")).toEqual(["![My cat](#upload-a1)", "![](#upload-a1)"]);
-  });
-
-  it("does not take text in front of it that starts like an image", () => {
-    const mine = uploadPlaceholder("b.png", "a1");
-    expect(found(`![unfinished ${mine}`)).toEqual([mine]);
+describe("occurrences", () => {
+  it("finds every copy", () => {
+    expect(occurrences("a [x] b [x]", "[x]")).toEqual([{ from: 2, to: 5 }, { from: 8, to: 11 }]);
+    expect(occurrences("a", "[x]")).toEqual([]);
   });
 });
 
 describe("hasUploadPlaceholder", () => {
-  it("finds a placeholder, and one whose name the author edited", () => {
-    expect(hasUploadPlaceholder(`Text ${uploadPlaceholder("a [b].png", "0f3c-1")} more`)).toBe(true);
-    expect(hasUploadPlaceholder("[x](#upload-0f3c)")).toBe(true);
+  const id = "0f3c9a1b";
+
+  it.each([
+    uploadPlaceholder("a [b].png", id),
+    `[x](${uploadAddress(id)})`,
+    `![a [cat] b](${uploadAddress(id)})`,
+    // The author deleted the last bracket: the address is still there and would be published.
+    `![x](${uploadAddress(id)}`,
+    `![x](${uploadAddress(id)} "title")`,
+  ])("finds the placeholder in %s", (placeholder) => {
+    expect(hasUploadPlaceholder(`Text ${placeholder} more`)).toBe(true);
+    expect(hasUploadPlaceholder(placeholder)).toBe(true);
   });
 
-  it("is false for other text, images and links", () => {
-    expect(hasUploadPlaceholder("![shot](/media/a.png) [up](#uploads) #upload-1")).toBe(false);
+  it.each([
+    "![shot](/media/a.png) [up](#uploads) #upload-1",
+    "[below](#upload-your-files)",
+    "[below](#upload-deadbeef-notes)",
+    "[below](#upload-0f3c9a1b2)",
+    "",
+  ])("is false for %j", (text) => {
+    expect(hasUploadPlaceholder(text)).toBe(false);
   });
 });

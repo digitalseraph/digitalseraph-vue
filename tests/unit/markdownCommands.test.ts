@@ -80,6 +80,62 @@ describe("toggleWrap", () => {
     expect(text(apply(state, toggleWrap(state, "`")))).toBe("`*a* and *b*`");
   });
 
+  it.each([
+    ["**", "**a * b**", "a * b"],
+    ["**", "**a *i* b**", "a *i* b"],
+    ["**", "**a ** b**", "a ** b"],
+    ["**", "**a \\*\\* b**", "a \\*\\* b"],
+    ["*", "*a **b** c*", "a **b** c"],
+    ["*", "*2 * 3*", "2 * 3"],
+    ["`", "``a ` b``", "a ` b"],
+  ] as const)("%s comes off all of %s", (marker, wrapped, plain) => {
+    const all = stateOf(wrapped, [0, wrapped.length]);
+    const next = apply(all, toggleWrap(all, marker));
+    expect(text(next)).toBe(plain);
+    expect(selected(next)).toEqual([plain]);
+    const size = (wrapped.length - plain.length) / 2;
+    const inner = stateOf(wrapped, [size, wrapped.length - size]);
+    expect(text(apply(inner, toggleWrap(inner, marker)))).toBe(plain);
+  });
+
+  it.each([
+    ["**", "**a** or **b**"],
+    ["*", "*a* or *b*"],
+    ["`", "`a` or `b`"],
+  ] as const)("%s does not take the ends of two pairs for one: %s", (marker, doc) => {
+    const size = marker.length;
+    const all = stateOf(doc, [0, doc.length]);
+    expect(text(apply(all, toggleWrap(all, marker)))).toBe(marker + doc + marker);
+    const inner = stateOf(doc, [size, doc.length - size]);
+    expect(text(apply(inner, toggleWrap(inner, marker)))).toBe(marker + doc + marker);
+  });
+
+  it.each([
+    ["`", "`a`|`b`", "`a``|``b`"],
+    ["**", "**a**|**b**", "**a****|****b**"],
+    ["*", "*a*|*b*", "*a**|**b*"],
+  ] as const)("%s between two pairs adds an empty pair and leaves both alone", (marker, before, after) => {
+    const at = before.indexOf("|");
+    const state = stateOf(before.replace("|", ""), [at, at]);
+    expect(withCursor(apply(state, toggleWrap(state, marker)))).toBe(after);
+  });
+
+  it("leaves two pairs around a selected word alone", () => {
+    const state = stateOf("`a`x`b`", [3, 4]);
+    expect(text(apply(state, toggleWrap(state, "`")))).toBe("`a``x``b`");
+  });
+
+  it.each([
+    ["* item *|*", "*", "* item |"],
+    ["2*3 *|*", "*", "2*3 |"],
+    ["**a** **|**", "**", "**a** |"],
+    ["``|``", "`", "|"],
+  ] as const)("takes the empty pair away: %s", (before, marker, after) => {
+    const at = before.indexOf("|");
+    const state = stateOf(before.replace("|", ""), [at, at]);
+    expect(withCursor(apply(state, toggleWrap(state, marker)))).toBe(after);
+  });
+
   // "**hello **" is not bold in Markdown.
   it("leaves spaces at the ends of the selection outside the markers", () => {
     const state = stateOf("say hello now", [3, 10]);

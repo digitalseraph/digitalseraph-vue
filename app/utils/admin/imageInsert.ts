@@ -2,7 +2,8 @@
 
 /** Characters that could end the brackets around a name or start other Markdown. An underscore inside a word cannot. */
 const MARKDOWN_CHARS = /[\\[\]`*<>&~!^$]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu;
-const PLACEHOLDER = /\]\(#upload-[\w-]+\)/;
+/** The address of any placeholder, with an id as `uploadId` makes it. */
+const UPLOAD_ADDRESS = /#upload-[0-9a-f]{8}(?![\w-])/;
 
 const escapeMarkdown = (text: string): string => text.replace(MARKDOWN_CHARS, "\\$&");
 const onOneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -27,16 +28,26 @@ export const altText = (fileName: string): string => onOneLine(fileName.replace(
 
 export const imageMarkdown = (alt: string, url: string): string => `![${escapeMarkdown(alt)}](${url})`;
 
+/** Eight hex characters: short enough to read past, long enough to appear nowhere else in a text. */
+export const uploadId = (): string => crypto.randomUUID().slice(0, 8);
+
+export const uploadAddress = (id: string): string => `#upload-${id}`;
+
+/** What a placeholder says in its brackets, in front of the file name and with it. */
+export const UPLOADING = "Uploading ";
+export const uploadLabel = (name: string): string => `${UPLOADING}${escapeMarkdown(onOneLine(name))}`;
+
 /** Holds the place of an image until its upload is done. */
-export const uploadPlaceholder = (name: string, id: string): string =>
-  `![Uploading ${escapeMarkdown(onOneLine(name))}](#upload-${id})`;
+export const uploadPlaceholder = (name: string, id: string): string => `![${uploadLabel(name)}](${uploadAddress(id)})`;
 
 /** Whether an upload in this text has not finished. Such a text can be saved as a draft, but not published. */
-export const hasUploadPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
+export const hasUploadPlaceholder = (text: string): boolean => UPLOAD_ADDRESS.test(text);
 
-/** Where the placeholder of this upload is now: nowhere when the author deleted it, twice when they copied it. */
-export function placeholderRanges(text: string, id: string): { from: number; to: number }[] {
-  // An unescaped bracket ends the search backwards, so the match never starts in the author's own text.
-  const pattern = new RegExp(`!\\[(?:\\\\.|[^\\\\[\\]\\n])*\\]\\(#upload-${id}\\)`, "g");
-  return [...text.matchAll(pattern)].map((match) => ({ from: match.index, to: match.index + match[0].length }));
+/** Every place where `part` is in the text. */
+export function occurrences(text: string, part: string): { from: number; to: number }[] {
+  const found: { from: number; to: number }[] = [];
+  for (let from = text.indexOf(part); from !== -1; from = text.indexOf(part, from + part.length)) {
+    found.push({ from, to: from + part.length });
+  }
+  return found;
 }

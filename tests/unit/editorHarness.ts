@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { EditorView } from "@codemirror/view";
 import { vi } from "vitest";
 import type { UploadResult } from "#shared/types/admin";
 import { createMarkdownEditor, type MarkdownEditorHandle } from "~/utils/admin/markdownEditor";
@@ -5,7 +7,9 @@ import { createMarkdownEditor, type MarkdownEditorHandle } from "~/utils/admin/m
 type Upload = { file: File; resolve: (result: UploadResult) => void; reject: (error: unknown) => void };
 
 export const file = (name: string, type: string, content: BlobPart = "x") => new File([content], name, { type });
-export const png = (name = "shot.png") => file(name, "image/png");
+// Real bytes, because only a complete image is uploaded.
+const PIXEL = new Uint8Array(readFileSync("tests/e2e/fixtures/pixel.png"));
+export const png = (name = "shot.png") => file(name, "image/png", PIXEL);
 
 export function transfer(files: File[], text = ""): DataTransfer {
   const data = new DataTransfer();
@@ -36,6 +40,13 @@ export function openEditor(value = "") {
   /** Types at the cursor, or replaces a range, as one step of the undo history. */
   const type = (insert: string, from = view.state.selection.main.from, to = view.state.selection.main.to) =>
     view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: "input.type" });
+  /** Types one character the way a keyboard does, so extensions that act on typing take part. */
+  const key = (insert: string) => {
+    const { from, to } = view.state.selection.main;
+    const typed = () => view.state.update({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: "input.type" });
+    const isHandled = view.state.facet(EditorView.inputHandler).some((handle) => handle(view, from, to, insert, typed));
+    if (!isHandled) view.dispatch(typed());
+  };
   /** Sends an event the way the browser does and says whether the browser's own action was stopped. */
   const send = (name: string, props: Record<string, unknown>, target: EventTarget = view.contentDOM) => {
     const event = Object.assign(new Event(name, { bubbles: true, cancelable: true }), props);
@@ -49,7 +60,7 @@ export function openEditor(value = "") {
     editor.destroy();
     parent.remove();
   };
-  return { editor, view, parent, uploads, changes, running, errors, text, type, send, paste, press, close };
+  return { editor, view, parent, uploads, changes, running, errors, text, type, key, send, paste, press, close };
 }
 
 export type EditorHarness = ReturnType<typeof openEditor>;

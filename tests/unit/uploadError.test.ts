@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { photoErrorMessage, uploadErrorMessage } from "~/utils/admin/uploadError";
+import { ImageRefusal, type RefusalReason } from "~/utils/admin/imageMetadata/refusal";
+import { imageErrorMessage, uploadErrorMessage } from "~/utils/admin/uploadError";
 import { CONTENT_TYPES, MAX_UPLOAD_BYTES } from "../../server/utils/media";
 
 const answered = (statusCode: number) => Object.assign(new Error("[POST] /api/admin/media"), { statusCode, options: { headers: { "x-csrf-token": "secret" } } });
@@ -35,8 +36,27 @@ describe("uploadErrorMessage", () => {
   });
 });
 
-it("photoErrorMessage says why the photo stays here and what to do", () => {
-  expect(photoErrorMessage("a.jpg")).toBe(
-    '"a.jpg" was not uploaded because its hidden data, such as the place it was taken, could not be removed. Open it in an image editor, save it as a new JPEG and add that.',
-  );
+describe("imageErrorMessage", () => {
+  const say = (reason: RefusalReason) => imageErrorMessage("a.png", new ImageRefusal(reason));
+
+  it("uses the server's sentences for the same reasons", () => {
+    expect(say("tooLarge")).toBe(uploadErrorMessage("a.png", answered(413)));
+    expect(say("unsupported")).toBe(uploadErrorMessage("a.png", answered(415)));
+  });
+
+  it.each([
+    ["unreadable", "could not be read", "add it again"],
+    ["damaged", "incomplete or damaged", "save it as a new"],
+    ["hidden", "hidden data, such as a comment or the place it was taken", "without metadata"],
+    ["turned", "rotation is stored in hidden data", "right way up"],
+    ["photo", "hidden data, such as the place it was taken, could not be removed", "save it as a new JPEG"],
+  ] as const)("%s says why and what to do", (reason, why, what) => {
+    expect(say(reason)).toMatch(/^"a\.png" was not uploaded because /);
+    expect(say(reason)).toContain(why);
+    expect(say(reason)).toContain(what);
+  });
+
+  it("never carries text of another error", () => {
+    expect(imageErrorMessage("a.png", new Error("secret"))).toBe('"a.png" was not uploaded. Add it again.');
+  });
 });

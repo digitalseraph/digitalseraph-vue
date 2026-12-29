@@ -1,6 +1,7 @@
 // @vitest-environment nuxt
 import { redo, undo } from "@codemirror/commands";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hasUploadPlaceholder } from "~/utils/admin/imageInsert";
 import { file, openEditor, png, transfer, type EditorHarness } from "./editorHarness";
 
 let h: EditorHarness;
@@ -79,6 +80,157 @@ describe("pasting an image", () => {
     await started(1);
     await finish(0);
     expect(h.text()).toBe("![a\\]\\\\(b \\*c\\*](/media/0.png)");
+  });
+});
+
+describe("alt text typed during an upload", () => {
+  const NAME = "Uploading shot.png";
+  /** Pastes an image after `a ` and gives it another name, as one step of the undo history. */
+  async function rename(name: string) {
+    open();
+    h.type("a ");
+    h.paste([png()]);
+    await started(1);
+    const at = h.text().indexOf(NAME);
+    h.type(name, at, at + NAME.length);
+  }
+
+  it.each(["My cat", "a [cat] b", "a ] b", ""])("%j stays when the image arrives", async (name) => {
+    await rename(name);
+    const cursor = h.view.state.selection.main.head;
+    await finish(0);
+    expect(h.text()).toBe(`a ![${name}](/media/0.png)`);
+    expect(h.view.state.selection.main.head).toBe(cursor);
+    expect(h.changes).toHaveBeenLastCalledWith(h.text());
+    expect(h.errors).not.toHaveBeenCalled();
+  });
+
+  it.each(["My cat", "a [cat] b"])("undo and redo of %j never show the word Uploading", async (name) => {
+    await rename(name);
+    await finish(0);
+    undo(h.view);
+    expect(h.text()).toBe("a ![shot.png](/media/0.png)");
+    redo(h.view);
+    expect(h.text()).toBe(`a ![${name}](/media/0.png)`);
+    undo(h.view);
+    undo(h.view);
+    expect(h.text()).toBe("![shot.png](/media/0.png)");
+  });
+
+  it.each(["My cat", "a [cat] b"])("%j stays as text when the upload fails", async (name) => {
+    await rename(name);
+    await fail(0, 500);
+    expect(h.text()).toBe(`a ![${name}]`);
+    expect(hasUploadPlaceholder(h.text())).toBe(false);
+    expect(h.errors).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["My cat", "a [cat] b"])("undo after a failure leaves no placeholder, and redo brings %j back", async (name) => {
+    await rename(name);
+    await fail(0, 500);
+    undo(h.view);
+    expect(h.text()).toBe("a ");
+    redo(h.view);
+    expect(h.text()).toBe(`a ${name}`);
+    undo(h.view);
+    undo(h.view);
+    expect(h.text()).toBe("");
+  });
+
+  it("a placeholder without its last bracket still gets the address", async () => {
+    open();
+    h.paste([png()]);
+    await started(1);
+    const end = h.view.state.doc.length;
+    h.type("", end - 1, end);
+    await finish(0);
+    expect(h.text()).toBe("![shot.png](/media/0.png");
+  });
+
+  it("a placeholder without its last bracket goes when the upload fails", async () => {
+    open("a ");
+    h.paste([png()]);
+    await started(1);
+    const end = h.view.state.doc.length;
+    h.type("", end - 1, end);
+    await fail(0, 500);
+    expect(h.text()).toBe("a ");
+  });
+
+  it("a failure leaves the placeholder of another file with the same name alone", async () => {
+    open();
+    h.paste([png(), png()]);
+    await started(2);
+    const [, second] = h.text().split("\n\n");
+    await fail(0, 500);
+    expect(h.text()).toBe(`\n\n${second}`);
+    await finish(1);
+    expect(h.text()).toBe("\n\n![shot](/media/1.png)");
+  });
+
+  it("settles every copy, whole or edited", async () => {
+    open();
+    h.paste([png()]);
+    await started(1);
+    const copy = h.text();
+    const address = copy.slice(copy.indexOf("(") + 1, -1);
+    h.type(`\n![My cat](${address})\n![x](${address}`, copy.length, copy.length);
+    await finish(0);
+    expect(h.text()).toBe("![shot](/media/0.png)\n![My cat](/media/0.png)\n![x](/media/0.png");
+  });
+
+  it("settles every copy after a failure", async () => {
+    open();
+    h.paste([png()]);
+    await started(1);
+    const copy = h.text();
+    const address = copy.slice(copy.indexOf("(") + 1, -1);
+    h.type(`\n![My cat](${address})\n![x](${address}`, copy.length, copy.length);
+    await fail(0, 500);
+    expect(h.text()).toBe("\n![My cat]\n![x]");
+  });
+});
+
+describe("a loaded text with the placeholder of a finished upload", () => {
+  it("gets the image, and says so", async () => {
+    open("one ");
+    h.paste([png()]);
+    await started(1);
+    const saved = h.text();
+    h.editor.setText("other");
+    await finish(0);
+    h.changes.mockClear();
+    h.editor.setText(saved);
+    expect(h.text()).toBe("one ![shot](/media/0.png)");
+    expect(h.changes.mock.calls).toEqual([["one ![shot](/media/0.png)"]]);
+    h.editor.setText("no placeholder");
+    expect(h.changes).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a pasted file that is not an image", () => {
+  const pdf = () => file("notes.pdf", "application/pdf");
+
+  it("leaves the selected text alone and says why", () => {
+    open("one two");
+    h.view.dispatch({ selection: { anchor: 0, head: 3 } });
+    expect(h.paste([pdf()])).toBe(true);
+    expect(h.text()).toBe("one two");
+    expect(h.errors.mock.calls).toEqual([["Only images can be added here: PNG, JPEG, GIF, WebP or AVIF."]]);
+  });
+
+  it("does not hold back text that comes with it", () => {
+    open();
+    h.paste([pdf()], "Copied words");
+    expect(h.text()).toBe("Copied words");
+    expect(h.errors).not.toHaveBeenCalled();
+  });
+
+  it("is named when images come with it", async () => {
+    open();
+    h.paste([pdf(), png()]);
+    await started(1);
+    expect(h.errors).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -209,6 +361,65 @@ describe("a photo", () => {
   });
 });
 
+describe("files that never reach the server", () => {
+  const reported = () => vi.waitFor(() => expect(h.errors).toHaveBeenCalled());
+
+  it("a file that cannot be read has its own reason", async () => {
+    open("text");
+    const gone = png("gone.png");
+    const unreadable = { arrayBuffer: () => Promise.reject(new DOMException("gone", "NotReadableError")) };
+    vi.spyOn(gone, "slice").mockReturnValue(unreadable as unknown as Blob);
+    h.send("paste", { clipboardData: { files: [gone], getData: () => "" } });
+    await reported();
+    expect(h.errors.mock.calls[0]![0]).toContain('"gone.png" was not uploaded because the file could not be read');
+    expect(h.uploads).toHaveLength(0);
+    expect(h.text()).toBe("text");
+  });
+
+  it("a file over the limit is refused with the sentence of the server", async () => {
+    open("text");
+    const signature = await png().slice(0, 8).arrayBuffer();
+    h.paste([new File([signature, new Uint8Array(10 * 1024 * 1024)], "big.png", { type: "image/png" })]);
+    await reported();
+    expect(h.errors.mock.calls).toEqual([['"big.png" is too large. An image can be up to 10 MB.']]);
+    expect(h.uploads).toHaveLength(0);
+  });
+});
+
+describe("many photos", () => {
+  const photo = (name: string) => file(name, "image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0xe1]));
+
+  it("are drawn one at a time, also after one that fails", async () => {
+    open();
+    const drawing: { reject: (error: Error) => void }[] = [];
+    vi.stubGlobal("createImageBitmap", () => new Promise((_, reject) => drawing.push({ reject })));
+    h.paste([photo("a.jpg"), photo("b.jpg")]);
+    h.paste([photo("c.jpg")]);
+    for (const count of [1, 2, 3]) {
+      await vi.waitFor(() => expect(drawing).toHaveLength(count));
+      await settled();
+      await settled();
+      expect(drawing).toHaveLength(count);
+      drawing[count - 1]!.reject(new Error("broken"));
+    }
+    await vi.waitFor(() => expect(h.running).toHaveBeenLastCalledWith(0));
+    vi.unstubAllGlobals();
+    expect(h.errors).toHaveBeenCalledTimes(3);
+  });
+});
+
+it("the count comes back down when something unexpected fails", async () => {
+  open();
+  h.paste([png()]);
+  await started(1);
+  vi.spyOn(h.view, "dispatch").mockImplementation(() => {
+    throw new Error("unexpected");
+  });
+  await finish(0);
+  expect(h.running.mock.calls).toEqual([[1], [0]]);
+  expect(h.errors.mock.calls).toEqual([['"shot.png" was not uploaded. Add it again.']]);
+});
+
 describe("dropping files", () => {
   const drop = (files: File[], text = "") => {
     vi.spyOn(h.view, "posAtCoords").mockReturnValue(3 as never);
@@ -266,6 +477,20 @@ describe("closing the editor during an upload", () => {
     else await fail(0, 500);
     expect(dispatch).not.toHaveBeenCalled();
     for (const callback of [h.changes, h.running, h.errors]) expect(callback).not.toHaveBeenCalled();
+  });
+
+  it("draws no more photos", async () => {
+    open();
+    const photo = () => file("a.jpg", "image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0xe1]));
+    const reject: ((error: Error) => void)[] = [];
+    vi.stubGlobal("createImageBitmap", () => new Promise((_, no) => reject.push(no)));
+    h.paste([photo(), photo()]);
+    await vi.waitFor(() => expect(reject).toHaveLength(1));
+    h.editor.destroy();
+    reject[0]!(new Error("broken"));
+    for (let i = 0; i < 5; i += 1) await settled();
+    vi.unstubAllGlobals();
+    expect(reject).toHaveLength(1);
   });
 
   it("does not start an upload that was still being prepared", async () => {

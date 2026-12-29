@@ -1,10 +1,10 @@
-import { isolateHistory } from "@codemirror/commands";
-import { Transaction, type EditorState, type Extension } from "@codemirror/state";
+import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { UploadResult } from "#shared/types/admin";
-import { altText, imageFiles, imageMarkdown, pastedImages, placeholderRanges, uploadPlaceholder } from "./imageInsert";
+import { imageFiles, pastedImages, uploadId, uploadPlaceholder } from "./imageInsert";
 import { withoutPhotoMetadata } from "./photoMetadata";
-import { NOT_AN_IMAGE, photoErrorMessage, uploadErrorMessage } from "./uploadError";
+import { keptOutOfHistory, settleUpload, type FinishedUpload } from "./uploadPlaceholders";
+import { NOT_AN_IMAGE, imageErrorMessage, uploadErrorMessage } from "./uploadError";
 
 export interface ImageUploadOptions {
   upload: (file: File) => Promise<UploadResult>;
@@ -23,40 +23,32 @@ export interface ImageUploads {
   close(): void;
 }
 
-const keptOutOfHistory = Transaction.addToHistory.of(false);
+type Upload = ImageUploadOptions["upload"];
 
-/**
- * Replaces the placeholder of an upload with `text`; null when it is not in the document. The placeholder is removed
- * outside the undo history and only the image is added to it, so undo takes the image away and shows no placeholder.
- */
-function replacePlaceholder(state: EditorState, id: string, text: string): Transaction[] | null {
-  const ranges = placeholderRanges(state.doc.toString(), id);
-  if (!ranges.length) return null;
-  const removal = state.update({ changes: ranges, annotations: keptOutOfHistory });
-  if (!text) return [removal];
-  const insertion = removal.state.update({
-    changes: ranges.map(({ from }) => ({ from: removal.changes.mapPos(from), insert: text })),
-    selection: state.selection.map(state.changes(ranges.map((range) => ({ ...range, insert: text })))),
-    annotations: isolateHistory.of("full"),
-    userEvent: "input",
-  });
-  return [removal, insertion];
+/** Runs tasks one after the other, whether or not the one before failed. */
+function oneAtATime(): <T>(task: () => Promise<T>) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (task) => {
+    const result = last.then(task);
+    // Only for the order. The caller gets `result` and its error.
+    last = result.catch(() => undefined);
+    return result;
+  };
 }
 
-/** Uploads one image: its Markdown, or no text and the reason why it failed. */
-async function send(file: File, upload: ImageUploadOptions["upload"], isClosed: () => boolean): Promise<{ text: string; problem?: string }> {
+/** Uploads one image: its address, or null and the reason why it failed. */
+async function send(file: File, prepare: () => Promise<File>, upload: Upload, isClosed: () => boolean): Promise<{ url: string | null; problem?: string }> {
   let image: File;
   try {
-    image = await withoutPhotoMetadata(file);
-  } catch {
-    return { text: "", problem: photoErrorMessage(file.name) };
-  }
-  if (isClosed()) return { text: "" };
-  try {
-    const { url } = await upload(image);
-    return { text: imageMarkdown(altText(file.name), url) };
+    image = await prepare();
   } catch (error) {
-    return { text: "", problem: uploadErrorMessage(file.name, error) };
+    return { url: null, problem: imageErrorMessage(file.name, error) };
+  }
+  if (isClosed()) return { url: null };
+  try {
+    return { url: (await upload(image)).url };
+  } catch (error) {
+    return { url: null, problem: uploadErrorMessage(file.name, error) };
   }
 }
 
@@ -66,8 +58,12 @@ type Insert = (view: EditorView, images: File[], at: number) => void;
 function imageEvents(insert: Insert, onUploadError: ImageUploadOptions["onUploadError"]): Extension {
   return EditorView.domEventHandlers({
     paste(event, view) {
-      const images = pastedImages(event.clipboardData);
-      if (!images.length) return false;
+      const data = event.clipboardData;
+      const images = pastedImages(data);
+      const isOnlyFiles = !!data?.files.length && !data.getData("text/plain") && !data.getData("text/uri-list");
+      if (isOnlyFiles && images.length < data.files.length) onUploadError(NOT_AN_IMAGE);
+      // Without text the editor would paste nothing over the selection, and so delete it.
+      if (!images.length) return isOnlyFiles;
       // After the selection, not over it: a failed upload must not cost the author any text.
       insert(view, images, view.state.selection.main.to);
       return true;
@@ -88,43 +84,51 @@ function imageEvents(insert: Insert, onUploadError: ImageUploadOptions["onUpload
   });
 }
 
+function insertPlaceholders(view: EditorView, uploads: { file: File; id: string }[], at: number): void {
+  const insert = uploads.map(({ file, id }) => uploadPlaceholder(file.name, id)).join("\n\n");
+  view.dispatch({
+    changes: { from: at, insert },
+    selection: { anchor: at + insert.length },
+    annotations: keptOutOfHistory,
+    scrollIntoView: true,
+  });
+}
+
 /** Uploads pasted and dropped images. A placeholder in the text holds the place of each one until it is done. */
 export function createImageUploads({ upload, onUploading, onUploadError }: ImageUploadOptions): ImageUploads {
-  /** What replaces the placeholder of each upload that is done, nothing for a failed one. Kept, because undo can bring a deleted placeholder back. */
-  const finished = new Map<string, string>();
+  /** Kept, because undo or a loaded text can bring a placeholder back. */
+  const finished: FinishedUpload[] = [];
+  // A photo takes far more memory while it is drawn than as a file, and a full tab loses unsaved text.
+  const prepareNext = oneAtATime();
   let running = 0;
   let isClosed = false;
 
-  function settle(view: EditorView): boolean {
-    let hasChanged = false;
-    for (const [id, text] of finished) {
-      const transactions = replacePlaceholder(view.state, id, text);
-      if (!transactions) continue;
-      view.dispatch(transactions);
-      hasChanged = true;
-    }
-    return hasChanged;
-  }
+  const settle = (view: EditorView): boolean => finished.map((done) => settleUpload(view, done)).includes(true);
 
   async function run(view: EditorView, file: File, id: string): Promise<void> {
-    const { text, problem } = await send(file, upload, () => isClosed);
-    if (isClosed) return;
-    finished.set(id, text);
-    settle(view);
-    running -= 1;
-    onUploading(running);
-    if (problem) onUploadError(problem);
+    let problem: string | undefined;
+    try {
+      const prepare = () => prepareNext(async () => (isClosed ? file : await withoutPhotoMetadata(file)));
+      const result = await send(file, prepare, upload, () => isClosed);
+      if (isClosed) return;
+      problem = result.problem;
+      finished.push({ id, name: file.name, url: result.url });
+      settle(view);
+    } catch (error) {
+      // Nothing above is expected to fail. The author still has to know that the image is missing.
+      problem = imageErrorMessage(file.name, error);
+    } finally {
+      if (!isClosed) {
+        running -= 1;
+        onUploading(running);
+        if (problem) onUploadError(problem);
+      }
+    }
   }
 
   const insert: Insert = (view, images, at) => {
-    const uploads = images.map((file) => ({ file, id: crypto.randomUUID().slice(0, 8) }));
-    const placeholders = uploads.map(({ file, id }) => uploadPlaceholder(file.name, id)).join("\n\n");
-    view.dispatch({
-      changes: { from: at, insert: placeholders },
-      selection: { anchor: at + placeholders.length },
-      annotations: keptOutOfHistory,
-      scrollIntoView: true,
-    });
+    const uploads = images.map((file) => ({ file, id: uploadId() }));
+    insertPlaceholders(view, uploads, at);
     running += uploads.length;
     onUploading(running);
     for (const { file, id } of uploads) void run(view, file, id);
