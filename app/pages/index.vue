@@ -1,4 +1,8 @@
 <script setup lang="ts">
+// Two of the three home views show it. Loaded whatever the theme is, so that a switch asks for nothing;
+// not awaited, because the default view does not need it.
+void useAboutSummary();
+
 useSeoMeta({
   title: "David Miller — digitalseraph.com",
   description: "Engineer, builder, and occasional writer. Selected work, writing, and contact.",

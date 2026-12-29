@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WorkItem } from "#shared/types/content";
 
-const { data: projects, error } = await useAsyncData("all-work", () => fetchContent<WorkItem[]>("/api/content/work"));
+const { data: projects, error } = await usePageData("all-work", () => fetchContent<WorkItem[]>("/api/content/work"));
 throwIfLoadFailed(error);
 
 useSeoMeta({

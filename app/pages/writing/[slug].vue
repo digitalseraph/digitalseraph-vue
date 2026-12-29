@@ -4,7 +4,7 @@ import type { PostItem } from "#shared/types/content";
 const route = useRoute();
 const slug = route.params.slug as string;
 
-const { data: post, error } = await useAsyncData(`post-${slug}`, () =>
+const { data: post, error } = await usePageData(`post-${slug}`, () =>
   fetchOrNull<PostItem>(`/api/content/writing/${encodeURIComponent(slug)}`)
 );
 // A failed read is its own error, never "not found".

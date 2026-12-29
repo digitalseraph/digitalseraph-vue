@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PostItem } from "#shared/types/content";
 
-const { data: posts, error } = await useAsyncData("all-writing", () => fetchContent<PostItem[]>("/api/content/writing"));
+const { data: posts, error } = await usePageData("all-writing", () => fetchContent<PostItem[]>("/api/content/writing"));
 throwIfLoadFailed(error);
 
 useSeoMeta({

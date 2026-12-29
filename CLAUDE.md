@@ -29,7 +29,7 @@
 
 ## When adding a new page
 
-1. Add the route to `app/pages/`. The page loads data through `/api/content/*` (once, so themes don't repeat queries), sets SEO and 404s, then renders only `<ThemedView name="…" />` with the data as props (enforced by `tests/unit/themeBoundaries.test.ts`).
+1. Add the route to `app/pages/`. The page loads data through `/api/content/*` with `usePageData` (once, so themes don't repeat queries and a theme switch asks for nothing), sets SEO and 404s, then renders only `<ThemedView name="…" />` with the data as props (enforced by `tests/unit/themeBoundaries.test.ts`).
 2. Add the page's view to the `default` theme in `app/themes/default/views/` and register it in `app/themes/registry.ts`. A page's view falls back to `default`, so another theme only adds the views it restyles.
 3. Register the route in `app/components/layout/TheCommandPalette.vue` `routes` array.
 4. Update `TheNavBar` if it belongs in top-level nav.
