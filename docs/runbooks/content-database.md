@@ -8,6 +8,7 @@ A publish or a delete in the editor purges the cache itself. Purge it by hand af
 
 - Tables: `about`, `site` and `resume` hold one row each (id 1). `work` and `writing` hold one row per slug.
 - Each row has published columns (what visitors see) and a `draft` JSON column (unpublished edits). A never-published row has only a draft.
+- `body_md` is the Markdown and `body_ast` what the page renders from it. `body_ast` is written only by publish and the import, never by hand: the page renders what is stored there, without checking it again. To change a text, publish it.
 - `work` and `writing` also have `status`: `draft` or `published`. Drafts are rows with `status = 'draft'`, never files. Reads use published rows only.
 - `publish()` (`server/utils/publish.ts`) validates a draft against its zod schema, copies it into the published columns and clears the draft.
 - Pages are read through `/api/content/*` (`server/utils/contentRepo.ts`) and rendered by the Worker. Rendered pages are stored in the Cloudflare edge cache, keyed on pathname. A page that rendered with a failed read gets `private, no-store` and is never stored.
@@ -51,8 +52,9 @@ pnpm exec wrangler d1 time-travel info digitalseraph-vue-content
 pnpm exec wrangler d1 time-travel restore digitalseraph-vue-content --timestamp <ISO>
 ```
 
-Purge the cache after every restore, or visitors keep seeing the pages stored before it. A restore does not purge, so purge by hand, either way:
+Purge the cache after every restore, or visitors keep seeing the pages stored before it. A restore does not purge, so purge by hand, in one of these ways:
 
+- Admin: the `Clear the cache` button on `/admin`.
 - Dashboard: select `digitalseraph.com`, then Caching, Configuration, Purge Everything.
 - API: read the values from the shell environment, never paste them into this doc or the shell history (`read -s` keeps them out of both):
 
@@ -80,7 +82,7 @@ Workers Paid is required: server rendering needs more than the 10 ms CPU time of
 
 ## Custom domain
 
-The Cache API only works on a custom domain, here `digitalseraph.com`. On `workers.dev` pages render on every request and are never cached.
+The Cache API only works on a custom domain, here `digitalseraph.com`. `wrangler.toml` turns the `workers.dev` address and the preview URLs off: pages would render on every request there, past the cache and the WAF rate limit.
 
 ## WAF
 

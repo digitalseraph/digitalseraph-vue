@@ -48,7 +48,7 @@ rendered page in the Cloudflare edge cache. The Worker also sends the security h
 `/*` rule in `public/_headers`.
 
 Workers Paid is required (server rendering needs more than 10 ms of CPU) and is already active.
-The cache only works on the custom domain, not on `workers.dev`.
+The cache only works on the custom domain, so `wrangler.toml` turns the `workers.dev` address off.
 
 Run the built Worker locally with a seeded local D1 (no Cloudflare account needed):
 
@@ -68,6 +68,9 @@ the dashboard:
 4. Root directory: repo root (no sub-path)
 
 Custom Domains: `digitalseraph.com` and `www.digitalseraph.com`.
+
+R2 bucket: `digitalseraph-vue-media` (binding `MEDIA`), for images uploaded in the admin. Create it before the first
+deploy that binds it (see [`docs/runbooks/admin.md`](./docs/runbooks/admin.md#going-live)).
 
 ## Continuous integration
 
@@ -104,7 +107,7 @@ To run it locally:
 2. Copy the `ADMIN_*` names from `.env.example` into `.dev.vars` (gitignored), with that app's client id and secret, your numeric GitHub user id (`gh api user --jq .id`), a verified email of yours, and a random session secret of 32 characters or more.
 3. `pnpm dev --host 127.0.0.1`, then open `http://127.0.0.1:3000/admin`. Use `127.0.0.1`, not `localhost`: the callback must match the registered one. `pnpm dev` reads `.dev.vars` (it prints `Using secrets defined in .dev.vars`); a missing or invalid value shows up as a 503 and a `[admin] disabled:` line in the terminal.
 
-The built Worker takes the same `.dev.vars`: `pnpm build`, then `pnpm e2e:serve` (it re-seeds its local database on every start).
+The built Worker takes the same `.dev.vars`: `pnpm build`, then `pnpm e2e:serve`. Each start puts the seeded items back to the seed, so edits of those are lost; items that you created stay.
 
 ## Project structure
 
