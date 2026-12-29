@@ -111,3 +111,19 @@ describe("repo content", () => {
     expect(existsSync("content")).toBe(false);
   });
 });
+
+describe("admin secrets", () => {
+  it("documents every admin secret", () => {
+    // Arrange: the names the Worker reads, from the one place that types them.
+    const required = read("server/utils/adminConfig.ts").match(/ADMIN_[A-Z_]+(?=\?: string)/g) ?? [];
+    const example = read(".env.example");
+    const runbook = existsSync("docs/runbooks/admin.md") ? read("docs/runbooks/admin.md") : "";
+
+    // Assert
+    expect(required).toHaveLength(5);
+    for (const name of required) {
+      expect(example, `${name} in .env.example`).toContain(`${name}=`);
+      expect(runbook, `${name} in docs/runbooks/admin.md`).toContain(name);
+    }
+  });
+});

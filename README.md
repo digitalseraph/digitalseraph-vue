@@ -86,13 +86,25 @@ Performance, Best Practices, and SEO audit below their thresholds as warnings bu
 
 Content lives in the D1 database, not in files: About, the site settings, the résumé, work case studies and writing posts. The Worker reads published rows through `/api/content/*`. Each row has published columns and a `draft` column; work and writing also have a `status` (`draft` or `published`).
 
-Content editing returns with the custom admin (plan 2). Until then, load content with the import script (`--from` is required):
+Content is edited in the `/admin` editor (below). To load content from files into a local database instead (`--from` is required):
 
 ```bash
 pnpm content:import --from <content-dir> --local
 ```
 
-Migrations, the cutover import, backups, secrets and the WAF rule are in [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md). Frontmatter and data schemas are zod-validated in `shared/schemas`.
+Migrations, the cutover import, backups and the purge secrets are in [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md). Frontmatter and data schemas are zod-validated in `shared/schemas`.
+
+## Admin
+
+`/admin` is a single-author editor behind GitHub sign-in: it creates, edits, publishes and deletes content, and uploads images to R2. It needs five Worker secrets and answers 503 on every admin path without them. Setup, going live, the WAF rule and troubleshooting: [`docs/runbooks/admin.md`](./docs/runbooks/admin.md).
+
+To run it locally:
+
+1. Create a separate GitHub OAuth app with the callback `http://127.0.0.1:3000/admin/auth/callback`.
+2. Copy the `ADMIN_*` names from `.env.example` into `.dev.vars` (gitignored), with that app's client id and secret, your numeric GitHub user id (`gh api user --jq .id`), a verified email of yours, and a random session secret of 32 characters or more.
+3. `pnpm dev --host 127.0.0.1`, then open `http://127.0.0.1:3000/admin`. Use `127.0.0.1`, not `localhost`: the callback must match the registered one. `pnpm dev` reads `.dev.vars` (it prints `Using secrets defined in .dev.vars`); a missing or invalid value shows up as a 503 and a `[admin] disabled:` line in the terminal.
+
+The built Worker takes the same `.dev.vars`: `pnpm build`, then `pnpm e2e:serve` (it re-seeds its local database on every start).
 
 ## Project structure
 
@@ -121,4 +133,5 @@ app/
 - [`docs/superpowers/specs/`](./docs/superpowers/specs/) — design specs (4 plans so far)
 - [`docs/superpowers/plans/`](./docs/superpowers/plans/) — implementation plans
 - [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md) - D1 content runbook
+- [`docs/runbooks/admin.md`](./docs/runbooks/admin.md) - admin editor runbook
 - [`docs/bundle-slim-investigation.md`](./docs/bundle-slim-investigation.md) — the `@nuxt/content` SQLite-bundle dead-end
