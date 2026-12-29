@@ -114,7 +114,7 @@ app/themes/
   2. Set `data-theme` (mode) on `<html>` immediately.
   3. If the visitor's theme differs from `data-site-theme`, add `html.theme-pending`, which hides the page (`visibility: hidden` on the app root, never `display: none`, so layout isn't lost).
 - **After hydration**, the app loads the chosen theme's chunk, renders it, removes `theme-pending`, and the theme's opening runs.
-- **Failsafe:** if the theme chunk fails to load, or 1.5 s pass, remove `theme-pending` and keep the default theme. Never leave the page hidden.
+- **Failsafe:** after 1.5 s at most, `theme-pending` is removed and the visitor sees the site default. The chosen theme still switches in when it has loaded, even late, unless the visitor has picked another one meanwhile. A theme load, at start-up or from the picker, ends after 30 s; if it fails or times out, the current theme stays for this visit and the stored choice is kept. Never leave the page hidden.
 - **No JavaScript:** the site default renders. `theme-pending` is only ever added by script, so it can't hide anything without script.
 
 ### 4.3 Theme picker
@@ -202,7 +202,7 @@ Uploads go to `public/` and are committed, which is Studio's default. External s
 - All motion respects `prefers-reduced-motion`. This updates the `CLAUDE.md` rule that all motion goes through `useParallax`, `useReveal` or `useTyping`: themes get one shared motion layer (tokens plus CSS), and `CLAUDE.md` is updated to say so.
 - WCAG 2.2 AA for every theme and mode: contrast, focus, keyboard and reduced motion.
 - Fonts are self-hosted, `font-display: swap`, and loaded only for the active theme.
-- The theme switch must not cause layout shift on the default theme. On another theme, the hidden period ends within 1.5 s in the worst case.
+- The theme switch must not cause layout shift on the default theme. On another theme, the hidden period ends within 1.5 s in the worst case; a theme that takes longer switches in after the page is shown, so that switch may move the layout.
 - No secrets in the repo.
 - **Bundle budget (builder's call, from the findings doc item 8):** replace the 3 MiB `du` check on `.output/public` with a gzip budget on each route's modulepreloaded JS, measured per theme. Theme chunks and font files that a visitor doesn't download don't count. Fonts are subset to Latin, and each theme's font files stay under 120 KB in total.
 

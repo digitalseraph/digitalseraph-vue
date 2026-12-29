@@ -1,4 +1,4 @@
-import { test, expect } from "./themeReady";
+import { test, expect, holdThemeAssets } from "./themeReady";
 
 // The résumé page renders two trees simultaneously: the on-screen terminal
 // (inside a role="log" region) and a hidden .print-view that duplicates the
@@ -47,6 +47,25 @@ test.describe("résumé terminal", () => {
     await input.fill("foobar");
     await input.press("Enter");
     await expect(terminal(page).getByText(/bash: foobar: command not found/)).toBeVisible();
+  });
+
+  test("a theme that is slow to load leaves the prompt free for typing", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/resume");
+    await expect(terminal(page).getByText("David Miller", { exact: false })).toBeVisible();
+    const release = await holdThemeAssets(page, "/resume");
+    // Stop the page's clock, so the load cannot give up before fastForward below.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    const input = page.getByRole("textbox", { name: /resume terminal prompt/i });
+    await input.fill("theme living-type");
+    await input.press("Enter");
+    await expect(input).toHaveValue("");
+
+    await input.fill("hel");
+    await page.clock.fastForward(30_000); // the load gives up
+    await expect(terminal(page).getByText("theme: could not load living-type")).toBeVisible();
+    await expect(input).toHaveValue("hel");
+    release();
   });
 
   test("clear empties the buffer", async ({ page }) => {

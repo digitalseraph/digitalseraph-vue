@@ -8,13 +8,6 @@ type ThemeMode = "dark" | "light";
 
 const STORAGE_KEY = "ds-theme";
 
-export interface SwitchOptions {
-  /** Preload budget in ms; defaults to the registry's. */
-  timeoutMs?: number;
-  /** Checked after the preload; false abandons the switch (the head failsafe already showed the site theme). */
-  shouldApply?: () => boolean;
-}
-
 // Only the newest switchTheme call may apply, so overlapping picks can't land out of order.
 let latestSwitch = 0;
 
@@ -108,13 +101,13 @@ export const useThemeStore = defineStore("theme", {
     },
     // Loads the target theme's views before swapping, so a slow or failed chunk never blanks the page.
     // On failure nothing is persisted and the active theme stays; chosen is realigned with what is active.
-    async switchTheme(id: ThemeId | null, { timeoutMs, shouldApply }: SwitchOptions = {}): Promise<boolean> {
+    async switchTheme(id: ThemeId | null): Promise<boolean> {
       const ticket = ++latestSwitch;
       const target = id ?? this.siteTheme;
       // The site theme rendered the page, so its views are already loaded.
-      const ok = target === this.siteTheme || target === this.active || (await preloadTheme(target, timeoutMs));
+      const ok = target === this.siteTheme || target === this.active || (await preloadTheme(target));
       if (ticket !== latestSwitch) return false;
-      if (!ok || shouldApply?.() === false) {
+      if (!ok) {
         if (this.target !== this.active) this.chosen = this.active === this.siteTheme ? null : this.active;
         return false;
       }

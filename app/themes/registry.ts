@@ -1,6 +1,5 @@
 import type { Component } from "vue";
 import type { ThemeId } from "./ids";
-import { THEME_FAILSAFE_MS } from "./headScript";
 
 export const VIEW_NAMES = [
   "layout",
@@ -59,6 +58,12 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
   },
 };
 
+/**
+ * How long a theme may take to load, so a hung request ends. The page is not hidden for that long:
+ * the head script's failsafe (THEME_FAILSAFE_MS) shows it much earlier.
+ */
+const THEME_LOAD_TIMEOUT_MS = 30_000;
+
 let views: Readonly<ThemeViews> = THEME_VIEWS;
 
 /** Test-only: swap the registry (null restores it). */
@@ -75,7 +80,7 @@ export function viewLoader(theme: ThemeId, view: ViewName): ViewLoader {
 }
 
 /** True once every view the theme defines has loaded; false on timeout or a failed load. Never rejects. */
-export async function preloadTheme(theme: ThemeId, timeoutMs = THEME_FAILSAFE_MS): Promise<boolean> {
+export async function preloadTheme(theme: ThemeId, timeoutMs = THEME_LOAD_TIMEOUT_MS): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<false>((resolve) => {
     timer = setTimeout(() => resolve(false), timeoutMs);

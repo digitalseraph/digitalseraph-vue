@@ -4,6 +4,7 @@ import { Window } from "happy-dom";
 import { createPinia, setActivePinia } from "pinia";
 import { useThemeStore } from "~/stores/theme";
 import { __setThemeViewsForTest, type ViewLoader } from "~/themes/registry";
+import { THEME_FAILSAFE_MS } from "~/themes/headScript";
 import { startClientTheme } from "~/themes/startClient";
 
 const KEY = "ds-theme-name";
@@ -31,6 +32,7 @@ afterEach(() => {
   __setThemeViewsForTest(null);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   html().classList.remove("theme-pending");
 });
 
@@ -78,15 +80,6 @@ describe("switchTheme", () => {
     store.initName("default");
     expect(await store.switchTheme("living-type")).toBe(true);
     expect(store.active).toBe("living-type");
-  });
-
-  it("does not activate when shouldApply says no", async () => {
-    __setThemeViewsForTest(views(ok));
-    const store = useThemeStore();
-    store.initName("default");
-    expect(await store.switchTheme("living-type", { shouldApply: () => false })).toBe(false);
-    expect(store.active).toBe("default");
-    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it("lets only the latest of overlapping switches apply", async () => {
@@ -149,19 +142,61 @@ describe("startClientTheme", () => {
     expect(html().classList.contains("theme-pending")).toBe(false);
   });
 
-  it("keeps the site theme when the loader outlasts the remaining failsafe budget", async () => {
-    vi.spyOn(performance, "now").mockReturnValue(1480);
-    __setThemeViewsForTest(views(() => new Promise((r) => setTimeout(() => r({ default: stub }), 200))));
+  it("activates a stored theme that loads after the head failsafe has shown the page", async () => {
+    vi.useFakeTimers();
+    __setThemeViewsForTest(views(() => new Promise((r) => setTimeout(() => r({ default: stub }), 10_000))));
+    const started = start();
+    html().classList.remove("theme-pending"); // the head script's failsafe
+    await vi.advanceTimersByTimeAsync(10_000);
+    const store = await started;
+    expect(store.active).toBe("living-type");
+  });
+
+  it("activates a stored theme when the page itself arrived after the failsafe time", async () => {
+    vi.spyOn(performance, "now").mockReturnValue(THEME_FAILSAFE_MS + 100);
+    __setThemeViewsForTest(views(() => new Promise((r) => setTimeout(() => r({ default: stub }), 20))));
     const store = await start();
-    expect(store.active).toBe("default");
+    expect(store.active).toBe("living-type");
     expect(html().classList.contains("theme-pending")).toBe(false);
   });
 
-  it("skips activation once the head failsafe has fired", async () => {
-    __setThemeViewsForTest(views(ok));
-    html().classList.remove("theme-pending");
-    const store = await start();
+  it("gives up on a hung load after 30 s, keeping the site theme and the stored choice", async () => {
+    vi.useFakeTimers();
+    __setThemeViewsForTest(views(() => new Promise(() => {})));
+    localStorage.setItem(KEY, "living-type");
+    const store = useThemeStore();
+    store.initName("default");
+    let ended = false;
+    void startClientTheme(store).then(() => { ended = true; });
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(ended).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ended).toBe(true);
     expect(store.active).toBe("default");
+    expect(store.chosen).toBeNull();
+    expect(localStorage.getItem(KEY)).toBe("living-type");
+    expect(html().classList.contains("theme-pending")).toBe(false);
+  });
+
+  it.each([
+    ["another theme", "departures-board", "departures-board"],
+    ["the site default", null, "default"],
+  ] as const)("lets a pick of %s during a slow start-up load win", async (_, pick, active) => {
+    let release!: () => void;
+    const slow: ViewLoader = () => new Promise((r) => { release = () => r({ default: stub }); });
+    __setThemeViewsForTest({ ...views(slow), "departures-board": { home: ok } });
+    localStorage.setItem(KEY, "living-type");
+    const store = useThemeStore();
+    store.initName("default");
+    const started = startClientTheme(store);
+    await Promise.resolve(); // the loaders start in a microtask
+    expect(await store.switchTheme(pick)).toBe(true);
+    release();
+    await started;
+    expect(store.active).toBe(active);
+    expect(store.chosen).toBe(pick);
+    expect(localStorage.getItem(KEY)).toBe(pick);
+    expect(html().classList.contains("theme-pending")).toBe(false);
   });
 
   it("skips the preload when the target is the site theme", async () => {

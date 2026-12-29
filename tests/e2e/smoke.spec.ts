@@ -15,9 +15,9 @@ test("nav routes to about", async ({ page }) => {
 
 test("command palette opens with ctrl+k and routes", async ({ page }) => {
   await page.goto("/");
-  // Ensure the app is hydrated so the global keydown listener is bound
-  await expect(page.locator("nav").first()).toBeVisible();
+  // Ctrl+K belongs to the default theme, which can swap in some time after hydration.
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
+  await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   await page.keyboard.press("Control+K");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
   await page.getByRole("textbox").fill("work");
