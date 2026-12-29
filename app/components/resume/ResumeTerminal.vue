@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { useMotionStore } from "~/stores/motion";
 import { useThemeStore } from "~/stores/theme";
 import { useRandomUsername } from "~/composables/useRandomUsername";
+import type { ThemeId } from "~/themes/ids";
 import {
   parseInput,
   dispatchCommand,
@@ -78,8 +79,31 @@ async function typeInto(text: string, speed = 45) {
   }
 }
 
-function appendEntry(inputText: string, output: Exclude<OutputEntry, null>) {
-  buffer.value = [...buffer.value, { id: nextId(), input: inputText, output }];
+function appendEntry(inputText: string, output: Exclude<OutputEntry, null>): string {
+  const id = nextId();
+  buffer.value = [...buffer.value, { id, input: inputText, output }];
+  return id;
+}
+
+async function runThemeSwitch(raw: string, id: ThemeId | null) {
+  const name = id ?? "site default";
+  const text = (line: string) => ({ kind: "text" as const, text: `theme: ${line}` });
+  const entryId = appendEntry(raw, text(`loading ${name}...`));
+  // Quiet: the answer is in the output, not in the page's own notice.
+  const result = await themeStore.switchTheme(id, { quiet: true });
+  if (cancelled) {
+    // Nobody sees this output any more: the visitor has gone to another page.
+    if (result === "failed" && id) themeStore.noteFailure(id);
+    return;
+  }
+  const output = text({
+    switched: name,
+    failed: `could not load ${name}`,
+    overtaken: `${name} skipped, a newer pick took over`,
+  }[result]);
+  // The output may have been cleared meanwhile.
+  if (!buffer.value.some((entry) => entry.id === entryId)) appendEntry(raw, output);
+  else buffer.value = buffer.value.map((entry) => (entry.id === entryId ? { ...entry, output } : entry));
 }
 
 async function runCommand(cmd: string) {
@@ -106,11 +130,9 @@ async function runCommand(cmd: string) {
     themeStore.setMode(output.mode);
     appendEntry(parsed.raw, { kind: "text", text: `theme: ${output.mode}` });
   } else if (output.kind === "themeName") {
-    const name = output.id ?? "site default";
     // A theme can take seconds to load: free the prompt first, and leave what is typed meanwhile alone.
     input.value = "";
-    const switched = await themeStore.switchTheme(output.id);
-    appendEntry(parsed.raw, { kind: "text", text: switched ? `theme: ${name}` : `theme: could not load ${name}` });
+    await runThemeSwitch(parsed.raw, output.id);
     return;
   } else if (output.kind === "print") {
     if (typeof window !== "undefined") window.print();

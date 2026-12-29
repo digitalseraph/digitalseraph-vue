@@ -12,18 +12,19 @@ test.beforeEach(async ({ items }) => {
 });
 
 for (const mode of ["dark", "light"] as const) {
-  test(`every editor page has no axe violations in ${mode}`, async ({ page }) => {
-    await page.addInitScript((m) => localStorage.setItem("ds-theme", m), mode);
-    for (const path of PATHS) {
+  // One test a page: a scan of a long form takes seconds, and more on a small CI machine.
+  for (const path of PATHS) {
+    test(`the editor of ${path} has no axe violations in ${mode}`, async ({ page }) => {
+      await page.addInitScript((m) => localStorage.setItem("ds-theme", m), mode);
       await openEditor(page, path);
       // The preview is a public page, which has its own axe tests.
       const { violations } = await new AxeBuilder({ page })
         .exclude("iframe")
         .withTags(TAGS)
         .analyze();
-      expect(violations.map((v) => `${path}: ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-    }
-  });
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
 
   test(`the open question before a discard has no axe violations in ${mode}`, async ({ items, page }) => {
     await page.addInitScript((m) => localStorage.setItem("ds-theme", m), mode);

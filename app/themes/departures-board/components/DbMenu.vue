@@ -27,7 +27,7 @@ const { panel, panelId } = useMenuDialog(() => props.open, () => emit("close"));
       >{{ item.label }}</NuxtLink>
     </nav>
     <div class="db-wrap db-menu__tools">
-      <DbThemePicker placement="up" />
+      <DbThemePicker placement="up" @picked="$emit('close')" />
       <DbModeToggle />
     </div>
   </div>

@@ -60,10 +60,13 @@ test.describe("résumé terminal", () => {
     await input.fill("theme living-type");
     await input.press("Enter");
     await expect(input).toHaveValue("");
+    await expect(terminal(page).getByText("theme: loading living-type...")).toBeVisible();
 
     await input.fill("hel");
     await page.clock.fastForward(30_000); // the load gives up
     await expect(terminal(page).getByText("theme: could not load living-type")).toBeVisible();
+    await expect(terminal(page).getByText("theme: loading")).toHaveCount(0);
+    await expect(page.getByText("Living type could not load.")).toHaveCount(0); // said once
     await expect(input).toHaveValue("hel");
     release();
   });

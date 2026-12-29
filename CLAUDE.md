@@ -19,6 +19,7 @@
 - `app/themes/shared/motion.css` is the shared motion layer for non-default themes.
 - Living type keeps the command palette out, as it is default-only. Its theme switching goes through the picker.
 - Shared logic belongs in composables, never in a theme's view.
+- `ThemeNotice` (in `app.vue`, outside the themes) says when a picked theme is loading or could not load. Switch themes through the store's `switchTheme`, which sets it.
 - The Departures board draws each character as a tile: `boardTiles.ts` splits text into words and tiles, and the `DbBoard` component (`app/themes/departures-board/components`) renders a row. Its hero lines (name, title, status) are the `board` field of the `site` row in D1.
 - `useMenuDialog` is the shared mobile menu logic (focus, Tab trap, Escape, scroll lock, focus return) for the Living type and Departures board menus.
 - Each theme's `tokens.css` and `fonts.css` live in `app/themes/<id>/` and are imported from that theme's `LayoutView`, so they load only for that theme. Tokens are scoped by `:root[data-theme-name="<id>"]`.

@@ -22,4 +22,5 @@ if (!isAdmin) {
   <ThemedView v-else name="layout">
     <NuxtPage />
   </ThemedView>
+  <ThemeNotice v-if="!isAdmin" />
 </template>

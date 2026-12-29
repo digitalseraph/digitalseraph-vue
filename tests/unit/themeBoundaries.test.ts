@@ -5,7 +5,8 @@ import { join } from "node:path";
 // Pages, the app shell and the error page own data, SEO and routing; every theme owns the look.
 const THEME_ONLY = ["layout", "landing", "resume", "primitives", "work", "writing"].map((d) => `~/components/${d}/`);
 // AdminError: the error page is shared with the admin, which renders no theme view.
-const ALLOWED_TAGS = new Set(["ThemedView", "NuxtPage", "AdminError"]);
+// ThemeNotice: it reports a theme switch, so it has to outlive the layout that the switch replaces.
+const ALLOWED_TAGS = new Set(["ThemedView", "NuxtPage", "AdminError", "ThemeNotice"]);
 
 function vueFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -29,7 +30,7 @@ describe("theme boundaries", () => {
     expect(imported).toEqual([]);
   });
 
-  it.each(themedFiles)("%s template uses only ThemedView, NuxtPage and AdminError as components", (file) => {
+  it.each(themedFiles)("%s template uses only the shared shell components", (file) => {
     const template = readFileSync(file, "utf8").match(/<template>([\s\S]*)<\/template>/)?.[1] ?? "";
     const tags = [...template.matchAll(/<([A-Z][A-Za-z0-9]*)/g)].map((m) => m[1]!);
     expect(tags.filter((t) => !ALLOWED_TAGS.has(t))).toEqual([]);

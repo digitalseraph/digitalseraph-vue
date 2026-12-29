@@ -27,7 +27,7 @@ const { panel, panelId } = useMenuDialog(() => props.open, () => emit("close"));
       >{{ item.label }}</NuxtLink>
     </nav>
     <div class="lt-wrap lt-menu__tools">
-      <LtThemePicker placement="up" />
+      <LtThemePicker placement="up" @picked="$emit('close')" />
       <LtModeToggle />
     </div>
   </div>

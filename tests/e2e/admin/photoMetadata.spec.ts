@@ -129,7 +129,9 @@ for (const [name, reason] of [
 ] as const) {
   test(`${name} is refused and nothing is sent`, async ({ page }) => {
     const sent: string[] = [];
-    page.on("request", (request) => sent.push(request.url()));
+    // On a slow machine the page may still be prefetching its own scripts and styles.
+    const isAsset = (url: string) => new URL(url).pathname.startsWith("/_nuxt/");
+    page.on("request", (request) => { if (!isAsset(request.url())) sent.push(request.url()); });
     expect(await upload(page, fixture(name))).toEqual({ refused: reason });
     expect(sent).toEqual([]);
   });
