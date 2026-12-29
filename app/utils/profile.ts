@@ -25,10 +25,16 @@ export function profileOf(resume: ResumeItem | null | undefined): Profile | null
   return { title, location, legalCompany, company: legalCompany?.replace(LEGAL_SUFFIX, "") ?? null };
 }
 
+const US_STATES = new Set((
+  "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR " +
+  "PA RI SC SD TN TX UT VT VA WA WV WI WY"
+).split(" "));
+
 /** "Marietta, GA (Remote)": a city and a US state. Any other form is left out rather than guessed. */
 function addressOf(location: string) {
   const [, city, region] = /^([^,(]+),\s*([A-Z]{2})\b/.exec(location) ?? [];
-  return city && { "@type": "PostalAddress", addressLocality: city.trim(), addressRegion: region, addressCountry: "US" };
+  if (!city || !region || !US_STATES.has(region)) return null;
+  return { "@type": "PostalAddress", addressLocality: city.trim(), addressRegion: region, addressCountry: "US" };
 }
 
 /** The About page's structured data. */

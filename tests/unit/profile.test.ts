@@ -58,6 +58,10 @@ describe("personSchema", () => {
     });
   });
 
+  it.each(["London, UK", "Toronto, ON", "Dublin, IE", "Remote, US", "Remote"])("gives no US address for %s", (location) => {
+    expect(personSchema(resume([], location), "https://x.test/p.webp")).not.toHaveProperty("address");
+  });
+
   it("leaves out what the resume does not say", () => {
     const person = personSchema(resume([], "Remote"), "https://x.test/p.webp");
     expect(person).not.toHaveProperty("worksFor");

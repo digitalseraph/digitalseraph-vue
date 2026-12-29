@@ -34,9 +34,9 @@ const profile = useProfile();
         <div class="rounded-md border border-[var(--accent)] bg-[var(--canvas-raised)] p-4 font-mono text-mono">
           <div class="text-[var(--accent)] tracking-[0.2em] uppercase mb-3">$ cat now.md</div>
           <dl class="space-y-2">
-            <div v-if="profile">
+            <div v-if="profile?.company">
               <dt class="text-[var(--text-muted)]">currently</dt>
-              <dd class="text-[var(--text)]">{{ profile.title }}<template v-if="profile.company"> at {{ profile.company }}</template></dd>
+              <dd class="text-[var(--text)]">{{ profile.title }} at {{ profile.company }}</dd>
             </div>
             <div>
               <dt class="text-[var(--text-muted)]">learning</dt>

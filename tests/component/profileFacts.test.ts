@@ -9,7 +9,8 @@ import { useMotionStore } from "~/stores/motion";
 
 const { current } = vi.hoisted(() => ({ current: { value: null as unknown } }));
 mockNuxtImport("useResume", () => () => ref(current.value));
-registerEndpoint("/api/content/about", () => ({ summary: "I build things." }));
+let summary = "I build things.";
+registerEndpoint("/api/content/about", () => ({ summary }));
 
 const header = { name: "Ada", title: "Staff Engineer", location: "Paris (Remote)", email: "a@example.com", github: "ada", linkedin: "ada" };
 const employed = { header, experience: [{ role: "Engineer", company: "New Co, Inc.", end: "present" }] };
@@ -18,6 +19,7 @@ const text = (wrapper: { text(): string }) => wrapper.text().replace(/\s+/g, " "
 
 beforeEach(() => {
   clearNuxtData();
+  summary = "I build things.";
   useMotionStore().reduced = true; // the terminal shows its lines at once
 });
 
@@ -49,6 +51,15 @@ it("the home About text is the About summary and the employer", async () => {
   expect(text(await mountSuspended(AboutTeaser))).not.toContain("Currently at");
 });
 
+it("the home About text has no empty paragraph and no stray space", async () => {
+  summary = "";
+  current.value = employed;
+  expect((await mountSuspended(AboutTeaser)).get("p").element.textContent).toBe("Currently at New Co.");
+  clearNuxtData();
+  current.value = between;
+  expect((await mountSuspended(AboutTeaser)).find("p").exists()).toBe(false);
+});
+
 /** The sidebar's labels with their answers. */
 async function sidebar() {
   const wrapper = await mountSuspended(AboutView, { props: { about: null } });
@@ -65,8 +76,9 @@ it("the About sidebar shows the resume's facts", async () => {
 it("the About sidebar has no line without an answer", async () => {
   current.value = between;
   const facts = await sidebar();
-  expect(facts).toMatchObject({ currently: "Staff Engineer", role: "Staff Engineer" });
+  expect(facts).toMatchObject({ role: "Staff Engineer" });
   expect(facts).not.toHaveProperty("company");
+  expect(facts).not.toHaveProperty("currently"); // the title of a job that has ended is not "currently"
   current.value = null;
   const bare = await sidebar();
   for (const label of ["currently", "role", "company", "location"]) expect(bare).not.toHaveProperty(label);
