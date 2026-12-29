@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import DbModeToggle from "./DbModeToggle.vue";
 import DbThemePicker from "./DbThemePicker.vue";
-import { DB_NAV, isCurrent } from "../nav";
+import { DB_NAV } from "../nav";
+import { isCurrentPath } from "~/utils/isCurrentPath";
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -22,7 +23,7 @@ const { panel, panelId } = useMenuDialog(() => props.open, () => emit("close"));
         :key="item.to"
         :to="item.to"
         class="m-link db-menu__link"
-        :aria-current="isCurrent(route.path, item.to) ? 'page' : undefined"
+        :aria-current="isCurrentPath(route.path, item.to) ? 'page' : undefined"
         @click="$emit('close')"
       >{{ item.label }}</NuxtLink>
     </nav>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import LtModeToggle from "./LtModeToggle.vue";
 import LtThemePicker from "./LtThemePicker.vue";
-import { LT_NAV, isCurrent } from "../nav";
+import { LT_NAV } from "../nav";
+import { isCurrentPath } from "~/utils/isCurrentPath";
 
 defineProps<{ menuOpen: boolean }>();
 defineEmits<{ (e: "open-menu"): void }>();
@@ -19,7 +20,7 @@ const route = useRoute();
           :key="item.to"
           :to="item.to"
           class="m-link lt-nav__link"
-          :aria-current="isCurrent(route.path, item.to) ? 'page' : undefined"
+          :aria-current="isCurrentPath(route.path, item.to) ? 'page' : undefined"
         >{{ item.label }}</NuxtLink>
       </nav>
 

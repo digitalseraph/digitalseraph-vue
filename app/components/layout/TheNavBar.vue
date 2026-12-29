@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useThemeStore } from "~/stores/theme";
+import { isCurrentPath } from "~/utils/isCurrentPath";
 import { useIsMac } from "~/composables/useIsMac";
 import TheMobileNav from "./TheMobileNav.vue";
 import ThemePicker from "~/themes/default/components/ThemePicker.vue";
 
+const links = ["about", "work", "resume", "writing", "contact"];
+const route = useRoute();
 const theme = useThemeStore();
 const isMac = useIsMac();
 const emit = defineEmits<{ (e: "toggle-palette"): void }>();
@@ -35,29 +38,31 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
     aria-label="Primary"
   >
     <div class="max-w-[1280px] mx-auto px-6 md:px-8 h-12 flex items-center justify-between font-mono text-mono">
-      <NuxtLink to="/" class="flex items-center gap-2">
+      <NuxtLink to="/" class="flex items-center gap-2 min-h-[44px]">
         <span class="text-[var(--accent)]">~/digitalseraph.com</span>
         <span class="text-[var(--text-dim)]">❯</span>
       </NuxtLink>
 
-      <ul class="hidden md:flex items-center gap-5 text-[var(--text-muted)]">
-        <li><NuxtLink to="/about" class="hover:text-[var(--accent)] transition-colors">about</NuxtLink></li>
-        <li><NuxtLink to="/work" class="hover:text-[var(--accent)] transition-colors">work</NuxtLink></li>
-        <li><NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4">resume</NuxtLink></li>
-        <li><NuxtLink to="/writing" class="hover:text-[var(--accent)] transition-colors">writing</NuxtLink></li>
-        <li><NuxtLink to="/contact" class="hover:text-[var(--accent)] transition-colors">contact</NuxtLink></li>
+      <ul class="hidden md:flex items-center gap-1 text-[var(--text-muted)]">
+        <li v-for="link in links" :key="link">
+          <NuxtLink
+            :to="`/${link}`"
+            :aria-current="isCurrentPath(route.path, `/${link}`) ? 'page' : undefined"
+            class="inline-flex items-center min-h-[44px] px-2 underline-offset-4 hover:text-[var(--accent)] aria-[current=page]:text-[var(--accent)] aria-[current=page]:underline transition-colors"
+          >{{ link }}</NuxtLink>
+        </li>
       </ul>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
         <button
           type="button"
-          class="hidden md:inline-block text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors"
+          class="hidden md:inline-block min-h-[44px] min-w-[24px] text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors"
           :aria-label="`Open command palette (${isMac ? '⌘' : 'Ctrl'} K)`"
           @click="emit('toggle-palette')"
         >{{ isMac ? '⌘' : 'Ctrl' }} K</button>
         <button
           type="button"
-          class="hidden md:inline-block text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors"
+          class="hidden md:inline-block min-h-[44px] min-w-[24px] text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors"
           :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
           @click="theme.toggle()"
         >
@@ -67,7 +72,7 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
         <ThemePicker class="hidden md:block" />
         <button
           type="button"
-          class="md:hidden text-[var(--accent)] hover:underline underline-offset-4 py-1.5 px-2 min-h-[24px]"
+          class="md:hidden text-[var(--accent)] hover:underline underline-offset-4 px-2 min-h-[44px]"
           :aria-expanded="mobileNavOpen"
           aria-label="Open navigation menu"
           @click="mobileNavOpen = true"

@@ -46,7 +46,7 @@ onBeforeUnmount(() => {
         <a
           :href="`#${h.id}`"
           :class="[
-            'block py-0.5 transition-colors hover:text-[var(--accent)]',
+            'block py-1 transition-colors hover:text-[var(--accent)]',
             activeId === h.id ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]',
           ]"
         >{{ h.text }}</a>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SectionReveal from "~/components/primitives/SectionReveal.vue";
 import ProjectCard from "~/components/primitives/ProjectCard.vue";
-import SectionKicker from "~/components/primitives/SectionKicker.vue";
+import SectionHeader from "~/components/primitives/SectionHeader.vue";
 import { useFeaturedWork } from "~/composables/useHomeContent";
 import { stemToSlug } from "~/utils/slug";
 
@@ -10,13 +10,7 @@ const projects = await useFeaturedWork();
 
 <template>
   <SectionReveal class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
-    <div class="flex items-baseline justify-between mb-10">
-      <div>
-        <SectionKicker command="ls work/ --featured" />
-        <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">selected work</h2>
-      </div>
-      <NuxtLink to="/work" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">view all →</NuxtLink>
-    </div>
+    <SectionHeader command="ls work/ --featured" title="selected work" to="/work" link-text="view all" />
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       <ProjectCard
         v-for="p in projects"

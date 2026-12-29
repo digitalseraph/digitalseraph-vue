@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import LtModeToggle from "./LtModeToggle.vue";
 import LtThemePicker from "./LtThemePicker.vue";
-import { LT_NAV, isCurrent } from "../nav";
+import { LT_NAV } from "../nav";
+import { isCurrentPath } from "~/utils/isCurrentPath";
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -22,7 +23,7 @@ const { panel, panelId } = useMenuDialog(() => props.open, () => emit("close"));
         :key="item.to"
         :to="item.to"
         class="m-link lt-menu__link"
-        :aria-current="isCurrent(route.path, item.to) ? 'page' : undefined"
+        :aria-current="isCurrentPath(route.path, item.to) ? 'page' : undefined"
         @click="$emit('close')"
       >{{ item.label }}</NuxtLink>
     </nav>

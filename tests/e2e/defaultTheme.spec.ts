@@ -80,3 +80,49 @@ for (const [width, height] of [[844, 390], [320, 640], [1280, 600]] as const) {
     expect(hint.y - (link.y + link.height)).toBeGreaterThanOrEqual(16);
   });
 }
+
+for (const [path, name] of [["/", null], ["/about", "about"], ["/work", "work"], ["/work/01-jump", "work"], ["/resume", "resume"], ["/contact", "contact"]] as const) {
+  test(`the menus mark ${name ?? "nothing"} as the current page on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const bar = page.getByRole("navigation", { name: "Primary" }).first();
+    await expect(bar.locator("li a[aria-current='page']")).toHaveText(name ? [name] : []);
+    const accent = await bar.getByText("~/digitalseraph.com").evaluate((e) => getComputedStyle(e).color);
+    const green = await bar.locator("li a").evaluateAll((all, c) => all.filter((a) => getComputedStyle(a).color === c).map((a) => a.textContent), accent);
+    expect(green).toEqual(name ? [name] : []);
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(page.getByRole("dialog").locator("a[aria-current='page']")).toHaveCount(name ? 1 : 0);
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`links and buttons are large enough to hit at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/", "/about", "/work", "/work/01-jump", "/writing", "/resume", "/contact"]) {
+      await page.goto(path);
+      const small = await page.evaluate(() => {
+        const seen = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== "hidden"; };
+        const height = (e: Element) => Math.round(e.getBoundingClientRect().height);
+        const name = (e: Element) => `${(e.getAttribute("aria-label") ?? e.textContent)!.trim().slice(0, 30)}: ${height(e)}`;
+        const all = [...document.querySelectorAll("a[href], button")].filter(seen);
+        const isMenu = (e: Element) => e.closest("nav[aria-label='Primary'], footer") !== null;
+        return [
+          ...all.filter((e) => isMenu(e) && height(e) < 44),
+          // A link in running text may be as high as its line.
+          ...all.filter((e) => !isMenu(e) && !e.closest("p, .prose") && height(e) < 24),
+        ].map(name);
+      });
+      expect(small, path).toEqual([]);
+    }
+  });
+}
+
+test("on a phone a section's link stays on one line and its title is set close", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "view all" });
+  expect(await link.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; })).toBe(1);
+  const ratio = await page.getByRole("heading", { name: "interactive résumé" }).evaluate((e) => { const s = getComputedStyle(e); return parseFloat(s.lineHeight) / parseFloat(s.fontSize); });
+  expect(ratio).toBeLessThanOrEqual(1.15);
+});

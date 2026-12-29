@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SectionReveal from "~/components/primitives/SectionReveal.vue";
 import PostCard from "~/components/primitives/PostCard.vue";
-import SectionKicker from "~/components/primitives/SectionKicker.vue";
+import SectionHeader from "~/components/primitives/SectionHeader.vue";
 import { useRecentPosts } from "~/composables/useHomeContent";
 import { stemToSlug } from "~/utils/slug";
 
@@ -10,13 +10,7 @@ const posts = await useRecentPosts();
 
 <template>
   <SectionReveal v-if="posts.length" class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
-    <div class="flex items-baseline justify-between mb-10">
-      <div>
-        <SectionKicker command="ls writing/" />
-        <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">recent writing</h2>
-      </div>
-      <NuxtLink to="/writing" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">all posts →</NuxtLink>
-    </div>
+    <SectionHeader command="ls writing/" title="recent writing" to="/writing" link-text="all posts" />
     <div>
       <PostCard
         v-for="p in posts"
