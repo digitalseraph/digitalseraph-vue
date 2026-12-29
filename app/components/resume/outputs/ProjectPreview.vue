@@ -15,7 +15,7 @@ defineProps<{ project: ProjectRef }>();
       <TagChip v-for="item in project.stack" :key="item">{{ item }}</TagChip>
     </div>
     <p class="text-[var(--text-muted)]">{{ project.summary }}</p>
-    <NuxtLink :to="`/work/${project.slug}`" class="inline-block text-[var(--accent)] hover:underline">
+    <NuxtLink :to="`/work/${project.slug}`" class="inline-block py-0.5 text-[var(--accent)] hover:underline">
       read case study →
     </NuxtLink>
   </div>

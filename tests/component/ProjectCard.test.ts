@@ -16,6 +16,8 @@ describe("ProjectCard", () => {
     expect(wrapper.get("h3").text()).toBe("Jump");
     // The drawing for link previews only repeats the title.
     expect(wrapper.find("img").exists()).toBe(false);
+    // A link starts with its project's name when it is read out.
+    expect(wrapper.get("a").text()).toMatch(/^Jump/);
     for (const text of ["Lead Engineer", "2021", "A shortener."]) expect(wrapper.text()).toContain(text);
   });
 

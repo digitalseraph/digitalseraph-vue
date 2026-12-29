@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
             >
               <span class="block text-[var(--text-dim)] text-sm tracking-[0.2em] uppercase mb-1">$ {{ link.cmd }}</span>
               <span
-                class="block font-display text-4xl font-semibold tracking-[-0.02em] transition-colors text-[var(--text)] group-hover:text-[var(--accent)] group-aria-[current=page]:text-[var(--accent)]"
+                class="block font-display text-4xl font-semibold tracking-[-0.02em] transition-colors text-[var(--text)] group-hover:text-[var(--accent)] group-aria-[current=page]:text-[var(--accent)] group-aria-[current=page]:underline underline-offset-8 decoration-2"
               >{{ link.label }}</span>
             </NuxtLink>
           </li>
@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
       <div class="px-6 py-6 border-t border-[var(--line)] flex items-center justify-between font-mono text-mono">
         <a
           href="mailto:hello@digitalseraph.com"
-          class="text-[var(--text-muted)] hover:text-[var(--accent)] py-1.5 min-h-[24px]"
+          class="inline-flex items-center text-[var(--text-muted)] hover:text-[var(--accent)] min-h-[44px]"
         >hello@digitalseraph.com</a>
         <div class="flex items-center gap-3">
           <ThemePicker placement="up" @picked="close" />

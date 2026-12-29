@@ -32,7 +32,7 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
 <template>
   <nav
     :class="[
-      'fixed top-0 inset-x-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--canvas)_85%,transparent)] backdrop-blur transition-transform duration-200 has-[:focus-visible]:translate-y-0',
+      'top-bar fixed top-0 inset-x-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_oklab,var(--canvas)_85%,transparent)] backdrop-blur transition-transform duration-200 has-[:focus-visible]:translate-y-0',
       hidden ? '-translate-y-full' : 'translate-y-0',
     ]"
     aria-label="Primary"
@@ -83,3 +83,10 @@ onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
 
   <TheMobileNav :open="mobileNavOpen" @close="mobileNavOpen = false" />
 </template>
+
+<style scoped>
+/* The links are nearly as high as the bar, so a ring further out would leave the screen. */
+.top-bar :deep(:is(a, button):focus-visible) {
+  outline-offset: 0;
+}
+</style>

@@ -92,14 +92,19 @@ for (const [path, name] of [["/", null], ["/about", "about"], ["/work", "work"],
 
     await page.setViewportSize({ width: 390, height: 800 });
     await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await expect(page.getByRole("dialog").locator("a[aria-current='page']")).toHaveCount(name ? 1 : 0);
+    const menu = page.getByRole("dialog");
+    await expect(menu).toBeVisible();
+    await expect(menu.locator("a[aria-current='page']")).toHaveCount(name ? 1 : 0);
+    // Not by colour alone.
+    const underlined = await menu.locator("li a > span:last-child").evaluateAll((all) => all.filter((e) => getComputedStyle(e).textDecorationLine === "underline").length);
+    expect(underlined).toBe(name ? 1 : 0);
   });
 }
 
 for (const width of [390, 1280]) {
   test(`links and buttons are large enough to hit at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/", "/about", "/work", "/work/01-jump", "/writing", "/resume", "/contact"]) {
+    for (const path of ["/", "/about", "/work", "/work/01-jump", "/writing", "/resume", "/contact", "/no-such-page"]) {
       await page.goto(path);
       const small = await page.evaluate(() => {
         const seen = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== "hidden"; };
@@ -126,3 +131,32 @@ test("on a phone a section's link stays on one line and its title is set close",
   const ratio = await page.getByRole("heading", { name: "interactive résumé" }).evaluate((e) => { const s = getComputedStyle(e); return parseFloat(s.lineHeight) / parseFloat(s.fontSize); });
   expect(ratio).toBeLessThanOrEqual(1.15);
 });
+
+test("everything in the phone menu is large enough to hit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  const heights = await page.getByRole("dialog").locator("a, button").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height)));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+});
+
+test("the focus ring of the top bar is on the screen all round", async ({ page }) => {
+  await page.goto("/");
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press("Tab");
+    const ring = await page.evaluate(() => {
+      const e = document.activeElement!, s = getComputedStyle(e);
+      return e.closest("nav[aria-label='Primary']") ? e.getBoundingClientRect().top - parseFloat(s.outlineOffset) - parseFloat(s.outlineWidth) : 0;
+    });
+    expect(ring).toBeGreaterThanOrEqual(0);
+  }
+});
+
+for (const path of ["/", "/work"]) {
+  test(`the project cards of a row on ${path} are equally high`, async ({ page }) => {
+    await page.goto(path);
+    const boxes = await page.locator("main .card-tilt > a").evaluateAll((all) => all.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(boxes).toHaveLength(3);
+    expect(new Set(boxes).size).toBe(1);
+  });
+}

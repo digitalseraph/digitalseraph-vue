@@ -15,7 +15,7 @@ defineProps<{ post: ResumePostRef }>();
       <TagChip v-for="tag in post.tags" :key="tag">{{ tag }}</TagChip>
     </div>
     <p class="text-[var(--text-muted)]">{{ post.excerpt }}</p>
-    <NuxtLink :to="`/writing/${post.slug}`" class="inline-block text-[var(--accent)] hover:underline">
+    <NuxtLink :to="`/writing/${post.slug}`" class="inline-block py-0.5 text-[var(--accent)] hover:underline">
       read post →
     </NuxtLink>
   </div>
