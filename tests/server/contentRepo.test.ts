@@ -135,6 +135,16 @@ describe("contentRepo", () => {
     error.mockRestore();
   });
 
+  // Only a direct edit in D1 can store one: publish and the import both refuse it.
+  it("getSite falls back to default when a board line is blank", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const data = { theme: "living-type" as const, board: { name: "N", title: "T", status: " " } };
+    await db.insert(site).values({ id: SINGLETON_ID, data });
+    expect(await getSite(db)).toEqual({ theme: "default", board: null });
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
   it("public reads never load draft columns", async () => {
     await seedPosts();
     const pending = { draft: { data: { ...workRow("jump", 2021), featured: false } }, draftUpdatedAt: new Date() };

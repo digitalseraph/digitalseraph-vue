@@ -1,5 +1,5 @@
 // @vitest-environment nuxt
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { computed } from "vue";
 import { mockNuxtImport, mountSuspended } from "@nuxt/test-utils/runtime";
 import AboutView from "~/themes/living-type/views/AboutView.vue";
@@ -124,6 +124,19 @@ describe("living type résumé", () => {
     expect(doc.text()).toContain("present");
     expect(doc.get('a[href="mailto:ada@example.com"]').exists()).toBe(true);
     expect(wrapper.find(".print-view").exists()).toBe(true);
+  });
+
+  it.each([
+    ["Full-Stack Developer", "Staff Engineer, Full-Stack Developer", "Staff Engineer · Full-Stack Developer"],
+    [undefined, "Staff Engineer", "Staff Engineer"],
+    ["", "Staff Engineer", "Staff Engineer"],
+  ])("shows the title with the subtitle %j, on the page and in print", async (subtitle, onPage, inPrint) => {
+    const before = mocks.resume.value;
+    onTestFinished(() => void (mocks.resume.value = before));
+    mocks.resume.value = { ...before, header: { ...before.header, subtitle: subtitle! } };
+    const wrapper = await mountSuspended(ResumeView);
+    expect(wrapper.get(".lt-resume__title").element.textContent).toBe(onPage);
+    expect(wrapper.get(".print-view .title").element.textContent).toBe(inPrint);
   });
 
   it("prints from the Download PDF button", async () => {

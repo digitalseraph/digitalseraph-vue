@@ -87,10 +87,24 @@ describe("Workers preset", () => {
     expect(wrangler).toMatch(/^compatibility_flags = \["nodejs_compat"\]$/m);
   });
 
+  // The rate limit and the edge cache only work on the site's own domains.
+  it("is not served on workers.dev", () => {
+    // Keys below the first [table] belong to that table.
+    const topLevel = wrangler.split(/^\[/m)[0]!;
+    expect(topLevel).toMatch(/^workers_dev = false$/m);
+    expect(topLevel).toMatch(/^preview_urls = false$/m);
+  });
+
   it("binds D1 as DB, the binding the content API reads", () => {
     const block = wrangler.split("[[d1_databases]]")[1] ?? "";
     expect(block).toMatch(/^binding = "DB"$/m);
     expect(block).toMatch(/^database_id = "[0-9a-f-]{36}"$/m);
+  });
+
+  it("binds the MEDIA R2 bucket", () => {
+    const block = wrangler.split("[[r2_buckets]]")[1] ?? "";
+    expect(block).toMatch(/^binding = "MEDIA"$/m);
+    expect(block).toMatch(/^bucket_name = "digitalseraph-vue-media"$/m);
   });
 
   it("has no Studio routes or module", () => {
@@ -103,5 +117,21 @@ describe("Workers preset", () => {
 describe("repo content", () => {
   it("keeps no content files in the repo", () => {
     expect(existsSync("content")).toBe(false);
+  });
+});
+
+describe("admin secrets", () => {
+  it("documents every admin secret", () => {
+    // Arrange: the names the Worker reads, from the one place that types them.
+    const required = read("server/utils/adminConfig.ts").match(/ADMIN_[A-Z_]+(?=\?: string)/g) ?? [];
+    const example = read(".env.example");
+    const runbook = existsSync("docs/runbooks/admin.md") ? read("docs/runbooks/admin.md") : "";
+
+    // Assert
+    expect(required).toHaveLength(5);
+    for (const name of required) {
+      expect(example, `${name} in .env.example`).toContain(`${name}=`);
+      expect(runbook, `${name} in docs/runbooks/admin.md`).toContain(name);
+    }
   });
 });

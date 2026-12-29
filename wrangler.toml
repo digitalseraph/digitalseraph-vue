@@ -2,6 +2,9 @@ name = "digitalseraph-vue"
 compatibility_date = "2026-04-18"
 compatibility_flags = ["nodejs_compat"]
 main = "./.output/server/index.mjs"
+# Served only on the custom domains (set in the dashboard): the rate limit and the edge cache do not work on workers.dev.
+workers_dev = false
+preview_urls = false
 
 # Build assets are served without running the Worker; every other request, pages included, runs it.
 [assets]
@@ -15,6 +18,11 @@ binding = "DB"
 database_name = "digitalseraph-vue-content"
 database_id = "b0956393-69db-4e8f-959b-6a38eff73e47"
 migrations_dir = "server/db/migrations"
+
+# R2 binding MEDIA: images uploaded from the editor, served from /media/<key>.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "digitalseraph-vue-media"
 
 [vars]
 SITE_URL = "https://digitalseraph.com"

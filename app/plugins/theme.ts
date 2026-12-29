@@ -1,4 +1,5 @@
 import { startClientTheme } from "~/themes/startClient";
+import { useIsAdmin } from "~/composables/useIsAdmin";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 import { useThemeStore } from "~/stores/theme";
 
@@ -6,6 +7,9 @@ import { useThemeStore } from "~/stores/theme";
 // from D1 per request. The client then moves to the visitor's stored theme once its views are
 // loaded (startClientTheme).
 export default defineNuxtPlugin(async (nuxtApp) => {
+  // The admin is outside the theme system; AdminShell sets light or dark itself.
+  if (useIsAdmin()) return;
+
   const store = useThemeStore();
   const site = await useSiteSettings();
   store.initName(site.value.theme);

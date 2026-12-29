@@ -7,6 +7,7 @@
 - `pnpm test:unit` — vitest
 - `pnpm test:e2e` - playwright against `wrangler dev` with a seeded local D1 in `.wrangler/e2e` (run `pnpm build` first; `E2E_PORT` changes the port)
 - `pnpm e2e:serve` - migrate and seed `.wrangler/e2e`, then serve the built Worker on port 3000
+- The `admin` Playwright project runs its own Worker on `E2E_PORT + 2` (its own D1 in `.wrangler/e2e-admin`, dummy secrets from `tests/e2e/fixtures/admin.env`); `broken-d1` uses `E2E_PORT + 1`
 
 ## Conventions
 
@@ -22,6 +23,7 @@
 - `useMenuDialog` is the shared mobile menu logic (focus, Tab trap, Escape, scroll lock, focus return) for the Living type and Departures board menus.
 - Each theme's `tokens.css` and `fonts.css` live in `app/themes/<id>/` and are imported from that theme's `LayoutView`, so they load only for that theme. Tokens are scoped by `:root[data-theme-name="<id>"]`.
 - Content lives in Cloudflare D1, not in files. It is read through `/api/content/*` (`server/utils/contentRepo.ts`). No hard-coded lists in components.
+- Admin components live in `app/components/admin/`, admin utils in `app/utils/admin/`. The admin is outside the theme system: it renders no `ThemedView` (only `app/pages/admin/preview.vue` may, to frame a theme), and `tests/unit/themeBoundaries.test.ts` exempts it from the theme rules and checks that it imports no theme view.
 - Drafts are rows with `status = 'draft'` (or the `draft` column of a published row); reads return published rows only.
 
 ## When adding a new page
@@ -33,6 +35,8 @@
 
 ## Admin
 
-- The `/admin` editor is plan 2 and is not built yet. Until then, content changes go through `pnpm content:import` or D1 directly.
-- Purge the cache after any direct D1 edit or import, or visitors keep seeing the stored pages (purge steps: `docs/runbooks/content-database.md`, Backups and restore).
-- Database, migrations, import, backups, secrets and the WAF rule: `docs/runbooks/content-database.md`.
+- `/admin` (GitHub sign-in) lists, creates, edits, publishes and deletes content. A publish or a delete there purges the cache itself, and says so when that failed.
+- It needs five `ADMIN_*` Worker secrets (names in `.env.example`) and fails closed: any missing or invalid one makes every admin path answer 503.
+- `pnpm content:import` and direct D1 edits still work. Purge the cache after either, or visitors keep seeing the stored pages (purge steps: `docs/runbooks/content-database.md`, Backups and restore).
+- Admin setup, secrets, going live, WAF rule, images, troubleshooting: `docs/runbooks/admin.md`.
+- Database, migrations, import, backups and the purge secrets: `docs/runbooks/content-database.md`.

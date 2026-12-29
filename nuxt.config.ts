@@ -6,6 +6,7 @@ import { HEAD_SCRIPT } from "./app/themes/headScript";
 import { readHeaderRule } from "./app/utils/headersFile";
 
 const headersFile = fileURLToPath(new URL("./public/_headers", import.meta.url));
+const adminErrorHandler = fileURLToPath(new URL("./server/errorHandlers/admin.ts", import.meta.url));
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-04-18",
@@ -47,10 +48,19 @@ export default defineNuxtConfig({
   build: { transpile: ["pinia"] },
 
   hooks: {
+    // error.vue is loaded on every page and imports the admin's error page on demand.
+    // Without this, every public page would prefetch it.
+    "build:manifest"(manifest) {
+      for (const chunk of Object.values(manifest)) {
+        chunk.dynamicImports = chunk.dynamicImports?.filter((src) => !src.startsWith("components/admin/"));
+      }
+    },
     // Nitro's Cloudflare preset appends rules from its own asset cache settings
     // to _headers, including a second /_nuxt/builds/* that overrides ours.
     // public/_headers is the source of truth: restore it after Nitro writes.
     "nitro:init"(nitro) {
+      // Runs before Nuxt's error handler. Setting nitro.errorHandler instead would replace Nuxt's.
+      nitro.options.errorHandler = [adminErrorHandler, nitro.options.errorHandler ?? []].flat();
       // compiled also fires on every dev rebundle, when there is no .output to write to.
       if (nitro.options.dev) return;
       nitro.hooks.hook("compiled", async () => {
@@ -75,6 +85,9 @@ export default defineNuxtConfig({
   // answered by the Worker, so it sends the same security headers, read from _headers.
   routeRules: {
     "/**": { headers: readHeaderRule(readFileSync(headersFile, "utf8"), "/*") },
+    // The admin renders in the browser only. It stays behind the guard (server/middleware/20.admin-guard.ts).
+    "/admin": { ssr: false },
+    "/admin/**": { ssr: false },
   },
 
   nitro: {

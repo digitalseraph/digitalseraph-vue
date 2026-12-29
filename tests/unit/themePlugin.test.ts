@@ -1,12 +1,19 @@
 // @vitest-environment nuxt
-import { describe, it, expect, beforeEach } from "vitest";
-import { registerEndpoint } from "@nuxt/test-utils/runtime";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { mockNuxtImport, registerEndpoint } from "@nuxt/test-utils/runtime";
 import themePlugin from "~/plugins/theme";
 import { useThemeStore } from "~/stores/theme";
 import type { ThemeId } from "~/themes/ids";
 
+const { requestUrl } = vi.hoisted(() => ({ requestUrl: vi.fn() }));
+mockNuxtImport("useRequestURL", () => requestUrl);
+
 let siteTheme: ThemeId = "departures-board";
-registerEndpoint("/api/content/site", () => ({ theme: siteTheme, board: null }));
+let siteReads = 0;
+registerEndpoint("/api/content/site", () => {
+  siteReads += 1;
+  return { theme: siteTheme, board: null };
+});
 
 async function runPlugin() {
   const nuxtApp = useNuxtApp();
@@ -15,7 +22,11 @@ async function runPlugin() {
 }
 
 describe("theme plugin", () => {
-  beforeEach(() => clearNuxtData("site"));
+  beforeEach(() => {
+    clearNuxtData("site");
+    siteReads = 0;
+    requestUrl.mockReturnValue(new URL("https://digitalseraph.com/"));
+  });
 
   it("initialises the store with the D1 site theme", async () => {
     siteTheme = "departures-board";
@@ -26,5 +37,14 @@ describe("theme plugin", () => {
   it("follows a changed D1 site theme", async () => {
     siteTheme = "living-type";
     expect((await runPlugin()).siteTheme).toBe("living-type");
+  });
+
+  // The admin is outside the theme system: no site read, no theme start-up.
+  it("does nothing on an admin path", async () => {
+    siteTheme = "living-type";
+    useThemeStore().initName("default");
+    requestUrl.mockReturnValue(new URL("https://digitalseraph.com/admin/work/x"));
+    expect((await runPlugin()).siteTheme).toBe("default");
+    expect(siteReads).toBe(0);
   });
 });

@@ -19,7 +19,7 @@ function downloadPdf() {
           <div class="db-page__title">
             <DbBoard :rows="[{ text: r.header.name, as: 'h1', size: 'title' }]" :enter="false" />
           </div>
-          <p class="db-resume__title">{{ r.header.title }}, {{ r.header.subtitle }}</p>
+          <p class="db-resume__title">{{ r.header.title }}<span v-if="r.header.subtitle">, {{ r.header.subtitle }}</span></p>
           <p class="db-resume__meta">{{ r.header.location }}</p>
           <ul class="db-resume__links" role="list">
             <li><a :href="`mailto:${r.header.email}`" class="m-link">{{ r.header.email }}</a></li>

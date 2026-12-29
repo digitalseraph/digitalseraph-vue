@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 import { eq } from "drizzle-orm";
 import { SINGLETON_ID, about, site, work, writing } from "../../server/db/schema";
@@ -82,9 +82,60 @@ describe("publish", () => {
     expect(row).toMatchObject({ status: "draft", draft, draftUpdatedAt: edited, publishedAt: null });
   });
 
+  it("returns invalid for a javascript: link and leaves the project unpublished", async () => {
+    const data = { title: "J", year: 2021, role: "r", stack: [], summary: "s", links: { live: "javascript:alert(1)" } };
+    await db.insert(work).values({
+      slug: "j",
+      draft: { data, bodyMd: "Body" },
+      draftUpdatedAt: edited,
+    });
+    const result = await publish(db, { type: "work", slug: "j" }, now);
+    expect(result).toMatchObject({ ok: false, reason: "invalid", issues: [{ path: ["links", "live"] }] });
+    const [row] = await db.select().from(work).where(eq(work.slug, "j"));
+    expect(row).toMatchObject({ status: "draft", links: null });
+  });
+
+  it("returns invalid for a body that fails to render and publishes nothing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const draft = { data: postData, bodyMd: ">".repeat(101) + " too deep" };
+    await db.insert(writing).values({ slug: "broken", draft, draftUpdatedAt: edited });
+    const result = await publish(db, { type: "writing", slug: "broken" }, now);
+    expect(result).toMatchObject({ ok: false, reason: "invalid", issues: [{ path: ["bodyMd"] }] });
+    expect(await readPost("broken")).toMatchObject({ status: "draft", draft, draftUpdatedAt: edited, publishedAt: null });
+  });
+
+  it("stores bodyMd as typed while the rendered body shows its HTML as text", async () => {
+    const bodyMd = '---\n<iframe src="https://evil.example"></iframe>  \n\n<div style="position:fixed">x</div>\t';
+    await db.insert(writing).values({ slug: "typed", draft: { data: postData, bodyMd }, draftUpdatedAt: edited });
+    await publish(db, { type: "writing", slug: "typed" }, now);
+    const row = await readPost("typed");
+    expect(row.bodyMd).toBe(bodyMd);
+    expect(row.bodyAst?.value).toEqual([
+      ["hr", {}],
+      ["p", {}, expect.stringContaining('<iframe src="https://evil.example"></iframe>')],
+      ["p", {}, expect.stringContaining('<div style="position:fixed">x</div>')],
+    ]);
+  });
+
   it("returns no-draft", async () => {
     await db.insert(writing).values({ slug: "done", status: "published", ...postData });
     expect(await publish(db, { type: "writing", slug: "done" })).toEqual({ ok: false, reason: "no-draft" });
+  });
+
+  it("returns conflict when base is not the draft's stamp, and publishes nothing", async () => {
+    await db.insert(writing).values({ slug: "stale", draft: { data: postData }, draftUpdatedAt: edited });
+    const ref = { type: "writing", slug: "stale" } as const;
+    expect(await publish(db, ref, now, edited.getTime() - 1)).toEqual({ ok: false, reason: "conflict" });
+    expect(await publish(db, ref, now, null)).toEqual({ ok: false, reason: "conflict" });
+    expect((await readPost("stale")).status).toBe("draft");
+    expect(await publish(db, ref, now, edited.getTime())).toEqual({ ok: true, publishedAt: now });
+  });
+
+  it("matches a null base against a draft with no stamp, and no-draft wins over base", async () => {
+    await db.insert(writing).values({ slug: "nostamp", draft: { data: postData } });
+    const ref = { type: "writing", slug: "nostamp" } as const;
+    expect(await publish(db, ref, now, null)).toEqual({ ok: true, publishedAt: now });
+    expect(await publish(db, ref, now, 123)).toEqual({ ok: false, reason: "no-draft" });
   });
 
   it("returns not-found", async () => {
@@ -99,6 +150,14 @@ describe("publish", () => {
     );
     expect(await publish(raced, { type: "writing", slug: "race" }, now)).toEqual({ ok: false, reason: "conflict" });
     expect((await readPost("race")).status).toBe("draft");
+  });
+
+  it("a second publish of the same read is a conflict when draft_updated_at was null", async () => {
+    await db.insert(writing).values({ slug: "twice", draft: { data: postData } });
+    const ref = { type: "writing", slug: "twice" } as const;
+    const raced = dbWithUpdateRace(() => publish(db, ref, now));
+    expect(await publish(raced, ref, new Date(now.getTime() + 1))).toEqual({ ok: false, reason: "conflict" });
+    expect((await readPost("twice")).publishedAt).toEqual(now);
   });
 
   it("publishing a draft-only post makes it visible to listPosts", async () => {
@@ -124,6 +183,22 @@ describe("publish", () => {
     expect(row?.bodyMd).toBe("Old body");
     expect(row?.featured).toBe(false);
     expect(JSON.stringify(row?.bodyAst)).toContain("Old body");
+  });
+
+  // The form leaves an emptied field out. An empty text is what an import can hold.
+  it.each([["left out", {}], ["empty", { cover: "" }]])("takes the cover away when it is %s", async (_name, cover) => {
+    const data = { title: "J", year: 2021, role: "Lead", stack: ["Vue"], summary: "s" };
+    await db.insert(work).values({
+      slug: "j",
+      status: "published",
+      ...data,
+      cover: "/og/jump.svg",
+      draft: { data: { ...data, ...cover } as never },
+      draftUpdatedAt: edited,
+    });
+    expect(await publish(db, { type: "work", slug: "j" }, now)).toMatchObject({ ok: true });
+    const [row] = await db.select().from(work).where(eq(work.slug, "j"));
+    expect(row?.cover).toBeFalsy();
   });
 
   it("publishes singletons", async () => {

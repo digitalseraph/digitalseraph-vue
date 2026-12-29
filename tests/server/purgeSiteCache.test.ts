@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { purgeSiteCache } from "../../server/utils/purgeSiteCache";
+import { PURGE_TIMEOUT_MS, purgeSiteCache } from "../../server/utils/purgeSiteCache";
 
 const env = { CLOUDFLARE_ZONE_ID: "zone123", CLOUDFLARE_PURGE_TOKEN: "tok" };
 const json = (body: unknown, status = 200) =>
@@ -78,5 +78,25 @@ describe("purgeSiteCache", () => {
     expect(error).toHaveBeenCalled();
     const logged = JSON.stringify(error.mock.calls, (_k, v) => (v instanceof Error ? String(v) : v));
     expect(logged).not.toContain("s3cr3t-token");
+  });
+
+  it("gives the request a 10 second timeout signal", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const fetcher = vi.fn(async () => json({ success: true }));
+    await purgeSiteCache(env, fetcher as typeof fetch);
+    expect(PURGE_TIMEOUT_MS).toBe(10_000);
+    expect(timeout).toHaveBeenCalledWith(PURGE_TIMEOUT_MS);
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("ends a request that never answers as api-error once the signal aborts", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetcher = (_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    const controller = new AbortController();
+    const result = purgeSiteCache(env, fetcher as unknown as typeof fetch, controller.signal);
+    controller.abort(new DOMException("timed out", "TimeoutError"));
+    expect(await result).toEqual({ ok: false, reason: "api-error" });
   });
 });

@@ -1,3 +1,5 @@
+import { normalizePath } from "./adminPaths";
+
 /** How long the edge keeps a copy: a year, since a publish purges the whole cache. */
 export const EDGE_TTL_SECONDS = 31_536_000;
 /** Browsers always revalidate, so a purge reaches them on the next request. */
@@ -12,20 +14,6 @@ export interface EdgeCache {
 
 // Hashed build assets are served by the assets layer; admin pages and API are per user.
 const NEVER_CACHED = ["/_nuxt", "/api/admin", "/admin"];
-
-/**
- * The pathname as the router could see it: decoded, repeated slashes collapsed, lowercased
- * (vue-router matches case-insensitively). Undefined when it does not decode.
- */
-function normalizePath(path: string): string | undefined {
-  try {
-    return decodeURIComponent(path.split("?")[0] ?? "")
-      .replace(/\/{2,}/g, "/")
-      .toLowerCase();
-  } catch {
-    return undefined;
-  }
-}
 
 // Cloudflare's own cookies (__cf_bm, cf_clearance, _cfuvid). No app code reads cookies, so they cannot change a render.
 const CLOUDFLARE_COOKIE = /^(__cf|_cf|cf_)/;

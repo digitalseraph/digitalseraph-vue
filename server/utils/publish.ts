@@ -1,10 +1,10 @@
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import { SINGLETON_ID, about, resume, site, work, writing, type Draft } from "../db/schema";
 import { aboutSchema, resumeSchema, siteSchema, workSchema, writingSchema } from "../../shared/schemas";
 import type { ContentRef } from "../../shared/types/content";
 import type { Db } from "./db";
-import { renderMarkdown } from "./markdown";
+import { MarkdownError, markdownIssue, renderMarkdown } from "./markdown";
 
 export type PublishResult =
   | { ok: true; publishedAt: Date }
@@ -14,7 +14,7 @@ export type PublishResult =
 type ContentTable = typeof about | typeof site | typeof resume | typeof work | typeof writing;
 
 /** How one content type maps a validated draft onto its published columns. */
-type Target = {
+export type Target = {
   table: ContentTable;
   key: SQL;
   schema: z.ZodType;
@@ -27,7 +27,7 @@ const target = <T>(t: Omit<Target, "schema" | "columns"> & { schema: z.ZodType<T
 
 const asData = (data: unknown) => ({ data });
 
-function targetFor(ref: ContentRef): Target {
+export function targetFor(ref: ContentRef): Target {
   switch (ref.type) {
     case "about":
       return target({ table: about, key: eq(about.id, SINGLETON_ID), schema: aboutSchema, hasBody: true, columns: asData });
@@ -74,19 +74,33 @@ async function readDraft(db: Db, t: Target): Promise<DraftRow | undefined> {
  * Validates and renders the draft, then moves it into the published columns in one UPDATE.
  * The UPDATE only matches if `draft_updated_at` is unchanged since the read, so a save that
  * lands in between is never silently published or lost.
+ * When `base` is given it is the stamp the editor last saw: any other stamp is a conflict, so a
+ * draft saved elsewhere is not published unseen. Comparing right after the read is enough, since
+ * the UPDATE is guarded by the stamp it read.
  */
-export async function publish(db: Db, ref: ContentRef, now: Date = new Date()): Promise<PublishResult> {
+export async function publish(
+  db: Db,
+  ref: ContentRef,
+  now: Date = new Date(),
+  base?: number | null,
+): Promise<PublishResult> {
   const t = targetFor(ref);
   const row = await readDraft(db, t);
   if (!row) return { ok: false, reason: "not-found" };
   if (!row.draft) return { ok: false, reason: "no-draft" };
+  if (base !== undefined && (row.draftUpdatedAt?.getTime() ?? null) !== base) return { ok: false, reason: "conflict" };
 
   const parsed = t.schema.safeParse(row.draft.data);
   if (!parsed.success) return { ok: false, reason: "invalid", issues: parsed.error.issues };
 
-  const body = t.hasBody ? await renderBody(row.draft.bodyMd ?? row.bodyMd ?? "") : {};
+  const rendered = await renderBodyOrIssue(t, row);
+  if (!rendered.ok) return { ok: false, reason: "invalid", issues: rendered.issues };
+  const body = rendered.body;
   const { table } = t;
-  const unchanged = row.draftUpdatedAt ? eq(table.draftUpdatedAt, row.draftUpdatedAt) : isNull(table.draftUpdatedAt);
+  // A null stamp cannot tell two publishes of the same read apart, so also require the draft to still exist.
+  const unchanged = row.draftUpdatedAt
+    ? eq(table.draftUpdatedAt, row.draftUpdatedAt)
+    : and(isNull(table.draftUpdatedAt), isNotNull(table.draft));
   const updated = await db
     .update(table as typeof about)
     .set({ ...t.columns(parsed.data), ...body, draft: null, draftUpdatedAt: null, publishedAt: now })
@@ -96,6 +110,17 @@ export async function publish(db: Db, ref: ContentRef, now: Date = new Date()): 
   return updated.length ? { ok: true, publishedAt: now } : { ok: false, reason: "conflict" };
 }
 
-async function renderBody(bodyMd: string) {
-  return { bodyMd, bodyAst: await renderMarkdown(bodyMd) };
+/** The columns for a rendered body, or the issue when the Markdown cannot be rendered. */
+async function renderBodyOrIssue(
+  t: Target,
+  row: DraftRow,
+): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; issues: z.core.$ZodIssue[] }> {
+  if (!t.hasBody) return { ok: true, body: {} };
+  const bodyMd = row.draft?.bodyMd ?? row.bodyMd ?? "";
+  try {
+    return { ok: true, body: { bodyMd, bodyAst: await renderMarkdown(bodyMd) } };
+  } catch (error) {
+    if (error instanceof MarkdownError) return { ok: false, issues: [markdownIssue(error)] };
+    throw error;
+  }
 }

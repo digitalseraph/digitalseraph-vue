@@ -1,0 +1,71 @@
+/* The preview is a sheet like the Markdown editor next to it: its choices on the top edge, the page below. The sheet
+   has the height of a full editor sheet, so both columns end on one line, and a sentence takes its room from the page. */
+.admin-preview {
+  display: flex;
+  flex-direction: column;
+  /* The page, one row of tools, and three lines: around the sheet and under the tools. */
+  height: calc(var(--admin-editor-height) + var(--admin-target) + 3px);
+  border: 1px solid var(--admin-field-line);
+  border-radius: var(--radius-sm);
+  background: var(--admin-panel);
+}
+
+.admin-preview__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+  padding-inline: 0.75rem;
+  border-bottom: 1px solid var(--admin-line);
+  color: var(--admin-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+.admin-preview__label {
+  color: var(--admin-muted);
+}
+.admin-preview__theme {
+  min-height: var(--admin-target);
+  padding-inline: 0.25rem;
+  background: var(--admin-panel);
+  color: var(--admin-text);
+  cursor: pointer;
+}
+.admin-preview__choice {
+  display: flex;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+/* A floated legend is laid out as an ordinary child, so it sits in the row. */
+.admin-preview__choice > legend {
+  float: left;
+}
+.admin-preview__mode {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--admin-target);
+  cursor: pointer;
+}
+.admin-preview__mode input {
+  accent-color: var(--admin-accent);
+  cursor: pointer;
+}
+.admin-preview__theme:focus-visible {
+  outline-offset: -2px;
+}
+
+.admin-preview__notes p {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--admin-line);
+  color: var(--admin-muted);
+}
+.admin-preview__notes .admin-preview__problem {
+  color: var(--admin-danger);
+}
+
+.admin-preview__frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}

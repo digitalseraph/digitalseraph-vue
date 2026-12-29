@@ -4,6 +4,8 @@ import { defineConfig } from "@playwright/test";
 const port = Number(process.env.E2E_PORT ?? 3000);
 // The broken-d1 project's Worker, on a D1 with the work and site tables dropped (pnpm e2e:db:broken).
 const brokenPort = port + 1;
+// The admin project's Worker: its own D1, and the dummy admin config in fixtures/admin.env.
+const adminPort = port + 2;
 
 export default defineConfig({
   testDir: ".",
@@ -25,7 +27,9 @@ export default defineConfig({
   // migrated and seeded local D1 in .wrangler/e2e.
   webServer: [
     {
-      command: `pnpm e2e:db && pnpm exec wrangler dev --port ${port} --persist-to .wrangler/e2e`,
+      // .env.example has every name with no value, so this server has no admin config even when
+      // .dev.vars does: admin/guard.spec.ts uses it to check that the admin fails closed.
+      command: `pnpm e2e:db && pnpm exec wrangler dev --port ${port} --persist-to .wrangler/e2e --env-file .env.example`,
       url: `http://localhost:${port}`,
       cwd: "../..", // repo root, so .output and wrangler.toml resolve
       reuseExistingServer: !process.env.CI,
@@ -38,16 +42,28 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
+    {
+      command: `pnpm e2e:db:admin && pnpm exec wrangler dev --port ${adminPort} --persist-to .wrangler/e2e-admin --env-file tests/e2e/fixtures/admin.env`,
+      url: `http://localhost:${adminPort}`,
+      cwd: "../..",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
   ],
   retries: process.env.CI ? 2 : 0,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: "brokenD1.spec.ts" },
+    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ["brokenD1.spec.ts", "admin/**"] },
     {
       name: "broken-d1",
       use: { browserName: "chromium", baseURL: `http://localhost:${brokenPort}` },
       testMatch: "brokenD1.spec.ts",
+    },
+    {
+      name: "admin",
+      use: { browserName: "chromium", baseURL: `http://localhost:${adminPort}` },
+      testMatch: "admin/**/*.spec.ts",
     },
   ],
 });
