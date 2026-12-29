@@ -28,8 +28,8 @@ onBeforeUnmount(() => clearTimeout(timer));
       class="min-h-[24px] px-2 rounded-sm border border-[var(--line)] text-mono text-[var(--text-muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
       :aria-label="`Copy ${address}`"
       @click="copy"
-    >copy</button>
-    <!-- Always there, so that a screen reader announces it. -->
-    <span role="status" class="absolute left-0 top-full pt-0.5 whitespace-nowrap text-[var(--accent)] text-xs">{{ status }}</span>
+    >{{ status || "copy" }}</button>
+    <!-- The same for a screen reader: always there, so that it is announced. -->
+    <span role="status" class="sr-only">{{ status }}</span>
   </span>
 </template>

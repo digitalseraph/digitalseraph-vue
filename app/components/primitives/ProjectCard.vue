@@ -26,7 +26,7 @@ useCardTilt(cardRef);
       :to="`/work/${slug}`"
       class="group block rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-5 transition-colors hover:border-[var(--accent)]"
     >
-      <div v-if="cover" class="mb-4 aspect-[16/9] overflow-hidden rounded-sm bg-[var(--canvas)] relative">
+      <div v-if="cover" class="mb-4 aspect-[16/9] overflow-hidden rounded-sm bg-[var(--canvas)]">
         <img :src="cover" :alt="''" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" >
       </div>
       <div class="flex items-baseline justify-between mb-1">

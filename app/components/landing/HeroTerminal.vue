@@ -128,7 +128,7 @@ watch(() => subtitleTyping.done.value, (d) => {
 </script>
 
 <template>
-  <section class="relative min-h-[88vh] flex items-center overflow-hidden">
+  <section class="relative min-h-[88vh] py-20 flex items-center overflow-hidden">
     <GridBackdrop :speed="0.1" />
     <div class="max-w-[1280px] mx-auto px-6 md:px-8 w-full relative z-10">
       <div class="font-mono text-mono text-[var(--text-dim)] mb-4 tracking-[0.2em] uppercase">
