@@ -1,3 +1,4 @@
+import { SITE_URL } from "../../shared/siteUrl";
 import { defineEventHandler, setHeader } from "h3";
 import { listPosts } from "../utils/contentRepo";
 import { useDb } from "../utils/db";
@@ -8,7 +9,7 @@ export default defineEventHandler(async (event) => {
   // Published only, newest first.
   const posts = await listPosts(useDb(event));
 
-  const site = "https://digitalseraph.com";
+  const site = SITE_URL;
   const now = new Date().toUTCString();
 
   const items = posts

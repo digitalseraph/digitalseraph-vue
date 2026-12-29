@@ -13,14 +13,11 @@ if (!project.value) {
   throw createError({ statusCode: 404, statusMessage: "Project not found", fatal: true });
 }
 
-useSeoMeta({
-  title: () => project.value ? `${project.value.title} — digitalseraph` : "digitalseraph",
+usePageSeo({
+  title: () => project.value?.title ?? "Work",
   description: () => project.value?.summary ?? "",
-  ogTitle: () => project.value ? `${project.value.title} — digitalseraph` : "digitalseraph",
-  ogDescription: () => project.value?.summary ?? "",
-  ogImage: () => project.value?.cover ? `https://digitalseraph.com${project.value.cover}` : "https://digitalseraph.com/og/site.svg",
-  ogType: "article",
-  twitterCard: "summary_large_image",
+  image: () => project.value?.cover,
+  type: "article",
 });
 </script>
 

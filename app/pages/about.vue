@@ -5,16 +5,8 @@ const { data: about, error } = await usePageData("about", () => fetchOrNull<Abou
 throwIfLoadFailed(error);
 const resume = useResume();
 
-useSeoMeta({
-  title: "About — digitalseraph",
-  ogTitle: "About — digitalseraph",
-  ogDescription: () => about.value?.summary,
-  ogImage: "https://digitalseraph.com/og/site.svg",
-  ogType: "website",
-  twitterCard: "summary_large_image",
-});
+usePageSeo({ title: "About", description: () => about.value?.summary ?? "About David Miller." });
 useHead({
-  title: `About — digitalseraph`,
   script: [
     {
       type: "application/ld+json",

@@ -57,8 +57,8 @@ describe("portraitUrl", () => {
   });
 
   it("falls back to the site image", () => {
-    expect(portraitUrl(undefined)).toBe("https://digitalseraph.com/og/site.svg");
-    expect(portraitUrl(null)).toBe("https://digitalseraph.com/og/site.svg");
-    expect(portraitUrl({ src: "" })).toBe("https://digitalseraph.com/og/site.svg");
+    expect(portraitUrl(undefined)).toBe("https://digitalseraph.com/og/site.png");
+    expect(portraitUrl(null)).toBe("https://digitalseraph.com/og/site.png");
+    expect(portraitUrl({ src: "" })).toBe("https://digitalseraph.com/og/site.png");
   });
 });

@@ -5,14 +5,11 @@ void useAboutSummary();
 const profile = useProfile();
 const facts = computed(() => [profile.value?.title, "10+ years", profile.value?.company].filter(Boolean).join(" · "));
 
-useSeoMeta({
+usePageSeo({
   title: "David Miller — digitalseraph.com",
+  isFullTitle: true,
   description: "Engineer, builder, and occasional writer. Selected work, writing, and contact.",
-  ogTitle: "David Miller — digitalseraph.com",
-  ogDescription: () => `${facts.value}. Selected work, writing, and an interactive résumé terminal.`,
-  ogImage: "https://digitalseraph.com/og/site.svg",
-  ogType: "website",
-  twitterCard: "summary_large_image",
+  social: () => `${facts.value}. Selected work, writing, and an interactive résumé terminal.`,
 });
 </script>
 

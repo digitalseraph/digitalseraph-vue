@@ -137,6 +137,24 @@ export async function getContentIndex(db: Db): Promise<ContentIndexRows> {
   };
 }
 
+export interface PublishDates {
+  about: Date | null;
+  resume: Date | null;
+  work: { slug: string; publishedAt: Date | null }[];
+  posts: { slug: string; publishedAt: Date | null }[];
+}
+
+/** When each public page's content was last published, for the sitemap. Newest work and posts first. */
+export async function getPublishDates(db: Db): Promise<PublishDates> {
+  const [[aboutRow], [resumeRow], projects, posts] = await Promise.all([
+    db.select({ publishedAt: about.publishedAt }).from(about).where(eq(about.id, SINGLETON_ID)),
+    db.select({ publishedAt: resume.publishedAt }).from(resume).where(eq(resume.id, SINGLETON_ID)),
+    db.select({ slug: work.slug, publishedAt: work.publishedAt }).from(work).where(isPublishedWork).orderBy(desc(work.year), asc(work.slug)),
+    db.select({ slug: writing.slug, publishedAt: writing.publishedAt }).from(writing).where(isPublishedPost).orderBy(desc(writing.date), asc(writing.slug)),
+  ]);
+  return { about: aboutRow?.publishedAt ?? null, resume: resumeRow?.publishedAt ?? null, work: projects, posts };
+}
+
 /**
  * The site settings; a missing or invalid row falls back to the default theme with no board.
  * A failed query rejects, so the API answers 500 (never cached) instead of a cacheable default;

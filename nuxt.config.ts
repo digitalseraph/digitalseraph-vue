@@ -32,7 +32,10 @@ export default defineNuxtConfig({
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { name: "description", content: "David Miller — engineer, builder, maker." },
       ],
-      link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+      link: [
+        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+        { rel: "alternate", type: "application/rss+xml", title: "digitalseraph writing", href: "/feed.xml" },
+      ],
       script: [
         {
           // Stable string: its hash is pinned in public/_headers.

@@ -1,3 +1,4 @@
+import { SITE_URL } from "#shared/siteUrl";
 import type { ResumeItem } from "#shared/types/content";
 
 export interface Profile {
@@ -45,7 +46,7 @@ export function personSchema(resume: ResumeItem | null | undefined, image: strin
     "@context": "https://schema.org",
     "@type": "Person",
     name: "David Miller",
-    url: "https://digitalseraph.com",
+    url: SITE_URL,
     image,
     ...(profile && { jobTitle: profile.title }),
     ...(profile?.legalCompany && { worksFor: { "@type": "Organization", name: profile.legalCompany } }),
