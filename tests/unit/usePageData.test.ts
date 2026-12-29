@@ -63,3 +63,18 @@ it("does not bring back the data of an earlier visit when this visit's load fail
   expect(await show()).toBe("failed");
   expect(await show()).toBe("load 2");
 });
+
+it("does not take an older visit's data for this visit's when a load was cut off", async () => {
+  expect(await show()).toBe("load 1");
+  await useRouter().push("/about");
+  await useRouter().push("/work/one");
+  // The page goes, as in a theme switch, while its load still runs.
+  let answer!: (value: string) => void;
+  load.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+  const scope = defineComponent({ setup: () => { void usePageData("page-data-test", load); return () => h("p"); } });
+  const page = await mountSuspended(scope, { route: false });
+  page.unmount();
+  answer("too late");
+  await flushPromises();
+  expect(await show()).toBe("load 2");
+});

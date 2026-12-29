@@ -199,9 +199,15 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
 
 for (const path of ["/work/01-jump", "/work", "/about", "/"]) {
   test(`switching on ${path} asks for no content again, so a slow or failing answer cannot hurt`, async ({ page }) => {
-    await page.goto(path);
+    // The home page through a link: the first page's HTML does not carry what the home views need.
+    await page.goto(path === "/" ? "/contact" : path);
     await expect(page.locator("html[data-hydrated]")).toBeAttached();
     await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
+    if (path === "/") {
+      await page.getByRole("navigation").getByRole("link", { name: "~/digitalseraph.com" }).first().click();
+      await expect(page).toHaveURL(/\/$/);
+      await page.waitForLoadState("networkidle");
+    }
     const asked: string[] = [];
     await page.route("**/api/content/**", (route) => {
       asked.push(new URL(route.request().url()).pathname);
@@ -214,6 +220,8 @@ for (const path of ["/work/01-jump", "/work", "/about", "/"]) {
     await page.getByRole("dialog", { name: /command palette/i }).getByRole("textbox").fill("theme: living type");
     await page.keyboard.press("Enter");
     await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
+    // The incoming theme's own page, not what is left of the old one.
+    await expect(page.locator(".lt-main").getByRole("heading", { level: 1 })).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
     await expect(page.getByRole("heading", { level: 1 }).first()).not.toHaveText("Content failed to load");
     expect(asked).toEqual([]);

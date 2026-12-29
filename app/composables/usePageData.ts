@@ -25,10 +25,11 @@ export function usePageData<T>(key: string, load: () => Promise<T>) {
 
   return useAsyncData(
     key,
-    async () => {
+    async (_nuxtApp, { signal }) => {
       const startedIn = visit;
       const loaded = await load();
-      loadedIn.set(key, startedIn);
+      // Cut off when the page went: Nuxt drops the answer, and an earlier visit's data may still be there.
+      if (!signal.aborted) loadedIn.set(key, startedIn);
       return loaded;
     },
     {
