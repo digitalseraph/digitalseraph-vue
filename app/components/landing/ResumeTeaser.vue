@@ -129,7 +129,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
 </script>
 
 <template>
-  <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
     <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-10">
       <div>
         <SectionKicker command="./resume" />

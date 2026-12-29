@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TagChip from "~/components/primitives/TagChip.vue";
 import type { ResumePostRef } from "~/utils/resumeDispatcher";
 
 defineProps<{ post: ResumePostRef }>();
@@ -11,11 +12,7 @@ defineProps<{ post: ResumePostRef }>();
       <span class="text-[var(--text-dim)] text-sm">{{ post.date }}</span>
     </div>
     <div v-if="post.tags.length" class="flex flex-wrap gap-1.5">
-      <span
-        v-for="tag in post.tags"
-        :key="tag"
-        class="inline-block px-2 py-0.5 rounded-full border border-[var(--line)] text-[var(--text)] text-xs"
-      >{{ tag }}</span>
+      <TagChip v-for="tag in post.tags" :key="tag">{{ tag }}</TagChip>
     </div>
     <p class="text-[var(--text-muted)]">{{ post.excerpt }}</p>
     <NuxtLink :to="`/writing/${post.slug}`" class="inline-block text-[var(--accent)] hover:underline">

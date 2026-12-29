@@ -1,5 +1,5 @@
 <template>
-  <span class="inline-block text-[var(--text-muted)] text-[0.625rem] tracking-[0.1em] uppercase px-[7px] py-[3px] rounded-full bg-[var(--line)]">
+  <span class="inline-block max-w-full rounded-sm border border-[var(--line)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]">
     <slot />
   </span>
 </template>

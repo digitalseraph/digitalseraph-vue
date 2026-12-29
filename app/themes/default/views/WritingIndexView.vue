@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from "~/components/primitives/PageHeader.vue";
 import { computed } from "vue";
 import type { PostItem } from "#shared/types/content";
 import PostCard from "~/components/primitives/PostCard.vue";
@@ -18,9 +19,8 @@ const postsByYear = computed(() => {
 </script>
 
 <template>
-  <section class="max-w-2xl mx-auto px-8 py-24">
-    <div class="font-mono text-mono text-[var(--accent)] mb-2 tracking-[0.2em] uppercase">$ ls writing/</div>
-    <h1 class="text-display-l font-display font-semibold tracking-[-0.03em] mb-10">writing</h1>
+  <section class="max-w-2xl mx-auto px-6 md:px-8 py-24">
+    <PageHeader command="ls writing/" title="writing" />
 
     <p v-if="!postsByYear.length" class="text-[var(--text-muted)]">No posts yet.</p>
 

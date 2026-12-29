@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TagChip from "~/components/primitives/TagChip.vue";
 import type { ProjectRef } from "~/utils/resumeDispatcher";
 
 defineProps<{ project: ProjectRef }>();
@@ -11,11 +12,7 @@ defineProps<{ project: ProjectRef }>();
       <span class="text-[var(--text-dim)] text-sm">{{ project.role }} · {{ project.year }}</span>
     </div>
     <div class="flex flex-wrap gap-1.5">
-      <span
-        v-for="item in project.stack"
-        :key="item"
-        class="inline-block px-2 py-0.5 rounded-full border border-[var(--line)] text-[var(--text)] text-xs"
-      >{{ item }}</span>
+      <TagChip v-for="item in project.stack" :key="item">{{ item }}</TagChip>
     </div>
     <p class="text-[var(--text-muted)]">{{ project.summary }}</p>
     <NuxtLink :to="`/work/${project.slug}`" class="inline-block text-[var(--accent)] hover:underline">

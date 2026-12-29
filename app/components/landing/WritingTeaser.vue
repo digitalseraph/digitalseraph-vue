@@ -9,7 +9,7 @@ const posts = await useRecentPosts();
 </script>
 
 <template>
-  <SectionReveal v-if="posts.length" class="max-w-[1280px] mx-auto px-8 py-20">
+  <SectionReveal v-if="posts.length" class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
     <div class="flex items-baseline justify-between mb-10">
       <div>
         <SectionKicker command="ls writing/" />
