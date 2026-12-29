@@ -17,7 +17,7 @@ const text = computed(() =>
       {{ text }}
     </p>
     <div class="mt-8">
-      <NuxtLink to="/about" class="font-mono text-mono-l text-[var(--accent)] hover:underline underline-offset-4">
+      <NuxtLink to="/about" class="inline-flex items-center min-h-[44px] font-mono text-mono-l text-[var(--accent)] hover:underline underline-offset-4">
         read more →
       </NuxtLink>
     </div>

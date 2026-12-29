@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from "vue";
 import SectionReveal from "~/components/primitives/SectionReveal.vue";
-import SectionKicker from "~/components/primitives/SectionKicker.vue";
+import SectionHeader from "~/components/primitives/SectionHeader.vue";
 import PauseButton from "~/components/primitives/PauseButton.vue";
 import { useReveal } from "~/composables/useReveal";
 import { useMotionStore } from "~/stores/motion";
@@ -130,13 +130,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
 
 <template>
   <SectionReveal class="max-w-[1280px] mx-auto px-6 md:px-8 py-20">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-10">
-      <div>
-        <SectionKicker command="./resume" />
-        <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
-      </div>
-      <NuxtLink to="/resume" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
-    </div>
+    <SectionHeader command="./resume" title="interactive résumé" to="/resume" link-text="launch terminal" />
 
     <div ref="rootRef" class="resume-demo rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]" :class="{ 'is-paused': isPaused }">
       <div>

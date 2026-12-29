@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onBeforeUnmount, nextTick } from "vue";
 import { useRouter } from "vue-router";
+import { isCurrentPath } from "~/utils/isCurrentPath";
 import { useThemeStore } from "~/stores/theme";
 import ThemePicker from "~/themes/default/components/ThemePicker.vue";
 
@@ -9,16 +10,17 @@ const emit = defineEmits<{ (e: "close"): void }>();
 
 const theme = useThemeStore();
 const router = useRouter();
+const route = useRoute();
 const panelRef = ref<HTMLElement | null>(null);
 const firstLinkRef = ref<HTMLAnchorElement | null>(null);
 let previousFocus: HTMLElement | null = null;
 
 const links = [
-  { label: "about", path: "/about", cmd: "cat about.md", accent: false },
-  { label: "work", path: "/work", cmd: "ls work/", accent: false },
-  { label: "résumé", path: "/resume", cmd: "./resume", accent: true },
-  { label: "writing", path: "/writing", cmd: "ls writing/", accent: false },
-  { label: "contact", path: "/contact", cmd: "contact", accent: false },
+  { label: "about", path: "/about", cmd: "cat about.md" },
+  { label: "work", path: "/work", cmd: "ls work/" },
+  { label: "résumé", path: "/resume", cmd: "./resume" },
+  { label: "writing", path: "/writing", cmd: "ls writing/" },
+  { label: "contact", path: "/contact", cmd: "contact" },
 ];
 
 function close() {
@@ -98,7 +100,7 @@ onBeforeUnmount(() => {
         <span class="text-[var(--text-dim)]">~/digitalseraph.com</span>
         <button
           type="button"
-          class="text-[var(--accent)] hover:underline underline-offset-4 py-1.5 px-2 min-h-[24px]"
+          class="text-[var(--accent)] hover:underline underline-offset-4 px-2 min-h-[44px]"
           aria-label="Close navigation"
           @click="close"
         >$ exit</button>
@@ -110,13 +112,13 @@ onBeforeUnmount(() => {
             <NuxtLink
               :ref="(el: any) => { if (i === 0) firstLinkRef = el?.$el ?? el; }"
               :to="link.path"
+              :aria-current="isCurrentPath(route.path, link.path) ? 'page' : undefined"
               class="block group"
               @click="close"
             >
               <span class="block text-[var(--text-dim)] text-sm tracking-[0.2em] uppercase mb-1">$ {{ link.cmd }}</span>
               <span
-                class="block font-display text-4xl font-semibold tracking-[-0.02em] transition-colors"
-                :class="link.accent ? 'text-[var(--accent)]' : 'text-[var(--text)] group-hover:text-[var(--accent)]'"
+                class="block font-display text-4xl font-semibold tracking-[-0.02em] transition-colors text-[var(--text)] group-hover:text-[var(--accent)] group-aria-[current=page]:text-[var(--accent)] group-aria-[current=page]:underline underline-offset-8 decoration-2"
               >{{ link.label }}</span>
             </NuxtLink>
           </li>
@@ -126,13 +128,13 @@ onBeforeUnmount(() => {
       <div class="px-6 py-6 border-t border-[var(--line)] flex items-center justify-between font-mono text-mono">
         <a
           href="mailto:hello@digitalseraph.com"
-          class="text-[var(--text-muted)] hover:text-[var(--accent)] py-1.5 min-h-[24px]"
+          class="inline-flex items-center text-[var(--text-muted)] hover:text-[var(--accent)] min-h-[44px]"
         >hello@digitalseraph.com</a>
         <div class="flex items-center gap-3">
           <ThemePicker placement="up" @picked="close" />
           <button
             type="button"
-            class="text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors py-1.5 px-2 min-h-[24px]"
+            class="text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors px-2 min-h-[44px]"
             :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
             @click="theme.toggle()"
           >

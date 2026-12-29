@@ -55,14 +55,14 @@ function go(to: string) {
         </span>
       </p>
 
-      <div class="flex flex-wrap gap-6 font-mono text-mono">
+      <div class="flex flex-wrap gap-x-6 font-mono text-mono">
         <button
           type="button"
-          class="text-[var(--accent)] hover:underline underline-offset-4"
+          class="inline-flex items-center min-h-[44px] text-[var(--accent)] hover:underline underline-offset-4"
           @click="go('/')"
         >→ cd ~</button>
-        <NuxtLink to="/resume" class="text-[var(--accent)] hover:underline underline-offset-4" @click="onLinkClick($event, '/resume')">→ launch résumé terminal</NuxtLink>
-        <NuxtLink to="/work" class="text-[var(--accent)] hover:underline underline-offset-4" @click="onLinkClick($event, '/work')">→ selected work</NuxtLink>
+        <NuxtLink to="/resume" class="inline-flex items-center min-h-[44px] text-[var(--accent)] hover:underline underline-offset-4" @click="onLinkClick($event, '/resume')">→ launch résumé terminal</NuxtLink>
+        <NuxtLink to="/work" class="inline-flex items-center min-h-[44px] text-[var(--accent)] hover:underline underline-offset-4" @click="onLinkClick($event, '/work')">→ selected work</NuxtLink>
       </div>
     </div>
   </main>

@@ -79,8 +79,8 @@ function onOptionKey(e: KeyboardEvent, index: number, id: ThemeId | null) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
+  min-width: 32px;
+  min-height: 44px;
   padding: 0 0.25rem;
   color: var(--text-dim);
   transition: color 120ms ease-out, transform 120ms ease-out;

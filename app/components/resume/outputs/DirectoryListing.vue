@@ -14,7 +14,7 @@ defineProps<{ items: DirEntry[] }>();
       <NuxtLink
         v-if="item.link"
         :to="item.link"
-        class="hover:underline"
+        class="inline-block py-0.5 hover:underline"
         :class="item.kind === 'dir' ? 'text-[var(--accent)]' : 'text-[var(--text)]'"
       >{{ item.name }}</NuxtLink>
       <span

@@ -6,8 +6,3 @@ export const LT_NAV = [
   { label: "About", to: "/about" },
   { label: "Contact", to: "/contact" },
 ] as const;
-
-/** A nav link is current on its own page and on pages beneath it (/work/01-jump marks Work). */
-export function isCurrent(path: string, to: string): boolean {
-  return path === to || path.startsWith(`${to}/`);
-}
