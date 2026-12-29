@@ -296,6 +296,7 @@ test("preview is the publish renderer: HTML is text, no javascript: links, and b
   expect(body.type).toBe("minimark");
   expect(body.value[0]).toEqual(["p", {}, `Hi ${html} `, ["a", expect.not.objectContaining({ href: expect.anything() }), "x"]]);
   expect((await api.post("preview", { bodyMd: 1 })).status()).toBe(400);
+  expect((await api.post("preview", { bodyMd: "x".repeat(200_001) })).status()).toBe(400);
 });
 
 test("preview answers 422 on bodyMd for Markdown that cannot render, and a leading rule renders", async () => {

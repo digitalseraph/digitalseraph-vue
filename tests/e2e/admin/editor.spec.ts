@@ -19,8 +19,16 @@ async function visitorPage(browser: Browser, baseURL: string) {
 
 test("create a post, write, see Saved, publish, and it is live", async ({ baseURL, browser, items, page, request }) => {
   const slug = "2099-04-01-e2e-publish";
-  await items.createPost(slug, "First words");
-  await openEditor(page, `writing/${slug}`);
+  await items.deleteAfter(`writing/${slug}`);
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "New post" }).click();
+  const dialog = page.getByRole("dialog", { name: "New post" });
+  await dialog.getByLabel("Title").fill("First words");
+  await expect(dialog.getByLabel("Slug")).toHaveValue(/^\d{4}-\d{2}-\d{2}-first-words$/);
+  await dialog.getByLabel("Slug").fill(slug);
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/writing/${slug}$`));
+  await expect(text(page)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("First words");
   // A new post has no excerpt yet, which is why it cannot be published.
   await expect(page.getByText("Must not be empty")).toBeVisible();
@@ -231,7 +239,7 @@ test("an edit that cannot be saved is not lost by a link, the Back button or a s
   await items.createValidPost(slug, "Leave");
   await page.goto("/admin");
   await expect(page.getByRole("heading", { level: 1, name: "Content" })).toBeVisible();
-  await page.getByRole("link", { name: "Resume" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Resume" }).click();
   await expect(saveState(page)).toHaveText("Saved");
   // Inside the app, so that Back is a route change and not a page load.
   await page.evaluate((path) => {

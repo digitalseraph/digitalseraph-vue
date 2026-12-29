@@ -41,15 +41,15 @@ function onClose() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="admin-confirm" :aria-labelledby="`${id}-title`" :aria-describedby="`${id}-message`" @close="onClose">
+  <dialog ref="dialog" class="admin-dialog" :aria-labelledby="`${id}-title`" :aria-describedby="`${id}-message`" @close="onClose">
     <form @submit.prevent="confirm">
       <h2 :id="`${id}-title`">{{ title }}</h2>
-      <p :id="`${id}-message`">{{ message }}</p>
-      <div v-if="typeToConfirm" class="admin-confirm__typed">
+      <p :id="`${id}-message`" class="admin-dialog__note">{{ message }}</p>
+      <div v-if="typeToConfirm" class="admin-dialog__field">
         <label :for="`${id}-typed`">Type <strong>{{ typeToConfirm }}</strong> to confirm</label>
         <input :id="`${id}-typed`" v-model="typed" class="admin-input" autocomplete="off" autocapitalize="off" spellcheck="false" >
       </div>
-      <div class="admin-confirm__buttons">
+      <div class="admin-dialog__buttons">
         <button ref="cancelButton" type="button" class="admin-button" @click="dialog?.close()">Cancel</button>
         <button type="submit" class="admin-button admin-button--danger" :disabled="!canConfirm">{{ action }}</button>
       </div>

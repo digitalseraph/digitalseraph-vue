@@ -7,6 +7,7 @@
 @import "./admin-editor.css";
 @import "./admin-preview.css";
 @import "./admin-item.css";
+@import "./admin-lists.css";
 
 :root[data-admin] {
   --admin-bg: var(--canvas);
@@ -158,6 +159,8 @@
 .admin-main h1,
 .admin-main h2 {
   font-family: var(--font-display);
+  /* A title can be one long word. */
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .admin-main h1 {

@@ -404,3 +404,102 @@ describe("unmounting", () => {
     expect(values()).toEqual(["a"]);
   });
 });
+
+describe("a pause", () => {
+  it("starts no save, not even for an edit, a flush or the end of the page", async () => {
+    const { state, schedule, flush, pause } = start();
+    schedule("a");
+    await pause();
+    await wait(10_000);
+    schedule("ab");
+    await wait(10_000);
+    expect(await flush()).toBe(false);
+    scope.stop();
+    await settle();
+    expect(values()).toEqual([]);
+    expect(state.value).toBe("unsaved");
+  });
+
+  it("ends the running save first, and starts none after it", async () => {
+    const { schedule, pause } = start();
+    schedule("a");
+    await wait();
+    schedule("ab");
+    await wait();
+    const paused = vi.fn();
+    void pause().then(paused);
+    await wait(10_000);
+    expect(paused).not.toHaveBeenCalled();
+    await answer(0, "saved");
+    expect(paused).toHaveBeenCalledOnce();
+    await wait(10_000);
+    expect(values()).toEqual(["a"]);
+  });
+
+  it.each([offline, "conflict"] as const)("ends too when the running save ends with %s", async (outcome) => {
+    const { schedule, pause } = start();
+    schedule("a");
+    await wait();
+    const paused = pause();
+    await answer(0, outcome);
+    await expect(paused).resolves.toBeUndefined();
+  });
+
+  it("does not keep a flush waiting that runs already", async () => {
+    const { schedule, flush, pause } = start();
+    schedule("a");
+    const flushed = flush();
+    await settle();
+    schedule("ab");
+    void pause();
+    await answer(0, "saved");
+    expect(await flushed).toBe(false);
+    expect(values()).toEqual(["a"]);
+  });
+
+  it("asks nothing when the page closes, until it is over", async () => {
+    const { schedule, pause, resume } = start();
+    schedule("a");
+    expect(asksBeforeLeaving()).toBe(true);
+    await pause();
+    expect(asksBeforeLeaving()).toBe(false);
+    resume();
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+
+  it("saves what was left after it, and works as before", async () => {
+    const { state, schedule, pause, resume } = start();
+    schedule("a");
+    await pause();
+    schedule("ab");
+    resume();
+    await wait();
+    expect(values()).toEqual(["ab"]);
+    await answer(0, "saved");
+    expect(state.value).toBe("saved");
+    schedule("abc");
+    await wait();
+    expect(values()).toEqual(["ab", "abc"]);
+  });
+
+  it("sends nothing after it when all is saved", async () => {
+    const { schedule, pause, resume } = start();
+    schedule("a");
+    await wait();
+    await answer(0, "saved");
+    await pause();
+    resume();
+    await wait(10_000);
+    expect(values()).toEqual(["a"]);
+  });
+
+  it("saves at once after it when the page is gone by then", async () => {
+    const { schedule, pause, resume } = start();
+    schedule("a");
+    await pause();
+    scope.stop();
+    resume();
+    await settle();
+    expect(values()).toEqual(["a"]);
+  });
+});

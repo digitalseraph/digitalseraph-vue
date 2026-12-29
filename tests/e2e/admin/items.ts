@@ -5,10 +5,17 @@ import { signIn } from "./session";
 /** Reads and writes items through the API, to prepare a test and to put things back after it. */
 function itemsApi({ request }: BrowserContext, csrf: string, origin: string) {
   const headers = { "x-csrf-token": csrf, origin };
-  const slugs: string[] = [];
+  const paths: string[] = [];
 
   const get = async (path: string): Promise<EditableItem> => (await request.get(`/api/admin/items/${path}`)).json();
-  const remove = (slug: string) => request.delete(`/api/admin/items/writing/${slug}`, { headers });
+  const remove = (path: string) => request.delete(`/api/admin/items/${path}`, { headers });
+
+  /** For an item that the test creates in the page: it is deleted after the test, also when that fails half way. */
+  async function deleteAfter(path: string): Promise<void> {
+    // Left behind when an earlier run stopped.
+    await remove(path);
+    paths.push(path);
+  }
 
   async function saveDraft(path: string, data: Record<string, unknown>, bodyMd?: string): Promise<EditableItem> {
     const { draftUpdatedAt, publishedAt } = await get(path);
@@ -30,11 +37,11 @@ function itemsApi({ request }: BrowserContext, csrf: string, origin: string) {
     get,
     saveDraft,
     publish,
+    remove,
+    deleteAfter,
     /** A new post as the admin creates it, with an empty excerpt. It is deleted after the test. */
     async createPost(slug: string, title: string): Promise<void> {
-      // Left behind when an earlier run stopped half way.
-      await remove(slug);
-      slugs.push(slug);
+      await deleteAfter(`writing/${slug}`);
       expect((await request.post(`/api/admin/items/writing/${slug}`, { headers, data: { title } })).status()).toBe(201);
     },
     /** A post with valid fields. */
@@ -52,8 +59,8 @@ function itemsApi({ request }: BrowserContext, csrf: string, origin: string) {
         await request.delete(`/api/admin/draft/${path}?base=${now.draftUpdatedAt}`, { headers });
       }
     },
-    async removePosts(): Promise<void> {
-      for (const slug of slugs) await remove(slug);
+    async removeAll(): Promise<void> {
+      for (const path of paths) await remove(path);
     },
   };
 }
@@ -69,7 +76,7 @@ export const test = base.extend<{ items: ReturnType<typeof itemsApi> }>({
       const { csrf } = await signIn(context, baseURL!);
       const items = itemsApi(context, csrf, baseURL!);
       await use(items);
-      await items.removePosts();
+      await items.removeAll();
     },
     { auto: true },
   ],

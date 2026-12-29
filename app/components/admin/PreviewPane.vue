@@ -129,6 +129,6 @@ const failureText = computed(() => {
       <p v-if="error" class="admin-preview__problem">{{ error }}</p>
       <p v-if="failureText" class="admin-preview__problem">{{ failureText }}</p>
     </div>
-    <iframe v-show="hasPage" ref="frame" class="admin-preview__frame" src="/admin/preview" title="Preview" />
+    <iframe ref="frame" :hidden="!hasPage" class="admin-preview__frame" src="/admin/preview" title="Preview" />
   </section>
 </template>

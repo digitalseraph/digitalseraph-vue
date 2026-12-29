@@ -63,6 +63,13 @@ test("signed in, /api/admin/session answers with the login and the CSRF token", 
   expectPrivate(res);
 });
 
+test("a page rendered on the server carries no session", async ({ baseURL, context }) => {
+  const { csrf } = await signIn(context, baseURL!);
+  const html = await (await context.request.get("/admin/auth/nope", { headers: { accept: "text/html" } })).text();
+  expect(html).toContain("admin-session");
+  expect(html).not.toContain(csrf);
+});
+
 // The router, the route rules and the guard each read the path their own way: none of these may
 // get the admin's page without a session.
 for (const path of [

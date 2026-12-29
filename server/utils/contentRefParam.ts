@@ -1,6 +1,6 @@
 import { createError, getRouterParam, type H3Event } from "h3";
+import { SLUG_PATTERN } from "../../shared/itemRules";
 import type { ContentRef } from "../../shared/types/content";
-import { SLUG_PATTERN } from "./slugParam";
 
 const SINGLETONS = ["about", "site", "resume"] as const;
 

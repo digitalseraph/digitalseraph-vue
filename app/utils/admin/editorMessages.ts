@@ -51,6 +51,21 @@ export function discardFailure(status: number | undefined): string {
 
 export const DISCARD_UNSAVED = "Not discarded: your last changes are not saved.";
 
+/** Why a delete failed, from the status of its answer. */
+export function deleteFailure(status: number | undefined): string {
+  if (status === undefined) return `${NO_ANSWER} The item may or may not be deleted: reload the page to see.`;
+  if (status === 401) return `Not deleted. ${SESSION_ENDED}`;
+  return "Not deleted. Try again.";
+}
+
+/** What the author loses with a delete. */
+export function deleteLoss({ hasDraft, isPublished }: { hasDraft: boolean; isPublished: boolean }): string {
+  const lost = isPublished
+    ? `Its public page goes away${hasDraft ? ", and the draft with your unpublished changes is lost" : ""}.`
+    : "The draft is lost. It was never published.";
+  return `${lost} You cannot undo this.`;
+}
+
 /** Why Publish is held. */
 export const HOLD = {
   invalid: "Some fields need a correction before you can publish.",

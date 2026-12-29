@@ -13,7 +13,8 @@ import type {
 } from "#shared/types/admin";
 import type { ContentRef, MinimarkBody } from "#shared/types/content";
 
-type ItemType = Extract<ContentRef, { slug: string }>["type"];
+/** What has a list, and can be created and deleted. */
+export type ItemType = Extract<ContentRef, { slug: string }>["type"];
 type Write = {
   method: "POST" | "PUT" | "DELETE";
   body?: Blob | Record<string, unknown>;

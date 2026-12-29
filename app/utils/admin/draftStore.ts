@@ -1,6 +1,6 @@
 import { ref } from "vue";
-import type { EditableItem, Issue } from "#shared/types/admin";
-import type { AdminApi } from "~/composables/useAdminApi";
+import type { DeleteResponse, EditableItem, Issue } from "#shared/types/admin";
+import { statusOf, type AdminApi } from "~/composables/useAdminApi";
 
 export type DraftEdit = { data: Record<string, unknown>; bodyMd?: string };
 export type StoreAnswer = { ok: true; issues: Issue[] } | { ok: false; reason: "conflict" | "not-found" };
@@ -70,7 +70,21 @@ export function createDraftStore(item: EditableItem, api: AdminApi) {
 
   const discard = () => api.discard(item.ref, stamps.base);
 
-  return { hasDraft, isPublished, save, publish, discard };
+  /**
+   * Deletes the item, whichever version it has. An item that is gone already is no failure, but then nothing is known
+   * about the cache.
+   */
+  async function remove(): Promise<DeleteResponse["purge"]> {
+    if (!("slug" in item.ref)) throw new Error("Only a project or a post can be deleted.");
+    try {
+      return (await api.remove(item.ref.type, item.ref.slug)).purge;
+    } catch (error) {
+      if (statusOf(error) === 404) return null;
+      throw error;
+    }
+  }
+
+  return { hasDraft, isPublished, isDeletable: "slug" in item.ref, save, publish, discard, remove };
 }
 
 export type DraftStore = ReturnType<typeof createDraftStore>;

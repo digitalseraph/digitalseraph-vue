@@ -1,8 +1,8 @@
 import { computed, ref, type Ref } from "vue";
-import type { Issue, PublishResponse } from "#shared/types/admin";
+import type { Issue } from "#shared/types/admin";
 import { statusOf, type PublishFailure } from "~/composables/useAdminApi";
 import type { AutosaveState } from "~/composables/useAutosave";
-import type { DraftStore } from "~/utils/admin/draftStore";
+import { useItemDeletion, type DeletionContext } from "~/composables/useItemDeletion";
 import {
   CHANGED_ELSEWHERE,
   DISCARD_UNSAVED,
@@ -14,21 +14,37 @@ import {
 } from "~/utils/admin/editorMessages";
 import { hasUploadPlaceholder } from "~/utils/admin/imageInsert";
 
-interface DraftContext {
-  store: DraftStore;
+interface DraftContext extends DeletionContext {
   state: Readonly<Ref<AutosaveState>>;
   isStale: Ref<boolean>;
   bodyMd: Readonly<Ref<string>>;
-  uploads: Readonly<Ref<number>>;
   valid: Readonly<Ref<boolean>>;
   flush: () => Promise<boolean>;
   issuesOfNow: () => (found: Issue[]) => void;
 }
 
-/** What may be done now. */
-function useHolds({ store, state, bodyMd, uploads, valid }: DraftContext) {
-  /** "Publish" or "discard" while it runs. */
-  const busy = ref<"publish" | "discard" | null>(null);
+type Action = "publish" | "discard" | "delete";
+
+/** The action that runs, or the outcome of the last one. */
+function useRun() {
+  const busy = ref<Action | null>(null);
+  /** Why the last action did not happen. */
+  const problem = ref<string | null>(null);
+  /** When the last publish happened. */
+  const publishedAt = ref<number | null>(null);
+
+  function start(action: Action): void {
+    busy.value = action;
+    problem.value = null;
+    publishedAt.value = null;
+  }
+  return { busy, problem, publishedAt, start };
+}
+type Run = ReturnType<typeof useRun>;
+
+/** Saves first, and does not go on when that fails. */
+function usePublish(context: DraftContext, { busy, problem, publishedAt, start }: Run) {
+  const { store, state, bodyMd, uploads, valid, isStale, flush, issuesOfNow, reportCache } = context;
   const publishHold = computed(() => {
     if (state.value === "conflict") return CHANGED_ELSEWHERE;
     if (!valid.value) return HOLD.invalid;
@@ -37,26 +53,6 @@ function useHolds({ store, state, bodyMd, uploads, valid }: DraftContext) {
     return store.hasDraft.value || state.value !== "saved" ? null : HOLD.nothing;
   });
   const canPublish = computed(() => !busy.value && !publishHold.value);
-  const hasDiscard = computed(() => store.hasDraft.value && store.isPublished.value);
-  const canDiscard = computed(
-    () => hasDiscard.value && !busy.value && state.value !== "conflict" && uploads.value === 0,
-  );
-  return { busy, publishHold, canPublish, hasDiscard, canDiscard };
-}
-
-/** Publish and discard. Both save first, and neither goes on when that fails. */
-export function useDraftActions(context: DraftContext) {
-  const { store, isStale, flush, issuesOfNow } = context;
-  const { busy, ...holds } = useHolds(context);
-  /** Why the last publish or discard did not happen. */
-  const problem = ref<string | null>(null);
-  const published = ref<{ at: number; purge: PublishResponse["purge"] } | null>(null);
-
-  function start(action: "publish" | "discard"): void {
-    busy.value = action;
-    problem.value = null;
-    published.value = null;
-  }
 
   function refuse(failure: PublishFailure, showIssues: (found: Issue[]) => void): void {
     if (failure.reason === "conflict") isStale.value = true;
@@ -68,19 +64,35 @@ export function useDraftActions(context: DraftContext) {
     const showIssues = issuesOfNow();
     // The error is not kept: only that no answer came.
     const result = await store.publish().catch(() => null);
-    if (!result) problem.value = PUBLISH_UNKNOWN;
-    else if (result.ok) published.value = { at: result.publishedAt, purge: result.purge };
-    else refuse(result, showIssues);
+    if (!result) {
+      problem.value = PUBLISH_UNKNOWN;
+    } else if (result.ok) {
+      publishedAt.value = result.publishedAt;
+      // Here and not in the editor, which can be gone by now.
+      reportCache("Published", result.purge);
+    } else {
+      refuse(result, showIssues);
+    }
   }
 
   async function publish(): Promise<void> {
-    if (!holds.canPublish.value) return;
+    if (!canPublish.value) return;
     start("publish");
     if (!(await flush())) problem.value = PUBLISH_UNSAVED;
     // Asked again, because of what was typed or dropped while it saved.
-    else if (!holds.publishHold.value) await sendPublish();
+    else if (!publishHold.value) await sendPublish();
     busy.value = null;
   }
+
+  return { publishHold, canPublish, publish };
+}
+
+/** Saves first, and does not go on when that fails. */
+function useDiscard({ store, state, uploads, isStale, flush }: DraftContext, { busy, problem, start }: Run) {
+  const hasDiscard = computed(() => store.hasDraft.value && store.isPublished.value);
+  const canDiscard = computed(
+    () => hasDiscard.value && !busy.value && state.value !== "conflict" && uploads.value === 0,
+  );
 
   /** The reason why the draft is still there, or null when it is gone. */
   async function sendDiscard(): Promise<{ problem: string | null } | null> {
@@ -96,7 +108,7 @@ export function useDraftActions(context: DraftContext) {
 
   /** True when the draft is gone. The page then loads the item again, and this editor stays busy until it goes. */
   async function discard(): Promise<boolean> {
-    if (!holds.canDiscard.value) return false;
+    if (!canDiscard.value) return false;
     start("discard");
     const failure = await sendDiscard();
     if (!failure) return true;
@@ -105,5 +117,19 @@ export function useDraftActions(context: DraftContext) {
     return false;
   }
 
-  return { ...holds, busy, problem, published, publish, discard };
+  return { hasDiscard, canDiscard, discard };
+}
+
+/** Publish, discard and delete. One runs at a time. */
+export function useDraftActions(context: DraftContext) {
+  const run = useRun();
+  const { busy, problem, publishedAt } = run;
+  return {
+    ...usePublish(context, run),
+    ...useDiscard(context, run),
+    ...useItemDeletion(context, run),
+    busy,
+    problem,
+    publishedAt,
+  };
 }

@@ -74,6 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   wrapper.unmount();
+  clearNuxtState();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -309,6 +310,141 @@ describe("discarding", () => {
     await flushPromises();
     expect(wrapper.get(".admin-item").attributes()).not.toHaveProperty("inert");
     expect(alerts()).toContain("The draft was not discarded. Try again.");
+  });
+});
+
+describe("deleting", () => {
+  const path = () => useRouter().currentRoute.value.path;
+  // The first change to a page loads its code.
+  const atTheList = () => vi.waitFor(() => expect(path()).toBe("/admin"));
+  const confirmButton = () => wrapper.findAll("dialog button").find((b) => b.text() === "Delete")!;
+  /** Opens the question, types the slug and confirms. */
+  async function confirmDelete() {
+    await press("Delete");
+    await wrapper.get("dialog input").setValue("a-post");
+    await wrapper.get("dialog form").trigger("submit");
+    await flushPromises();
+  }
+  const inert = () => "inert" in wrapper.get(".admin-item").attributes();
+  let confirm: ReturnType<typeof vi.fn<() => boolean>>;
+  beforeEach(() => {
+    confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+  });
+
+  it("delete needs the slug typed", async () => {
+    await open(draftOf());
+    await press("Delete");
+    const dialog = wrapper.get("dialog");
+    expect(dialog.get("h2").text()).toBe("Delete this post?");
+    expect(confirmButton().attributes()).toHaveProperty("disabled");
+    await dialog.get("input").setValue("a-pos");
+    await dialog.get("form").trigger("submit");
+    expect(server.order()).not.toContain("remove");
+    await dialog.get("input").setValue("a-post");
+    expect(confirmButton().attributes()).not.toHaveProperty("disabled");
+    await dialog.get("form").trigger("submit");
+    await flushPromises();
+    expect(server.stored()).toBeNull();
+    await atTheList();
+  });
+
+  it.each([
+    ["a new project", newPostOf({ ref: { type: "work", slug: "a-post" } }), "Delete this project?", /^The draft is lost\. It was never published\./],
+    ["a published post", itemOf(), "Delete this post?", /^Its public page goes away\./],
+    ["a published post with a draft", draftOf(), "Delete this post?", /public page goes away, and the draft with your unpublished changes is lost/],
+  ])("says what is lost with %s", async (_name, item, title, message) => {
+    await open(item);
+    await press("Delete");
+    expect(wrapper.get("dialog h2").text()).toBe(title);
+    expect(wrapper.get("dialog p").text()).toMatch(message);
+  });
+
+  it("counts an edit that is not saved yet as something to lose", async () => {
+    await open();
+    await type("New");
+    await press("Delete");
+    expect(wrapper.get("dialog p").text()).toContain("unpublished changes");
+  });
+
+  it.each(["about", "resume", "site"] as const)("is not there for %s", async (name) => {
+    await open(itemOf({ ref: { type: name }, bodyMd: name === "about" ? "" : null, data: {} }));
+    expect(button("Delete")).toBeUndefined();
+  });
+
+  it("does nothing when the author changes their mind", async () => {
+    await open();
+    (button("Delete")!.element as HTMLElement).focus();
+    await press("Delete");
+    await wrapper.findAll("dialog button")[0]!.trigger("click");
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    expect(document.activeElement).toBe(button("Delete")!.element);
+    expect(server.order()).not.toContain("remove");
+  });
+
+  it("works with an invalid form", async () => {
+    await open(newPostOf({ data: { ...DATA, excerpt: "" } }));
+    expect(isDisabled("Publish")).toBe(true);
+    await confirmDelete();
+    await atTheList();
+  });
+
+  it("is held while a publish runs", async () => {
+    await open(draftOf());
+    const arrive = server.hold("publish");
+    await press("Publish");
+    expect(isDisabled("Delete")).toBe(true);
+    await press("Delete");
+    expect(wrapper.find("dialog").exists()).toBe(false);
+    arrive();
+    await flushPromises();
+    expect(isDisabled("Delete")).toBe(false);
+  });
+
+  it("lets nothing be typed or asked from the confirmation on, and saves nothing", async () => {
+    await open();
+    await type("Unsaved");
+    const arrive = server.hold("remove");
+    await confirmDelete();
+    expect(inert()).toBe(true);
+    expect(button("Deleting")!.attributes("aria-disabled")).toBe("true");
+    arrive();
+    await flushPromises();
+    await atTheList();
+    expect(inert()).toBe(true);
+    wrapper.unmount();
+    await flushPromises();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(server.order()).not.toContain("saveDraft");
+  });
+
+  it("goes to the content list also when the author went elsewhere meanwhile", async () => {
+    await open();
+    const arrive = server.hold("remove");
+    await confirmDelete();
+    const going = useRouter().push("/admin/resume");
+    arrive();
+    await going;
+    await flushPromises();
+    await atTheList();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("works again after a failure, with every edit still there and saved", async () => {
+    await open();
+    await type("Unsaved");
+    server.next("remove", 500);
+    await confirmDelete();
+    expect(alerts()).toContain("Not deleted. Try again.");
+    expect(wrapper.html()).not.toContain(SECRET);
+    expect(path()).toBe("/admin/about");
+    expect(inert()).toBe(false);
+    expect(text().props("modelValue")).toBe("Unsaved");
+    await type("Unsaved, then more");
+    await vi.waitFor(() => expect(server.stored()).toMatchObject({ bodyMd: "Unsaved, then more" }), 2000);
+    expect(status()).toBe("Saved");
+    await confirmDelete();
+    expect(server.stored()).toBeNull();
   });
 });
 

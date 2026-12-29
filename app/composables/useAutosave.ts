@@ -19,10 +19,17 @@ export interface Autosave<T> {
   schedule(value: T): void;
   /** Saves what is waiting now. True only when everything is saved, edits made in the meantime included. */
   flush(): Promise<boolean>;
+  /**
+   * Starts no save until `resume()`, and resolves when the running one has ended, however it ended. Edits are kept
+   * meanwhile, and nothing asks before the page closes.
+   */
+  pause(): Promise<void>;
+  /** Saves again, first what was not stored before or during the pause. */
+  resume(): void;
 }
 
 /** Holds the latest edit until it is stored, and saves one edit at a time. */
-function createSaveQueue<T>(save: Save<T>, state: Ref<AutosaveState>) {
+function createSaveQueue<T>(save: Save<T>, state: Ref<AutosaveState>, isPaused: Readonly<Ref<boolean>>) {
   let latest: Edit<T> | null = null;
   /** The edit to save next; an edit still waiting for its delay is `latest` only. */
   let due: Edit<T> | null = null;
@@ -59,9 +66,9 @@ function createSaveQueue<T>(save: Save<T>, state: Ref<AutosaveState>) {
       latest = { value };
       state.value = "unsaved";
     },
-    /** Saves the latest edit, after the running save if there is one. Never rejects. */
+    /** Saves the latest edit, after the running save if there is one. In a pause, only the running save ends. Never rejects. */
     run(): Promise<void> {
-      due = latest;
+      due = isPaused.value ? null : latest;
       if (due) running ??= saveDue();
       return running ?? Promise.resolve();
     },
@@ -74,7 +81,8 @@ function createSaveQueue<T>(save: Save<T>, state: Ref<AutosaveState>) {
  */
 export function useAutosave<T>(save: Save<T>, opts: { delayMs?: number } = {}): Autosave<T> {
   const state = ref<AutosaveState>("saved");
-  const queue = createSaveQueue(save, state);
+  const isPaused = ref(false);
+  const queue = createSaveQueue(save, state, isPaused);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isDisposed = false;
 
@@ -83,27 +91,41 @@ export function useAutosave<T>(save: Save<T>, opts: { delayMs?: number } = {}): 
     return queue.run();
   }
 
-  function schedule(value: T): void {
-    if (state.value === "conflict") return;
-    queue.put(value);
+  function saveLater(): void {
     clearTimeout(timer);
     // With its owner gone there is no later.
     if (isDisposed) void saveNow();
     else timer = setTimeout(saveNow, opts.delayMs ?? AUTOSAVE_DELAY_MS);
   }
 
+  function schedule(value: T): void {
+    if (state.value === "conflict") return;
+    queue.put(value);
+    saveLater();
+  }
+
   async function flush(): Promise<boolean> {
     do await saveNow();
-    while (state.value === "unsaved");
+    while (state.value === "unsaved" && !isPaused.value);
     return state.value === "saved";
   }
 
+  function pause(): Promise<void> {
+    isPaused.value = true;
+    return saveNow();
+  }
+
+  function resume(): void {
+    isPaused.value = false;
+    saveLater();
+  }
+
   // A conflict counts as unsaved too: its edits are only on this page.
-  useUnloadQuestion(() => state.value !== "saved");
+  useUnloadQuestion(() => state.value !== "saved" && !isPaused.value);
   onScopeDispose(() => {
     isDisposed = true;
     void saveNow();
   });
 
-  return { state, schedule, flush };
+  return { state, schedule, flush, pause, resume };
 }

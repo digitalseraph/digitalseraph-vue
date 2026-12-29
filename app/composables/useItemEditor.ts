@@ -2,6 +2,7 @@ import { computed, ref, shallowRef } from "vue";
 import type { EditableItem, Issue } from "#shared/types/admin";
 import { statusOf, type AdminApi } from "~/composables/useAdminApi";
 import { useAutosave, type AutosaveState } from "~/composables/useAutosave";
+import { useCacheWarning } from "~/composables/useCacheWarning";
 import { useDraftActions } from "~/composables/useDraftActions";
 import { useUnloadQuestion } from "~/composables/useUnloadQuestion";
 import { useUploadStatus } from "~/composables/useUploadStatus";
@@ -40,7 +41,7 @@ function useDraft(item: EditableItem, store: DraftStore) {
     throw new Error(message);
   }
 
-  const autosave = useAutosave<DraftEdit>(async (edit) => {
+  const { state: saveState, schedule, flush, pause, resume } = useAutosave<DraftEdit>(async (edit) => {
     const result = await store.save(edit).catch((error: unknown) => failSave(saveFailure(statusOf(error))));
     if (!result.ok && result.reason === "not-found") failSave(DELETED_ELSEWHERE);
     saveProblem.value = null;
@@ -57,7 +58,7 @@ function useDraft(item: EditableItem, store: DraftStore) {
       bodyIssues.value = [];
     }
     latest = { data: data.value, ...(item.bodyMd !== null && { bodyMd: bodyMd.value }) };
-    autosave.schedule(latest);
+    schedule(latest);
   }
 
   /** Remembers the content of now, and gives what shows the issues a server found in it, unless it was edited since. */
@@ -71,18 +72,21 @@ function useDraft(item: EditableItem, store: DraftStore) {
     };
   }
 
-  const state = computed<AutosaveState>(() => (isStale.value ? "conflict" : autosave.state.value));
-  return { data, bodyMd, issues, bodyIssues, saveProblem, isStale, state, edit, flush: autosave.flush, issuesOfNow };
+  const state = computed<AutosaveState>(() => (isStale.value ? "conflict" : saveState.value));
+  return { data, bodyMd, issues, bodyIssues, saveProblem, isStale, state, edit, flush, pause, resume, issuesOfNow };
 }
 
-/** The editor of one loaded item: saving, publishing, discarding and leaving. Use a new one for each load. */
+/** The editor of one loaded item: saving, publishing, discarding, deleting and leaving. Use a new one for each load. */
 export function useItemEditor(item: EditableItem, api: AdminApi) {
   const store = createDraftStore(item, api);
-  const { isStale, issuesOfNow, ...draft } = useDraft(item, store);
+  const { isStale, issuesOfNow, pause, resume, ...draft } = useDraft(item, store);
   const { uploads, ...uploading } = useUploadStatus(api.upload);
   /** The form's own answer. */
   const valid = ref(false);
-  const actions = useDraftActions({ ...draft, store, isStale, issuesOfNow, uploads, valid });
+  const { report: reportCache } = useCacheWarning(api);
+  const { isDeleted, ...actions } = useDraftActions({
+    ...draft, store, isStale, issuesOfNow, uploads, valid, pause, resume, reportCache,
+  });
 
   const isPublishing = () => actions.busy.value === "publish";
   useUnloadQuestion(() => isPublishing() || uploads.value > 0);
@@ -92,10 +96,13 @@ export function useItemEditor(item: EditableItem, api: AdminApi) {
     // First, because saving waits for the publish, and its outcome shows on this page only.
     if (isPublishing() && !window.confirm(LEAVE_PUBLISHING)) return false;
     const isSaved = await draft.flush();
+    // Also one that was confirmed while this waited. When it failed, the text is there again and all of this counts.
+    if (actions.busy.value === "delete") return (await isDeleted()) || mayLeave();
     if (draft.state.value === "conflict") return window.confirm(LEAVE_CONFLICT);
     if (!isSaved) return window.confirm(LEAVE_UNSAVED);
     return uploads.value === 0 || window.confirm(LEAVE_UPLOADING);
   }
 
-  return { ...draft, ...uploading, ...actions, valid, mayLeave };
+  const { hasDraft, isPublished } = store;
+  return { ...draft, ...uploading, ...actions, hasDraft, isPublished, valid, mayLeave };
 }

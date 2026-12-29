@@ -34,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   scope.stop();
+  clearNuxtState();
   vi.useRealTimers();
   vi.restoreAllMocks();
   expect(logged).toEqual([]);
@@ -319,12 +320,11 @@ describe("why Publish is held", () => {
 describe("publishing", () => {
   it("saves first, then publishes with the stamp of that save", async () => {
     const { server, editor } = open();
-    server.purgeAnswers("failed");
     editor.edit({ bodyMd: "New" });
     await editor.publish();
     expect(server.order()).toEqual(["saveDraft", "publish"]);
     expect(server.api.publish).toHaveBeenCalledWith({ type: "writing", slug: "a-post" }, 1001);
-    expect(editor.published.value).toEqual({ at: 1002, purge: "failed" });
+    expect(editor.publishedAt.value).toBe(1002);
     expect(editor.publishHold.value).toBe("There are no changes to publish.");
     expect(editor.busy.value).toBeNull();
   });
@@ -370,7 +370,7 @@ describe("publishing", () => {
     await publishing;
     expect(server.order()).toEqual(["saveDraft", "saveDraft", "publish"]);
     expect(server.stored()).toMatchObject({ bodyMd: "One and two", hasDraft: false });
-    expect(editor.published.value).not.toBeNull();
+    expect(editor.publishedAt.value).not.toBeNull();
   });
 
   it("stops when an upload starts while it saves", async () => {
@@ -439,7 +439,7 @@ describe("publishing", () => {
     server.next("publish", "lost");
     await editor.publish();
     expect(editor.problem.value).toBe("The server did not answer. The item may or may not be published: reload the page to see.");
-    expect(editor.published.value).toBeNull();
+    expect(editor.publishedAt.value).toBeNull();
     editor.edit({ bodyMd: "After" });
     await pause();
     expect(editor.state.value).toBe("conflict");
@@ -493,7 +493,7 @@ describe("publishing", () => {
     server[change]();
     await editor.publish();
     expect(editor.problem.value).toMatch(sentence);
-    expect(editor.published.value).toBeNull();
+    expect(editor.publishedAt.value).toBeNull();
   });
 
   it("forgets the last outcome when it starts again", async () => {
@@ -508,7 +508,7 @@ describe("publishing", () => {
     expect(editor.canPublish.value).toBe(false);
     arrive();
     await settle();
-    expect(editor.published.value).not.toBeNull();
+    expect(editor.publishedAt.value).not.toBeNull();
   });
 });
 

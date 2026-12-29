@@ -5,10 +5,13 @@ import { useAdminApi } from "~/composables/useAdminApi";
 import { useThemeStore } from "~/stores/theme";
 import { THEME_PENDING_CLASS } from "~/themes/headScript";
 import { ADMIN_SECTIONS, currentSection } from "~/utils/admin/sections";
+import AdminCacheWarning from "./AdminCacheWarning.vue";
 
 const props = defineProps<{
   /** Asked before the session ends: false stays on the page. */
   beforeSignOut?: () => Promise<boolean>;
+  /** For a page that shows the cache warning in a place of its own. */
+  hidesCacheWarning?: boolean;
 }>();
 
 const theme = useThemeStore();
@@ -58,10 +61,12 @@ async function onSignOut() {
     <!-- external: the public site needs its own page load (see app.vue). -->
     <NuxtLink to="/" external class="admin-bar__name">digitalseraph</NuxtLink>
     <nav class="admin-bar__sections" aria-label="Sections">
+      <!-- No prefetch: an editor is large, and /admin works without one. -->
       <NuxtLink
         v-for="{ id, label, to } in ADMIN_SECTIONS"
         :key="id"
         :to="to"
+        :prefetch="false"
         :aria-current="id === section ? 'page' : undefined"
       >{{ label }}</NuxtLink>
     </nav>
@@ -75,6 +80,7 @@ async function onSignOut() {
     <p v-if="signOutFailed" class="admin-bar__error" role="alert">Sign out failed. Try again.</p>
   </header>
   <main id="admin-main" class="admin-main" tabindex="-1">
+    <AdminCacheWarning v-if="!hidesCacheWarning" />
     <slot />
   </main>
 </template>

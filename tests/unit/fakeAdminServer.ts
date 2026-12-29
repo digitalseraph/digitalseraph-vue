@@ -1,8 +1,9 @@
 import { vi } from "vitest";
-import type { EditableItem, Issue, PublishResponse } from "#shared/types/admin";
+import type { AdminLists, EditableItem, Issue, PublishResponse } from "#shared/types/admin";
 import type { AdminApi } from "~/composables/useAdminApi";
 
-type Method = "item" | "saveDraft" | "publish" | "discard" | "purge" | "upload" | "preview";
+type Method =
+  | "item" | "saveDraft" | "publish" | "discard" | "purge" | "upload" | "preview" | "lists" | "create" | "remove";
 /**
  * What happens to one call. "lost": the server does its part and the answer does not arrive. "offline": the
  * server never hears of it. A number is an error status.
@@ -33,10 +34,11 @@ export const newPostOf = (rest: Partial<EditableItem> = {}) =>
 
 const failure = (statusCode?: number) => Object.assign(new Error(`failed with ${SECRET}`), statusCode && { statusCode });
 
-/** Stands in for /api/admin with one item, and checks stamps as server/utils/adminRepo.ts and publish.ts do. */
+/** Stands in for /api/admin with one item and the lists, which know nothing of each other, and checks stamps as server/utils/adminRepo.ts and publish.ts do. */
 export function fakeAdminServer(start: EditableItem = itemOf()) {
   let stored: EditableItem | null = start;
   let published = start;
+  let lists: AdminLists = { work: [], writing: [] };
   let clock = 1000;
   let publishIssues: Issue[] = [];
   let draftIssues: Issue[] = [];
@@ -103,9 +105,24 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
     upload: vi.fn((file) => answer("upload", [file], () => ({ key: "k.png", url: "/media/k.png" }))),
     preview: vi.fn((md) => answer("preview", [md], () => ({ type: "minimark" as const, value: [["p", {}, md]] }))),
     session: vi.fn(),
-    lists: vi.fn(),
-    create: vi.fn(),
-    remove: vi.fn(),
+    lists: vi.fn(() => answer("lists", [], () => structuredClone(lists))),
+    create: vi.fn((type: "work" | "writing", slug: string, title: string) =>
+      answer("create", [type, slug, title], () => {
+        if (lists[type].some((item) => item.slug === slug)) throw failure(409);
+        const created = newPostOf({ ref: { type, slug }, data: { title } });
+        const { status, hasDraft, draftUpdatedAt, publishedAt } = created;
+        lists = { ...lists, [type]: [{ slug, title, date: null, status, hasDraft, draftUpdatedAt, publishedAt }, ...lists[type]] };
+        return created;
+      }),
+    ),
+    remove: vi.fn((type, slug) =>
+      answer("remove", [type, slug], () => {
+        if (!stored) throw failure(404);
+        const wasPublished = stored.status === "published";
+        stored = null;
+        return { ok: true, purge: wasPublished ? purge : null } as const;
+      }),
+    ),
     signOut: vi.fn(),
   } satisfies { [K in keyof AdminApi]: unknown };
 
@@ -117,6 +134,7 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
     /** What each save sent. */
     saves: () => api.saveDraft.mock.calls.map(([, input]) => input),
     stored: () => stored,
+    listsAre: (next: AdminLists) => void (lists = next),
     /** What happens to the next calls of a method, one after the other; null is no trouble. */
     next: (method: Method, ...list: (Fate | null)[]) => void (fates[method] = [...(fates[method] ?? []), ...list]),
     /** Holds the next call of a method on its way to the server, until the returned function runs. */

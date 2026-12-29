@@ -38,7 +38,7 @@ for (const mode of ["dark", "light"] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     // The dialog itself was looked at, its colours included.
     const seen = passes.find(({ id }) => id === "color-contrast")!.nodes.map((n) => n.target.join(" "));
-    expect(seen.some((target) => target.includes("admin-confirm") || target.includes("dialog"))).toBe(true);
+    expect(seen.some((target) => target.includes("admin-dialog") || target.includes("dialog"))).toBe(true);
   });
 }
 
@@ -112,8 +112,13 @@ test("no public page loads or prefetches the editor, zod or the admin API", asyn
   const editor = await codeOf(page, request, `/admin/writing/${SLUG}`);
   expect(ADMIN_CODE.filter((name) => editor.includes(name))).toEqual(ADMIN_CODE);
 
-  for (const path of ["/", `/writing/${SLUG}`]) {
+  for (const path of ["/", "/about", "/resume", "/work", "/work/01-jump", `/writing/${SLUG}`, "/no-such-page"]) {
     const code = await codeOf(page, request, path);
     expect(ADMIN_CODE.filter((name) => code.includes(name)), path).toEqual([]);
   }
+});
+
+test("/admin loads neither the editor nor zod", async ({ page, request }) => {
+  const code = await codeOf(page, request, "/admin");
+  expect(ADMIN_CODE.filter((name) => code.includes(name))).toEqual(["api/admin"]);
 });

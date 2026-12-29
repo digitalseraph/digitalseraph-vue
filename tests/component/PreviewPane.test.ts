@@ -42,7 +42,7 @@ async function openShown() {
   await answer({ type: "shown" });
 }
 const frame = () => wrapper.get("iframe");
-const isFrameShown = () => frame().element.style.display !== "none";
+const isFrameShown = () => !("hidden" in frame().attributes());
 const status = () => wrapper.get('[role="status"]').text();
 const select = () => wrapper.get("select");
 const mode = (name: string) => wrapper.findAll("label").find((label) => label.text() === name)!.get("input");

@@ -33,6 +33,6 @@
 
 ## Admin
 
-- The `/admin` editor is plan 2 and is not built yet. Until then, content changes go through `pnpm content:import` or D1 directly.
-- Purge the cache after any direct D1 edit or import, or visitors keep seeing the stored pages (purge steps: `docs/runbooks/content-database.md`, Backups and restore).
+- `/admin` lists, creates, edits, publishes and deletes content. A publish or a delete there purges the cache itself, and says so when that failed.
+- `pnpm content:import` and direct D1 edits still work. Purge the cache after either, or visitors keep seeing the stored pages (purge steps: `docs/runbooks/content-database.md`, Backups and restore).
 - Database, migrations, import, backups, secrets and the WAF rule: `docs/runbooks/content-database.md`.

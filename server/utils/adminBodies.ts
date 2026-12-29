@@ -1,6 +1,7 @@
 import { getQuery, readBody, setResponseStatus, type H3Event } from "h3";
 import { z } from "zod";
 import { toIssues } from "../../shared/issues";
+import { MAX_TITLE_LENGTH } from "../../shared/itemRules";
 import type { Issue } from "../../shared/types/admin";
 
 export const MAX_BODY_MD = 200_000;
@@ -19,7 +20,7 @@ export const saveDraftBodySchema = z.strictObject({
   basePublishedAt: stamp,
 });
 
-export const createBodySchema = z.strictObject({ title: z.string().min(1).max(200) });
+export const createBodySchema = z.strictObject({ title: z.string().min(1).max(MAX_TITLE_LENGTH) });
 
 export const previewBodySchema = z.strictObject({ bodyMd: z.string().max(MAX_BODY_MD) });
 

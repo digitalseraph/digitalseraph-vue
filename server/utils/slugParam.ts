@@ -1,6 +1,5 @@
 import { createError, getRouterParam, type H3Event } from "h3";
-
-export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,99}$/;
+import { SLUG_PATTERN } from "../../shared/itemRules";
 
 /** The `slug` route param; anything that is not a well-formed slug is a 404, before any query. */
 export function readSlug(event: H3Event): string {
