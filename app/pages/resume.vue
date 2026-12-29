@@ -1,11 +1,11 @@
 <script setup lang="ts">
-useSeoMeta({
-  title: "Résumé — digitalseraph",
-  ogTitle: "Résumé — digitalseraph",
-  ogDescription: "Interactive résumé terminal. Type 'help' to see all commands.",
-  ogImage: "https://digitalseraph.com/og/site.svg",
-  ogType: "website",
-  twitterCard: "summary_large_image",
+const profile = useProfile();
+
+usePageSeo({
+  title: "Résumé",
+  description: () =>
+    `The résumé of David Miller${profile.value ? `, ${profile.value.title}` : ""}: experience, skills, education and certifications.`,
+  social: "Interactive résumé terminal. Type 'help' to see all commands.",
 });
 </script>
 

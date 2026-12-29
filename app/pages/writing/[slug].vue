@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SITE_URL } from "#shared/siteUrl";
 import type { PostItem } from "#shared/types/content";
 
 const route = useRoute();
@@ -14,7 +15,6 @@ if (!post.value) {
 }
 
 useHead(() => ({
-  title: post.value ? `${post.value.title} — digitalseraph` : "digitalseraph",
   script: post.value
     ? [
         {
@@ -29,14 +29,14 @@ useHead(() => ({
             author: {
               "@type": "Person",
               name: "David Miller",
-              url: "https://digitalseraph.com",
+              url: SITE_URL,
             },
             publisher: {
               "@type": "Person",
               name: "David Miller",
-              url: "https://digitalseraph.com",
+              url: SITE_URL,
             },
-            mainEntityOfPage: `https://digitalseraph.com/writing/${(route.params as { slug: string }).slug}`,
+            mainEntityOfPage: `${SITE_URL}/writing/${(route.params as { slug: string }).slug}`,
             keywords: (post.value.tags ?? []).join(", "),
           }),
         },
@@ -44,14 +44,11 @@ useHead(() => ({
     : [],
 }));
 
-useSeoMeta({
-  title: () => post.value ? `${post.value.title} — digitalseraph` : "digitalseraph",
+usePageSeo({
+  title: () => post.value?.title ?? "Writing",
   description: () => post.value?.excerpt ?? "",
-  ogTitle: () => post.value ? `${post.value.title} — digitalseraph` : "digitalseraph",
-  ogDescription: () => post.value?.excerpt ?? "",
-  ogImage: "https://digitalseraph.com/og/writing.svg",
-  ogType: "article",
-  twitterCard: "summary_large_image",
+  image: "/og/writing.svg",
+  type: "article",
 });
 </script>
 

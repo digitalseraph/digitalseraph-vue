@@ -6,6 +6,7 @@
 - `pnpm build` - production build (Nitro `cloudflare_module`): Worker in `.output/server`, static assets in `.output/public`
 - `pnpm test:unit` — vitest
 - `pnpm test:e2e` - playwright against `wrangler dev` with a seeded local D1 in `.wrangler/e2e` (run `pnpm build` first; `E2E_PORT` changes the port)
+- `pnpm og:render` - draws the PNG of each `public/og/*.svg`; run it after changing a drawing (link previews show no SVG)
 - `pnpm e2e:serve` - migrate and seed `.wrangler/e2e`, then serve the built Worker on port 3000
 - The `admin` Playwright project runs its own Worker on `E2E_PORT + 2` (its own D1 in `.wrangler/e2e-admin`, dummy secrets from `tests/e2e/fixtures/admin.env`); `broken-d1` uses `E2E_PORT + 1`
 
@@ -29,7 +30,7 @@
 
 ## When adding a new page
 
-1. Add the route to `app/pages/`. The page loads data through `/api/content/*` with `usePageData` (once, so themes don't repeat queries and a theme switch asks for nothing), sets SEO and 404s, then renders only `<ThemedView name="…" />` with the data as props (enforced by `tests/unit/themeBoundaries.test.ts`).
+1. Add the route to `app/pages/`. The page loads data through `/api/content/*` with `usePageData` (once, so themes don't repeat queries and a theme switch asks for nothing), sets its tags with `usePageSeo` and its 404s, then renders only `<ThemedView name="…" />` with the data as props (enforced by `tests/unit/themeBoundaries.test.ts`).
 2. Add the page's view to the `default` theme in `app/themes/default/views/` and register it in `app/themes/registry.ts`. A page's view falls back to `default`, so another theme only adds the views it restyles.
 3. Register the route in `app/components/layout/TheCommandPalette.vue` `routes` array.
 4. Update `TheNavBar` if it belongs in top-level nav.

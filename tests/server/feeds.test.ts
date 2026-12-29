@@ -50,4 +50,35 @@ describe("feeds", () => {
     expect(xml).toContain("<loc>https://digitalseraph.com/about</loc>");
     expect(xml).not.toContain(DRAFT);
   });
+
+  it("sitemap.xml says when each page was last published, not today", async () => {
+    const day = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
+    await d1.prepare("UPDATE about SET published_at = ?").bind(day("2026-03-01")).run();
+    await d1.prepare("UPDATE resume SET published_at = ?").bind(day("2026-04-01")).run();
+    await d1.prepare("UPDATE work SET published_at = ?").bind(day("2026-02-01")).run();
+    await d1.prepare("UPDATE writing SET published_at = ? WHERE status = 'published'").bind(day("2026-05-01")).run();
+    // A draft's stamps must not show anywhere.
+    await d1.prepare("UPDATE writing SET published_at = ? WHERE status = 'draft'").bind(day("2026-06-01")).run();
+    const xml = (await sitemapHandler(event().e)) as string;
+    const lastmod = Object.fromEntries(
+      [...xml.matchAll(/<loc>https:\/\/digitalseraph\.com(.*?)<\/loc>(?:\s*<lastmod>(.*?)<\/lastmod>)?/g)].map(([, path, date]) => [path, date]),
+    );
+    expect(lastmod).toEqual({
+      "/": "2026-05-01", // the newest of all
+      "/about": "2026-04-01", // it shows the title and employer of the resume
+      "/resume": "2026-04-01",
+      "/work": "2026-02-01",
+      "/writing": "2026-05-01",
+      "/contact": undefined,
+      "/work/01-alpha": "2026-02-01",
+      [`/writing/${PUBLISHED}`]: "2026-05-01",
+    });
+  });
+
+  it("sitemap.xml gives no date when none is known", async () => {
+    for (const table of ["about", "resume", "work", "writing"]) await d1.prepare(`UPDATE ${table} SET published_at = NULL`).run();
+    const xml = (await sitemapHandler(event().e)) as string;
+    expect(xml).toContain("<loc>https://digitalseraph.com/work/01-alpha</loc>");
+    expect(xml).not.toContain("lastmod");
+  });
 });

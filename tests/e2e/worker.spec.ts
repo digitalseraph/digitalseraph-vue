@@ -151,3 +151,23 @@ test("the title and employer in search and social data are the resume's", async 
   const [, social] = /property="og:description" content="([^"]*)"/.exec(homeHtml)!;
   expect(social).toContain(`${resume.header.title} · 10+ years · `);
 });
+
+test("every page has its own description, its address and a picture that link previews show", async ({ request }) => {
+  const paths = ["/", "/about", "/work", "/writing", "/resume", "/contact", "/work/01-jump"];
+  const pages = await Promise.all(paths.map(async (path) => ({ path, html: await (await request.get(path)).text() })));
+  const tag = (html: string, pattern: RegExp) => pattern.exec(html)?.[1];
+  const descriptions = pages.map(({ html }) => tag(html, /<meta name="description" content="([^"]+)"/));
+  expect(new Set(descriptions).size).toBe(paths.length);
+  expect(descriptions).not.toContain(undefined);
+
+  for (const { path, html } of pages) {
+    const address = `https://digitalseraph.com${path}`;
+    expect(html.match(/<link rel="canonical"/g), path).toHaveLength(1);
+    expect(tag(html, /<link rel="canonical" href="([^"]*)"/), path).toBe(address);
+    expect(tag(html, /property="og:url" content="([^"]*)"/), path).toBe(address);
+    expect(html, path).toContain('type="application/rss+xml"');
+    const picture = new URL(tag(html, /property="og:image" content="([^"]*)"/)!);
+    const res = await request.get(picture.pathname);
+    expect([res.status(), res.headers()["content-type"]], path).toEqual([200, "image/png"]);
+  }
+});

@@ -7,5 +7,4 @@
   <text x="80" y="230" fill="#22c55e" font-family="JetBrains Mono, monospace" font-size="36">$ whoami</text>
   <text x="80" y="420" fill="#fafafa" font-family="Space Grotesk, sans-serif" font-size="160" font-weight="600" letter-spacing="-0.06em">david <tspan fill="#22c55e" font-style="italic">miller</tspan></text>
   <text x="80" y="490" fill="#a3a3a3" font-family="JetBrains Mono, monospace" font-size="22" letter-spacing="4">FULL-STACK · CLOUD · DEVOPS</text>
-  <text x="80" y="530" fill="#7a7a7a" font-family="JetBrains Mono, monospace" font-size="20">Senior Software Engineer III · Cox Communications · 10+ years</text>
 </svg>
