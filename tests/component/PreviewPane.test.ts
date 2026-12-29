@@ -131,6 +131,18 @@ describe("sending", () => {
     expect(status()).toBe("");
   });
 
+  it.each([
+    ["an unknown theme", { reason: "view", theme: "constructor" }],
+    ["no theme", { reason: "theme" }],
+    ["an unknown reason", { reason: "other", theme: "default" }],
+    ["no reason", { theme: "default" }],
+  ])("ignores a failure with %s", async (_name, fields) => {
+    await openShown();
+    await answer({ type: "failed", ...fields } as never);
+    expect(status()).toBe("");
+    expect(isFrameShown()).toBe(true);
+  });
+
   it("passes on that the author wants to save", async () => {
     await openShown();
     await answer({ type: "save" });

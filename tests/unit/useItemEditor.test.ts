@@ -240,6 +240,27 @@ describe("a save whose answer is lost", () => {
   });
 });
 
+describe("a save that reaches the server late", () => {
+  it.each([
+    ["with a draft", draftOf()],
+    ["without one", itemOf()],
+  ])("does not win over the save after it, for an item %s", async (_name, item) => {
+    const { server, editor } = open(item);
+    const arrive = server.arriveLate("saveDraft");
+    editor.edit({ bodyMd: "One" });
+    await pause();
+    expect(editor.state.value).toBe("failed");
+    editor.edit({ bodyMd: "Two" });
+    await pause();
+    arrive();
+    expect(server.stored()).toMatchObject({ bodyMd: "Two" });
+    editor.edit({ bodyMd: "Three" });
+    await pause();
+    expect(editor.state.value).toBe("saved");
+    expect(server.stored()).toMatchObject({ bodyMd: "Three" });
+  });
+});
+
 describe("a change made elsewhere", () => {
   it("is a conflict: nothing is overwritten and nothing more is sent", async () => {
     const { server, editor } = open(draftOf());
@@ -381,6 +402,21 @@ describe("publishing", () => {
     expect(editor.state.value).toBe("saved");
     expect(editor.canPublish.value).toBe(true);
     expect(server.stored()).toMatchObject({ hasDraft: true, bodyMd: "After" });
+  });
+
+  it("saves an edit with the stamps of the publish when the editor goes away during it", async () => {
+    const { server, editor } = open(draftOf());
+    const arrive = server.hold("publish");
+    void editor.publish();
+    await settle();
+    editor.edit({ bodyMd: "After" });
+    scope.stop();
+    await settle();
+    expect(server.order()).toEqual(["publish"]);
+    arrive();
+    await settle();
+    expect(server.saves()).toEqual([{ data: DATA, bodyMd: "After", base: null, basePublishedAt: 1001 }]);
+    expect(server.stored()).toMatchObject({ hasDraft: true, bodyMd: "After", publishedAt: 1001 });
   });
 
   it("still saves an edit when the publish did not get through", async () => {
@@ -576,13 +612,100 @@ describe("leaving", () => {
     expect(confirm).toHaveBeenCalledExactlyOnceWith("Your last changes are not saved. Leave without them?");
   });
 
+  const CONFLICT = "This item was changed elsewhere, and your version is only on this page. Leave without it?";
+  const PUBLISHING = "This item is still being published. If you leave now, you will not see whether it worked. Leave anyway?";
+  const UNSAVED = "Your last changes are not saved. Leave without them?";
+  /** Whether the browser asks before it closes the tab. */
+  const asksOnClose = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
   it("asks after a conflict", async () => {
     const confirm = answers(false);
     const { server, editor } = open(draftOf());
     server.saveElsewhere();
     editor.edit({ bodyMd: "Mine" });
     expect(await editor.mayLeave()).toBe(false);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(CONFLICT);
+  });
+
+  // The page says to copy the text, then to reload it, so a reload is not held up.
+  it.each(["publish", "discard"] as const)("asks after a conflict that a %s found, but not before a reload", async (action) => {
+    const confirm = answers(false);
+    const { server, editor } = open(draftOf());
+    server.saveElsewhere();
+    await editor[action]();
+    expect(editor.state.value).toBe("conflict");
+    expect(await editor.mayLeave()).toBe(false);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(CONFLICT);
+    expect(asksOnClose()).toBe(false);
+  });
+
+  it.each([true, false])("asks at once while a publish runs: %s", async (answer) => {
+    const confirm = answers(answer);
+    const { server, editor } = open(draftOf());
+    const arrive = server.hold("publish");
+    const publishing = editor.publish();
+    await settle();
+    expect(await editor.mayLeave()).toBe(answer);
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(PUBLISHING);
+    arrive();
+    await publishing;
+    expect(await editor.mayLeave()).toBe(true);
     expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("asks about a publish before it waits for an edit made since, then about that edit", async () => {
+    const confirm = answers(true);
+    const { server, editor } = open(draftOf());
+    const arrive = server.hold("publish");
+    void editor.publish();
+    await settle();
+    editor.edit({ bodyMd: "After" });
+    server.next("saveDraft", "offline");
+    const leaving = editor.mayLeave();
+    await settle();
+    expect(confirm.mock.calls).toEqual([[PUBLISHING]]);
+    arrive();
+    expect(await leaving).toBe(true);
+    expect(confirm.mock.calls).toEqual([[PUBLISHING], [UNSAVED]]);
+  });
+
+  it("saves an edit made during a publish before it goes", async () => {
+    const confirm = answers(true);
+    const { server, editor } = open(draftOf());
+    const arrive = server.hold("publish");
+    void editor.publish();
+    await settle();
+    editor.edit({ bodyMd: "After" });
+    const leaving = editor.mayLeave();
+    arrive();
+    expect(await leaving).toBe(true);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(server.stored()).toMatchObject({ bodyMd: "After" });
+  });
+
+  it("asks before the tab closes while a publish runs", async () => {
+    const { server, editor } = open(draftOf());
+    expect(asksOnClose()).toBe(false);
+    const arrive = server.hold("publish");
+    const publishing = editor.publish();
+    await settle();
+    expect(asksOnClose()).toBe(true);
+    arrive();
+    await publishing;
+    expect(asksOnClose()).toBe(false);
+  });
+
+  it("asks before the tab closes while an image uploads, though all is saved", () => {
+    const { editor } = open();
+    editor.onUploading(2);
+    expect(asksOnClose()).toBe(true);
+    editor.onUploading(1);
+    expect(asksOnClose()).toBe(true);
+    editor.onUploading(0);
+    expect(asksOnClose()).toBe(false);
+    editor.onUploading(1);
+    scope.stop();
+    expect(asksOnClose()).toBe(false);
   });
 
   it("asks while an image uploads", async () => {

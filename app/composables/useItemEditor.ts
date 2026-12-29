@@ -3,10 +3,18 @@ import type { EditableItem, Issue } from "#shared/types/admin";
 import { statusOf, type AdminApi } from "~/composables/useAdminApi";
 import { useAutosave, type AutosaveState } from "~/composables/useAutosave";
 import { useDraftActions } from "~/composables/useDraftActions";
+import { useUnloadQuestion } from "~/composables/useUnloadQuestion";
 import { useUploadStatus } from "~/composables/useUploadStatus";
 import { CONTENT_SCHEMAS } from "~/utils/admin/contentSchemas";
 import { createDraftStore, type DraftEdit, type DraftStore } from "~/utils/admin/draftStore";
-import { DELETED_ELSEWHERE, LEAVE_UNSAVED, LEAVE_UPLOADING, saveFailure } from "~/utils/admin/editorMessages";
+import {
+  DELETED_ELSEWHERE,
+  LEAVE_CONFLICT,
+  LEAVE_PUBLISHING,
+  LEAVE_UNSAVED,
+  LEAVE_UPLOADING,
+  saveFailure,
+} from "~/utils/admin/editorMessages";
 import { FIELD_HINTS, describeSchema, emptyRecord } from "~/utils/admin/schemaFields";
 
 /** An item that was never saved starts with empty fields, so the form does not ask for whole groups. */
@@ -76,9 +84,16 @@ export function useItemEditor(item: EditableItem, api: AdminApi) {
   const valid = ref(false);
   const actions = useDraftActions({ ...draft, store, isStale, issuesOfNow, uploads, valid });
 
+  const isPublishing = () => actions.busy.value === "publish";
+  useUnloadQuestion(() => isPublishing() || uploads.value > 0);
+
   /** Whether the page may go: at once when all is saved, else after a question. */
   async function mayLeave(): Promise<boolean> {
-    if (!(await draft.flush())) return window.confirm(LEAVE_UNSAVED);
+    // First, because saving waits for the publish, and its outcome shows on this page only.
+    if (isPublishing() && !window.confirm(LEAVE_PUBLISHING)) return false;
+    const isSaved = await draft.flush();
+    if (draft.state.value === "conflict") return window.confirm(LEAVE_CONFLICT);
+    if (!isSaved) return window.confirm(LEAVE_UNSAVED);
     return uploads.value === 0 || window.confirm(LEAVE_UPLOADING);
   }
 

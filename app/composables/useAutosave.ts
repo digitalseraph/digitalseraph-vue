@@ -1,4 +1,5 @@
-import { onScopeDispose, ref, watch, type Ref } from "vue";
+import { onScopeDispose, ref, type Ref } from "vue";
+import { useUnloadQuestion } from "~/composables/useUnloadQuestion";
 
 export const AUTOSAVE_DELAY_MS = 800;
 
@@ -18,22 +19,6 @@ export interface Autosave<T> {
   schedule(value: T): void;
   /** Saves what is waiting now. True only when everything is saved, edits made in the meantime included. */
   flush(): Promise<boolean>;
-}
-
-/** Asks before the page closes unless all is saved. A conflict counts too: its edits are only on this page. */
-function useLeaveQuestion(state: Ref<AutosaveState>): void {
-  // One listener per autosave, so none removes another's.
-  const askBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
-  const stopAsking = () => window.removeEventListener("beforeunload", askBeforeLeaving);
-  watch(
-    state,
-    (now) => {
-      if (now === "saved") stopAsking();
-      else window.addEventListener("beforeunload", askBeforeLeaving);
-    },
-    { flush: "sync" },
-  );
-  onScopeDispose(stopAsking);
 }
 
 /** Holds the latest edit until it is stored, and saves one edit at a time. */
@@ -113,7 +98,8 @@ export function useAutosave<T>(save: Save<T>, opts: { delayMs?: number } = {}): 
     return state.value === "saved";
   }
 
-  useLeaveQuestion(state);
+  // A conflict counts as unsaved too: its edits are only on this page.
+  useUnloadQuestion(() => state.value !== "saved");
   onScopeDispose(() => {
     isDisposed = true;
     void saveNow();

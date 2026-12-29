@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, watch } from "vue";
 import type { EditableItem } from "#shared/types/admin";
 import { useAdminApi } from "~/composables/useAdminApi";
+import type { CacheWarning } from "~/composables/useCacheWarning";
 import { useDraftPreview } from "~/composables/useDraftPreview";
 import { useItemEditor } from "~/composables/useItemEditor";
 import { useLeaveGuard } from "~/composables/useLeaveGuard";
@@ -16,7 +17,7 @@ import MarkdownEditor from "./MarkdownEditor.vue";
 import PreviewPane from "./PreviewPane.vue";
 
 /** Give each loaded item its own editor (`key`): the text field's undo and the stamps belong to one load. */
-const props = defineProps<{ item: EditableItem }>();
+const props = defineProps<{ item: EditableItem; cache: CacheWarning }>();
 const emit = defineEmits<{ discarded: [] }>();
 
 const api = useAdminApi();
@@ -34,6 +35,8 @@ const title = computed(() => itemTitle(contentRef, data.value));
 const publishedTime = computed(
   () => published.value && new Date(published.value.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
 );
+
+watch(published, (result) => result && props.cache.report(result.purge));
 
 const saveNow = () => void flush();
 useSaveShortcut(saveNow);
@@ -93,7 +96,7 @@ defineExpose({ title, state, mayLeave });
       <p v-if="saveProblem" class="admin-problem" role="alert">{{ saveProblem }}</p>
       <p v-if="problem" class="admin-problem" role="alert">{{ problem }}</p>
       <p role="status">{{ publishedTime && `Published at ${publishedTime}` }}</p>
-      <AdminCacheWarning v-if="published && published.purge !== 'ok'" done="Published" />
+      <AdminCacheWarning :cache="cache" done="Published" />
       <p v-if="publishHold" :id="`${id}-hold`">{{ publishHold }}</p>
     </div>
     <!-- aria-disabled, not disabled: the focus stays on the button, and its reason can be read out. -->

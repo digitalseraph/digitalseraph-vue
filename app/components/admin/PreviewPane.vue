@@ -6,7 +6,7 @@ import { useLateAnswer } from "~/composables/useLateAnswer";
 import { usePreviewChannel } from "~/composables/usePreviewChannel";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 import { THEME_IDS, THEME_LABELS, type ThemeId } from "~/themes/ids";
-import type { Preview } from "~/utils/admin/previewMessage";
+import { isFailure, type Preview } from "~/utils/admin/previewMessage";
 import { previewProps, validData } from "~/utils/admin/previewProps";
 
 /** Use one pane per item (`key`): it remembers the item's last valid data. */
@@ -87,7 +87,7 @@ function receive(answer: PreviewMessage) {
     stop();
     failure.value = null;
     hasPage.value = true;
-  } else if (answer.type === "failed") {
+  } else if (isFailure(answer)) {
     stop();
     failure.value = { reason: answer.reason, theme: THEME_LABELS[answer.theme] };
     if (answer.reason === "view") hasPage.value = false;

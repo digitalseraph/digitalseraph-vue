@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { createError, getQuery, readBody, readRawBody, setResponseStatus, type H3Event } from "h3";
 import { registerEndpoint } from "@nuxt/test-utils/runtime";
-import { refPath, useAdminApi } from "~/composables/useAdminApi";
+import { refPath, statusOf, useAdminApi } from "~/composables/useAdminApi";
 import type { EditableItem, SaveDraftInput } from "#shared/types/admin";
 import { safeAdminRedirect } from "../../server/utils/adminPaths";
 
@@ -401,6 +401,80 @@ describe("no answer at all", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
     await expect(call()).rejects.toThrow("Failed to fetch");
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe("the time limit", () => {
+  let limits: number[];
+  let runOut: () => void;
+  /** Rejects when the signal ends, at once when it has already, as fetch does. */
+  const until = (signal: AbortSignal | null | undefined, reject: (reason: unknown) => void) => {
+    if (signal?.aborted) reject(signal.reason);
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  };
+  /** An answer whose headers come and whose body does not. */
+  const halfAnswer = (signal: AbortSignal | null | undefined) =>
+    new Response(new ReadableStream({ start: (body) => void until(signal, (reason) => body.error(reason)) }), {
+      headers: { "content-type": "application/json" },
+    });
+  const SESSION = { login: "me", csrf: "token-1" };
+
+  beforeEach(async () => {
+    await useAdminApi().session();
+    limits = [];
+    const controller = new AbortController();
+    runOut = () => controller.abort(new DOMException("signal timed out", "TimeoutError"));
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      limits.push(ms);
+      return controller.signal;
+    });
+  });
+
+  it.each([
+    ["lists", 30_000, () => useAdminApi().lists()],
+    ["item", 30_000, () => useAdminApi().item(POST_REF)],
+    ["create", 30_000, () => useAdminApi().create("writing", "x", "X")],
+    ["remove", 30_000, () => useAdminApi().remove("writing", "x")],
+    ["saveDraft", 30_000, () => useAdminApi().saveDraft(POST_REF, INPUT)],
+    ["publish", 30_000, () => useAdminApi().publish(POST_REF, 5)],
+    ["discard", 30_000, () => useAdminApi().discard(POST_REF, 5)],
+    ["purge", 30_000, () => useAdminApi().purge()],
+    ["preview", 30_000, () => useAdminApi().preview("Hi")],
+    ["upload", 300_000, () => useAdminApi().upload(new Blob(["x"]))],
+  ] as const)("%s gives up after %i ms, as when no answer came", async (_name, ms, call) => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((_url, init) => new Promise((_, reject) => until(init?.signal, reject)));
+    const failure = call().then(() => "answered", (error: unknown) => ({ status: statusOf(error) }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(limits).toEqual([ms]);
+    runOut();
+    expect(await failure).toEqual({ status: undefined });
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("limits the session and the sign-out too", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(SESSION));
+    await useAdminApi().signOut();
+    expect(limits).toEqual([30_000, 30_000]);
+  });
+
+  it("counts an answer that stops half way as none", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => halfAnswer(init?.signal));
+    const failure = useAdminApi().publish(POST_REF, 5).then(() => "answered", (error: unknown) => ({ status: statusOf(error) }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    runOut();
+    expect(await failure).toEqual({ status: undefined });
+  });
+
+  // $fetch sends a read a second time after a network error.
+  it("covers the second try of a read", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockImplementation((_url, init) => new Promise((_, reject) => until(init?.signal, reject)));
+    const failure = useAdminApi().lists().then(() => "answered", (error: unknown) => ({ status: statusOf(error) }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(limits).toEqual([30_000]);
+    runOut();
+    expect(await failure).toEqual({ status: undefined });
   });
 });
 

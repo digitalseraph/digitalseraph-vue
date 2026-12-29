@@ -3,6 +3,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, openEditor, publishButton, test } from "./items";
 
 const SLUG = "2099-05-01-e2e-pages";
+const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"];
 const PATHS = ["about", "resume", "site", "work/01-jump", `writing/${SLUG}`];
 
 test.beforeEach(async ({ items }) => {
@@ -18,10 +19,26 @@ for (const mode of ["dark", "light"] as const) {
       // The preview is a public page, which has its own axe tests.
       const { violations } = await new AxeBuilder({ page })
         .exclude("iframe")
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
+        .withTags(TAGS)
         .analyze();
       expect(violations.map((v) => `${path}: ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
     }
+  });
+
+  test(`the open question before a discard has no axe violations in ${mode}`, async ({ items, page }) => {
+    await page.addInitScript((m) => localStorage.setItem("ds-theme", m), mode);
+    const data = { title: "Pages", date: "2099-01-01", tags: [], excerpt: "x" };
+    await items.saveDraft(`writing/${SLUG}`, data, "Text.");
+    await items.publish(`writing/${SLUG}`);
+    await items.saveDraft(`writing/${SLUG}`, data, "Changed.");
+    await openEditor(page, `writing/${SLUG}`);
+    await page.getByRole("button", { name: "Discard draft" }).click();
+    await expect(page.getByRole("dialog", { name: "Discard the draft?" })).toBeVisible();
+    const { violations, passes } = await new AxeBuilder({ page }).exclude("iframe").withTags(TAGS).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    // The dialog itself was looked at, its colours included.
+    const seen = passes.find(({ id }) => id === "color-contrast")!.nodes.map((n) => n.target.join(" "));
+    expect(seen.some((target) => target.includes("admin-confirm") || target.includes("dialog"))).toBe(true);
   });
 }
 

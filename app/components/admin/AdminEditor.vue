@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef } from "vue";
 import type { ContentRef } from "#shared/types/content";
 import { useAdminApi } from "~/composables/useAdminApi";
+import { useCacheWarning } from "~/composables/useCacheWarning";
 import { useEditableItem } from "~/composables/useEditableItem";
 import { itemTitle } from "~/utils/admin/itemTitle";
 import AdminItemEditor from "./AdminItemEditor.vue";
@@ -11,7 +12,9 @@ import AdminStatus from "./AdminStatus.vue";
 /** Give each item its own page (`key`): the item is loaded once. */
 const props = defineProps<{ contentRef: ContentRef }>();
 
-const { item, failure, load } = useEditableItem(props.contentRef, useAdminApi());
+const api = useAdminApi();
+const { item, failure, load } = useEditableItem(props.contentRef, api);
+const cache = useCacheWarning(api);
 const editor = useTemplateRef<InstanceType<typeof AdminItemEditor>>("editor");
 const heading = useTemplateRef("heading");
 /** Counts the loads, so that each one starts a new editor. */
@@ -41,7 +44,7 @@ const beforeSignOut = async () => (await editor.value?.mayLeave()) ?? true;
 
     <h1 ref="heading" tabindex="-1">{{ title }}</h1>
     <p class="admin-load" role="status">{{ loadStatus }}</p>
-    <AdminItemEditor v-if="item" :key="round" ref="editor" :item="item" @discarded="onDiscarded" />
+    <AdminItemEditor v-if="item" :key="round" ref="editor" :item="item" :cache="cache" @discarded="onDiscarded" />
     <div v-else-if="failure === 'missing'" class="admin-error">
       <p role="alert">This item does not exist. It may have been deleted.</p>
       <NuxtLink to="/admin">Go to the content list</NuxtLink>

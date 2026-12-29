@@ -44,9 +44,15 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
   const calls: { method: Method; args: unknown[] }[] = [];
   const fates: Partial<Record<Method, (Fate | null)[]>> = {};
   const gates: Partial<Record<Method, Promise<void>[]>> = {};
+  const late: Partial<Record<Method, ((run: () => unknown) => void)[]>> = {};
 
   async function answer<T>(method: Method, args: unknown[], run: () => T): Promise<T> {
     calls.push({ method, args });
+    const arriveLater = late[method]?.shift();
+    if (arriveLater) {
+      arriveLater(run);
+      throw failure();
+    }
     const fate = fates[method]?.shift();
     await gates[method]?.shift();
     if (fate === "offline") throw failure();
@@ -118,6 +124,12 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
       let release!: () => void;
       gates[method] = [...(gates[method] ?? []), new Promise<void>((resolve) => (release = resolve))];
       return release;
+    },
+    /** The page gives up on the next call of a method, and the server gets it only when the returned function runs. */
+    arriveLate(method: Method): () => void {
+      let run: () => unknown = () => {};
+      late[method] = [...(late[method] ?? []), (call) => void (run = call)];
+      return () => void run();
     },
     /** Another tab saves a draft. */
     saveElsewhere(rest: Partial<EditableItem> = {}) {

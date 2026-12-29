@@ -60,5 +60,8 @@ export const HOLD = {
 } as const;
 
 export const LEAVE_UNSAVED = "Your last changes are not saved. Leave without them?";
+export const LEAVE_CONFLICT = "This item was changed elsewhere, and your version is only on this page. Leave without it?";
+export const LEAVE_PUBLISHING =
+  "This item is still being published. If you leave now, you will not see whether it worked. Leave anyway?";
 export const LEAVE_UPLOADING =
   "An image is still uploading. If you leave now, it will be missing from the text. Leave anyway?";

@@ -14,7 +14,16 @@ import type {
 import type { ContentRef, MinimarkBody } from "#shared/types/content";
 
 type ItemType = Extract<ContentRef, { slug: string }>["type"];
-type Write = { method: "POST" | "PUT" | "DELETE"; body?: Blob | Record<string, unknown>; query?: Record<string, string> };
+type Write = {
+  method: "POST" | "PUT" | "DELETE";
+  body?: Blob | Record<string, unknown>;
+  query?: Record<string, string>;
+  limitMs?: number;
+};
+
+/** How long a request may take, its answer included. One that ran out counts as "no answer", as a lost one does. */
+const REQUEST_LIMIT_MS = 30_000;
+const UPLOAD_LIMIT_MS = 5 * 60_000;
 
 /** Every answered error of a publish: a 409 has a `reason`, a 422 has `issues`, a 401 or 403 is a refused session. */
 export type PublishFailure = { ok: false; status: number; reason?: PublishRefusal["reason"]; issues?: Issue[] };
@@ -61,12 +70,18 @@ function goToSignIn(): void {
   window.location.assign(`/admin/auth/login?redirect=${encodeURIComponent(window.location.pathname)}`);
 }
 
+/** `$fetch` with a time limit. Its own `timeout` ends when the headers are there; a signal covers the body as well. */
+const limitedFetch = <T>(
+  url: string,
+  { limitMs = REQUEST_LIMIT_MS, ...options }: Partial<Write> & { headers?: Record<string, string> } = {},
+) => $fetch<T>(url, { ...options, signal: AbortSignal.timeout(limitMs) });
+
 /** The session and the requests that need it. */
 function useAdminRequests() {
   const cached = useState<AdminSessionInfo | null>("admin-session", () => null);
 
   async function fetchSession(): Promise<AdminSessionInfo> {
-    const session = await $fetch<AdminSessionInfo>("/api/admin/session");
+    const session = await limitedFetch<AdminSessionInfo>("/api/admin/session");
     cached.value = session;
     hasSignedOut = false;
     return session;
@@ -80,9 +95,9 @@ function useAdminRequests() {
     return pendingSession;
   }
 
-  async function send<T>(path: string, { method, body, query }: Write): Promise<T> {
+  async function send<T>(path: string, options: Write): Promise<T> {
     const { csrf } = await currentSession();
-    return $fetch<T>(`/api/admin/${path}`, { method, body, query, headers: { "x-csrf-token": csrf } });
+    return limitedFetch<T>(`/api/admin/${path}`, { ...options, headers: { "x-csrf-token": csrf } });
   }
 
   /**
@@ -120,7 +135,7 @@ function useAdminRequests() {
 
   return {
     session: () => guarded(currentSession),
-    read: <T>(path: string) => guarded(() => $fetch<T>(`/api/admin/${path}`)),
+    read: <T>(path: string) => guarded(() => limitedFetch<T>(`/api/admin/${path}`)),
     write: <T>(path: string, options: Write) => guarded(() => send<T>(path, options)),
     signOut,
   };
@@ -182,7 +197,7 @@ export function useAdminApi(): AdminApi {
     purge: () => write("purge", { method: "POST" }),
     publish,
     preview,
-    upload: (file) => write("media", { method: "POST", body: file }),
+    upload: (file) => write("media", { method: "POST", body: file, limitMs: UPLOAD_LIMIT_MS }),
     signOut,
   };
 }
