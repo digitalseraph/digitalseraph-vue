@@ -87,6 +87,14 @@ describe("Workers preset", () => {
     expect(wrangler).toMatch(/^compatibility_flags = \["nodejs_compat"\]$/m);
   });
 
+  // The rate limit and the edge cache only work on the site's own domains.
+  it("is not served on workers.dev", () => {
+    // Keys below the first [table] belong to that table.
+    const topLevel = wrangler.split(/^\[/m)[0]!;
+    expect(topLevel).toMatch(/^workers_dev = false$/m);
+    expect(topLevel).toMatch(/^preview_urls = false$/m);
+  });
+
   it("binds D1 as DB, the binding the content API reads", () => {
     const block = wrangler.split("[[d1_databases]]")[1] ?? "";
     expect(block).toMatch(/^binding = "DB"$/m);
