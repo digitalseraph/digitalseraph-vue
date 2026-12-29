@@ -39,6 +39,7 @@ describe.each([
 describe.each([
   ["admin.css", admin],
   ["admin-form.css", readFileSync("app/assets/css/admin-form.css", "utf8")],
+  ["admin-editor.css", readFileSync("app/assets/css/admin-editor.css", "utf8")],
 ])("%s", (_file, css) => {
   it("takes every colour from the site tokens", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|oklch\(/);

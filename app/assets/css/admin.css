@@ -4,6 +4,7 @@
    Focus is a 2px outline and targets are at least 32px. Only colour and opacity move, under 150ms,
    and not at all with reduced motion. */
 @import "./admin-form.css";
+@import "./admin-editor.css";
 
 :root[data-admin] {
   --admin-bg: var(--canvas);
