@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import PauseButton from "~/components/primitives/PauseButton.vue";
+
+const isPaused = ref(false);
+
 const items = [
   "Vue 3", "TypeScript", "Nuxt", "Pinia", "PHP", "Laravel", "Node.js",
   "React", "Next.js", "Ruby on Rails", ".NET", "C#",
@@ -23,7 +28,12 @@ const track2 = [...items2, ...items2];
 </script>
 
 <template>
-  <div class="relative overflow-hidden border-y border-[var(--line)] bg-[var(--canvas-raised)] py-3 space-y-1" aria-hidden="true">
+  <div>
+  <div
+    class="relative overflow-hidden border-y border-[var(--line)] bg-[var(--canvas-raised)] py-3 space-y-1"
+    :class="{ 'is-paused': isPaused }"
+    aria-hidden="true"
+  >
     <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none" />
     <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none" />
 
@@ -40,6 +50,10 @@ const track2 = [...items2, ...items2];
         <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 211 + 450) % 7000}ms` }" aria-hidden="true">·</span>
       </li>
     </ul>
+  </div>
+  <div class="max-w-[1280px] mx-auto px-8 pt-1 text-right">
+    <PauseButton v-model="isPaused" what="moving skills" />
+  </div>
   </div>
 </template>
 
@@ -71,6 +85,10 @@ const track2 = [...items2, ...items2];
 .marquee-sep {
   animation: sep-flicker 7s ease-in-out infinite;
   animation-delay: var(--flick-delay);
+}
+.is-paused .marquee-track,
+.is-paused .marquee-sep {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { animation: none; }

@@ -185,7 +185,7 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   const accel = process.platform === "darwin" ? "Meta" : "Control";
   await page.keyboard.press(`${accel}+K`);
   const palette = page.getByRole("dialog", { name: /command palette/i });
-  await palette.getByRole("textbox").fill("theme: living type");
+  await palette.getByRole("combobox").fill("theme: living type");
   await page.keyboard.press("Enter");
 
   await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
@@ -217,7 +217,7 @@ for (const path of ["/work/01-jump", "/work", "/about", "/"]) {
 
     // Not the picker: the header hides on the way down.
     await page.keyboard.press("ControlOrMeta+K");
-    await page.getByRole("dialog", { name: /command palette/i }).getByRole("textbox").fill("theme: living type");
+    await page.getByRole("dialog", { name: /command palette/i }).getByRole("combobox").fill("theme: living type");
     await page.keyboard.press("Enter");
     await expect(page.locator("html")).toHaveAttribute("data-theme-name", "living-type");
     // The incoming theme's own page, not what is left of the old one.

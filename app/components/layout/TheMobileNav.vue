@@ -134,7 +134,6 @@ onBeforeUnmount(() => {
             type="button"
             class="text-[var(--text-dim)] hover:text-[var(--accent)] transition-colors py-1.5 px-2 min-h-[24px]"
             :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
-            :aria-pressed="theme.mode === 'light'"
             @click="theme.toggle()"
           >
             <span v-if="theme.mode === 'dark'" aria-hidden="true">○</span>

@@ -9,7 +9,6 @@ const theme = useThemeStore();
     type="button"
     class="m-btn m-btn--secondary lt-icon-btn"
     :aria-label="`Switch to ${theme.mode === 'dark' ? 'light' : 'dark'} mode`"
-    :aria-pressed="theme.mode === 'light'"
     @click="theme.toggle()"
   >
     <!-- Half-filled disc; the filled half flips with the mode. -->

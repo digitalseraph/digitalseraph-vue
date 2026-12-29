@@ -11,6 +11,9 @@ const router = useRouter();
 const query = ref("");
 const selected = ref(0);
 const inputEl = ref<HTMLInputElement | null>(null);
+const listId = useId();
+const optionId = (index: number) => `${listId}-${index}`;
+let opener: HTMLElement | null = null;
 
 interface Entry {
   label: string;
@@ -67,10 +70,13 @@ watch(
   () => props.open,
   async (v) => {
     if (v) {
+      opener = document.activeElement as HTMLElement | null;
       query.value = "";
       selected.value = 0;
       await nextTick();
       inputEl.value?.focus();
+    } else {
+      opener?.focus();
     }
   }
 );
@@ -84,7 +90,18 @@ watch(filtered, () => {
   }
 });
 
+// The arrow keys reach entries that are out of view.
+watch(selected, async (index) => {
+  await nextTick();
+  document.getElementById(optionId(index))?.scrollIntoView({ block: "nearest" });
+});
+
 function onKey(e: KeyboardEvent) {
+  // The field is the only thing to focus in here, so Tab has nowhere to go.
+  if (e.key === "Tab") {
+    e.preventDefault();
+    return;
+  }
   const len = filtered.value.length;
   if (e.key === "Escape") {
     e.preventDefault();
@@ -159,6 +176,11 @@ const kindLabel: Record<Entry["kind"], string> = {
             autocomplete="off"
             spellcheck="false"
             class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            :aria-controls="listId"
+            :aria-activedescendant="filtered.length > 0 ? optionId(selected) : undefined"
             aria-label="Search pages, projects, posts and themes"
             placeholder="search…"
             @keydown="onKey"
@@ -166,9 +188,11 @@ const kindLabel: Record<Entry["kind"], string> = {
           <span class="inline-block w-[7px] h-[14px] bg-[var(--accent)] cursor-blink align-[-2px]" aria-hidden="true" />
         </div>
 
-        <ul v-if="filtered.length > 0" class="max-h-[60vh] overflow-y-auto py-2" role="listbox">
+        <p class="sr-only" role="status">{{ filtered.length }} {{ filtered.length === 1 ? "result" : "results" }}</p>
+        <ul :id="listId" :hidden="filtered.length === 0" class="max-h-[60vh] overflow-y-auto py-2" role="listbox" aria-label="Results">
           <li
             v-for="(entry, i) in filtered"
+            :id="optionId(i)"
             :key="entry.path ?? entry.label"
             role="option"
             :aria-selected="i === selected"
@@ -179,11 +203,12 @@ const kindLabel: Record<Entry["kind"], string> = {
             @mouseenter="selected = i"
             @click="run(entry)"
           >
+            <span class="w-3 text-[var(--accent)]" aria-hidden="true">{{ i === selected ? "❯" : "" }}</span>
             <span class="text-mono text-[var(--text)]">{{ entry.label }}</span>
             <span class="ml-auto text-mono tracking-[0.2em] uppercase" :class="kindStyle[entry.kind]">{{ kindLabel[entry.kind] }}</span>
           </li>
         </ul>
-        <div v-else class="px-4 py-6 text-center text-[var(--text-dim)] text-mono">
+        <div v-if="filtered.length === 0" class="px-4 py-6 text-center text-[var(--text-dim)] text-mono">
           no results for "{{ query }}"
         </div>
 
