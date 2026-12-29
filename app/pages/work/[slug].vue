@@ -4,7 +4,7 @@ import type { WorkItem } from "#shared/types/content";
 const route = useRoute();
 const slug = route.params.slug as string;
 
-const { data: project, error } = await useAsyncData(`work-${slug}`, () =>
+const { data: project, error } = await usePageData(`work-${slug}`, () =>
   fetchOrNull<WorkItem>(`/api/content/work/${encodeURIComponent(slug)}`)
 );
 // A failed read is its own error, never "not found".
