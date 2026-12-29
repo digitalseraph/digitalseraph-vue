@@ -70,6 +70,7 @@ describe("ResumeTeaser reduced motion", () => {
     expect(wrapper.get(".resume-demo").text()).toBe(frozen);
     // Scrolling away and back does not start it either.
     reveal(false);
+    await nextTick();
     reveal(true);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(wrapper.get(".resume-demo").text()).toBe(frozen);

@@ -76,10 +76,13 @@ watch(
       await nextTick();
       inputEl.value?.focus();
     } else {
-      opener?.focus();
+      opener?.focus({ preventScroll: true });
     }
   }
 );
+
+// What is typed asks for the best match, not for the row that was selected.
+watch(query, () => { selected.value = 0; });
 
 watch(filtered, () => {
   const len = filtered.value.length;
@@ -96,7 +99,19 @@ watch(selected, async (index) => {
   document.getElementById(optionId(index))?.scrollIntoView({ block: "nearest" });
 });
 
+/** Only the field handles keys, so a click on anything else must not take the focus from it. */
+function keepFocus(e: MouseEvent) {
+  if (e.target !== inputEl.value) e.preventDefault();
+}
+
+/** The list also moves under a resting mouse, when the arrow keys scroll it. That is no choice. */
+function onMouseMove(e: MouseEvent, index: number) {
+  if (e.movementX || e.movementY) selected.value = index;
+}
+
 function onKey(e: KeyboardEvent) {
+  // The keys belong to the input method while it composes a character.
+  if (e.isComposing) return;
   // The field is the only thing to focus in here, so Tab has nowhere to go.
   if (e.key === "Tab") {
     e.preventDefault();
@@ -166,6 +181,7 @@ const kindLabel: Record<Entry["kind"], string> = {
     >
       <div
         class="w-full max-w-xl rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] shadow-2xl overflow-hidden font-mono"
+        @mousedown="keepFocus"
       >
         <div class="flex items-center gap-2 px-4 py-3 border-b border-[var(--line)] text-mono">
           <span class="text-[var(--accent)] select-none">$</span>
@@ -178,7 +194,7 @@ const kindLabel: Record<Entry["kind"], string> = {
             class="flex-1 bg-transparent outline-none text-[var(--text)] caret-transparent"
             role="combobox"
             aria-autocomplete="list"
-            aria-expanded="true"
+            :aria-expanded="filtered.length > 0"
             :aria-controls="listId"
             :aria-activedescendant="filtered.length > 0 ? optionId(selected) : undefined"
             aria-label="Search pages, projects, posts and themes"
@@ -200,7 +216,7 @@ const kindLabel: Record<Entry["kind"], string> = {
               'flex items-center gap-3 px-4 py-2 cursor-pointer transition-colors',
               i === selected ? 'bg-[var(--canvas)]' : 'hover:bg-[var(--canvas)]',
             ]"
-            @mouseenter="selected = i"
+            @mousemove="onMouseMove($event, i)"
             @click="run(entry)"
           >
             <span class="w-3 text-[var(--accent)]" aria-hidden="true">{{ i === selected ? "❯" : "" }}</span>

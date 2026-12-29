@@ -130,7 +130,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
 
 <template>
   <SectionReveal class="max-w-[1280px] mx-auto px-8 py-20">
-    <div class="flex items-baseline justify-between mb-10">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-10">
       <div>
         <SectionKicker command="./resume" />
         <h2 class="text-display-l font-display font-semibold tracking-[-0.03em]">interactive résumé</h2>
@@ -138,7 +138,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
       <NuxtLink to="/resume" class="font-mono text-mono text-[var(--text-muted)] hover:text-[var(--accent)]">launch terminal →</NuxtLink>
     </div>
 
-    <div ref="rootRef" class="resume-demo rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]">
+    <div ref="rootRef" class="resume-demo rounded-md border border-[var(--line)] bg-[var(--canvas-raised)] p-6 font-mono text-mono-l space-y-1.5 min-h-[220px]" :class="{ 'is-paused': isPaused }">
       <div>
         <span class="text-[var(--text-dim)]">$</span>
         <span class="ml-2 text-[var(--text)]">{{ typedCommand }}</span>
@@ -163,6 +163,7 @@ const currentScene = computed(() => scenes[sceneIndex.value]!);
 <style scoped>
 @keyframes cursor-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .cursor-blink { animation: cursor-blink 1.1s infinite; }
+.is-paused .cursor-blink { animation: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .cursor-blink { animation: none; opacity: 1; }
 }

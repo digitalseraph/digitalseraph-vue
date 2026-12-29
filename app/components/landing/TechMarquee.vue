@@ -29,31 +29,31 @@ const track2 = [...items2, ...items2];
 
 <template>
   <div>
-  <div
-    class="relative overflow-hidden border-y border-[var(--line)] bg-[var(--canvas-raised)] py-3 space-y-1"
-    :class="{ 'is-paused': isPaused }"
-    aria-hidden="true"
-  >
-    <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none" />
-    <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none" />
+    <div
+      class="relative overflow-hidden border-y border-[var(--line)] bg-[var(--canvas-raised)] py-3 space-y-1"
+      :class="{ 'is-paused': isPaused }"
+      aria-hidden="true"
+    >
+      <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none" />
+      <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[var(--canvas-raised)] to-transparent z-10 pointer-events-none" />
 
-    <ul class="marquee-track marquee-left flex items-center gap-10 whitespace-nowrap font-mono text-mono">
-      <li v-for="(item, i) in track1" :key="`a-${i}`" class="flex items-center gap-10">
-        <span class="text-[var(--text-muted)]">{{ item }}</span>
-        <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 137) % 7000}ms` }" aria-hidden="true">·</span>
-      </li>
-    </ul>
+      <ul class="marquee-track marquee-left flex items-center gap-10 whitespace-nowrap font-mono text-mono">
+        <li v-for="(item, i) in track1" :key="`a-${i}`" class="flex items-center gap-10">
+          <span class="text-[var(--text-muted)]">{{ item }}</span>
+          <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 137) % 7000}ms` }" aria-hidden="true">·</span>
+        </li>
+      </ul>
 
-    <ul class="marquee-track marquee-right flex items-center gap-10 whitespace-nowrap font-mono text-mono">
-      <li v-for="(item, i) in track2" :key="`b-${i}`" class="flex items-center gap-10">
-        <span class="text-[var(--text-muted)]">{{ item }}</span>
-        <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 211 + 450) % 7000}ms` }" aria-hidden="true">·</span>
-      </li>
-    </ul>
-  </div>
-  <div class="max-w-[1280px] mx-auto px-8 pt-1 text-right">
-    <PauseButton v-model="isPaused" what="moving skills" />
-  </div>
+      <ul class="marquee-track marquee-right flex items-center gap-10 whitespace-nowrap font-mono text-mono">
+        <li v-for="(item, i) in track2" :key="`b-${i}`" class="flex items-center gap-10">
+          <span class="text-[var(--text-muted)]">{{ item }}</span>
+          <span class="marquee-sep text-[var(--accent)] select-none" :style="{ '--flick-delay': `${(i * 211 + 450) % 7000}ms` }" aria-hidden="true">·</span>
+        </li>
+      </ul>
+    </div>
+    <div class="max-w-[1280px] mx-auto px-8 pt-1 text-right">
+      <PauseButton v-model="isPaused" what="moving skills" />
+    </div>
   </div>
 </template>
 

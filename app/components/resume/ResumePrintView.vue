@@ -22,8 +22,9 @@ onMounted(() => { today.value = formatToday(); });
       <h1>{{ r.header.name }}</h1>
       <p class="title">{{ r.header.title }}<span v-if="r.header.subtitle"> · {{ r.header.subtitle }}</span></p>
       <p class="contact">
-        {{ r.header.location }} · {{ r.header.email }} ·
-        github.com/{{ r.header.github }} · linkedin.com/in/{{ r.header.linkedin }}
+        {{ r.header.location }} · <a :href="`mailto:${r.header.email}`">{{ r.header.email }}</a> ·
+        <a :href="`https://github.com/${r.header.github}`">github.com/{{ r.header.github }}</a> ·
+        <a :href="`https://linkedin.com/in/${r.header.linkedin}`">linkedin.com/in/{{ r.header.linkedin }}</a>
       </p>
     </header>
 
@@ -43,7 +44,7 @@ onMounted(() => { today.value = formatToday(); });
       <h2>Work Experience</h2>
       <div v-for="(role, i) in r.experience" :key="i" class="role">
         <div class="role-header">
-          <strong>{{ role.role }}</strong>
+          <h3>{{ role.role }}</h3>
           <span class="dates">{{ fmtDatePrint(role.start) }} – {{ fmtDatePrint(role.end) }}</span>
         </div>
         <div class="role-meta"><em>{{ role.company }} — {{ role.location }}</em></div>
@@ -99,6 +100,13 @@ onMounted(() => { today.value = formatToday(); });
   margin: calc(10 * var(--pt)) 0 calc(4 * var(--pt));
   padding-bottom: calc(1 * var(--pt));
 }
+.print-view h3 { margin: 0; font-size: inherit; font-weight: 700; }
+/* The addresses are written out, so paper needs neither an underline nor the address again (tokens.css). */
+.print-view a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
+@media print {
+  .print-view a { text-decoration: none !important; }
+  .print-view a::after { content: none !important; }
+}
 .doc-header { margin-bottom: calc(8 * var(--pt)); }
 .doc-header .title { margin: 0 0 calc(2 * var(--pt)); font-style: italic; font-size: calc(10 * var(--pt)); }
 .doc-header .contact { margin: 0; font-size: calc(8.5 * var(--pt)); }
@@ -113,7 +121,8 @@ onMounted(() => { today.value = formatToday(); });
 .doc-footer { margin-top: calc(16 * var(--pt)); font-size: calc(8 * var(--pt)); color: var(--print-faint); text-align: center; }
 
 .print-view.is-on-screen {
-  --pt: 1.7px;
+  /* 1.7px, but it follows the visitor's own text size. */
+  --pt: 0.10625rem;
   display: block;
   max-width: 52rem;
   margin: 1rem auto 4rem;

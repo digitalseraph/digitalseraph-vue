@@ -28,6 +28,6 @@ onBeforeUnmount(() => clearTimeout(timer));
       @click="copy"
     >{{ value }}</button>
     <!-- Beside the button and always there, so that a screen reader announces it. -->
-    <span role="status" class="absolute left-full top-1/2 -translate-y-1/2 pl-2 whitespace-nowrap text-[var(--accent)] text-xs">{{ status }}</span>
+    <span role="status" class="absolute left-0 top-full pt-0.5 whitespace-nowrap text-[var(--accent)] text-xs">{{ status }}</span>
   </span>
 </template>

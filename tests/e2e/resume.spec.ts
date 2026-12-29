@@ -198,6 +198,9 @@ test.describe("résumé as a document", () => {
     await expect(terminal(page)).toBeHidden();
     await expect(page.getByRole("heading", { level: 1, name: "David Miller" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Work Experience" })).toBeVisible();
+    // Each job is a heading, to jump between them, and the addresses are links.
+    await expect(page.locator(".print-view .experience").getByRole("heading", { level: 3 })).not.toHaveCount(0);
+    await expect(page.locator(".print-view").getByRole("link", { name: "hello@digitalseraph.com" })).toHaveAttribute("href", "mailto:hello@digitalseraph.com");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
     await page.getByRole("button", { name: "Back to the terminal" }).click();
