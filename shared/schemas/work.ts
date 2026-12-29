@@ -13,12 +13,20 @@ const linkSchema = z
     "link must be an http:// or https:// URL, or a path that starts with one /",
   );
 
+const coverSchema = z
+  .string()
+  // Also empty, as an import may have it: the pages then show no cover.
+  .refine(
+    (cover) => cover === "" || SITE_PATH.test(cover),
+    "Must be a path on this site that starts with one /, such as /media/name.png",
+  );
+
 export const workSchema = z.object({
   title: requiredText,
   year: requiredNumber,
   role: requiredText,
   stack: listOf(requiredText),
-  cover: z.string().optional(),
+  cover: coverSchema.optional(),
   featured: z.boolean().default(false),
   summary: requiredText,
   links: z.object({

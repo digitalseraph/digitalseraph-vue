@@ -20,13 +20,16 @@ const MIN_SECRET_LENGTH = 32;
 
 const fail = (problem: string) => ({ ok: false, problem }) as const;
 
-/** Validates the admin Worker secrets. Problems name the field, never its value. */
+/**
+ * Validates the admin Worker secrets. A blank value counts as missing, and an accepted one stays as it is.
+ * Problems name the field, never its value.
+ */
 export function readAdminConfig(
   env: AdminEnv | undefined,
 ): { ok: true; config: AdminConfig } | { ok: false; problem: string } {
   const clientId = env?.ADMIN_GITHUB_CLIENT_ID;
   const clientSecret = env?.ADMIN_GITHUB_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return fail("GitHub client ID and secret must both be set");
+  if (!clientId?.trim() || !clientSecret?.trim()) return fail("GitHub client ID and secret must both be set");
 
   const rawUserId = env?.ADMIN_GITHUB_USER_ID ?? "";
   const userId = /^\d+$/.test(rawUserId) ? Number(rawUserId) : 0;
@@ -39,7 +42,7 @@ export function readAdminConfig(
   if (moderators.length === 0) return fail("ADMIN_GITHUB_MODERATORS must list at least one email");
 
   const sessionSecret = env?.ADMIN_SESSION_SECRET ?? "";
-  if (sessionSecret.length < MIN_SECRET_LENGTH) return fail("ADMIN_SESSION_SECRET must be at least 32 characters");
+  if (sessionSecret.trim().length < MIN_SECRET_LENGTH) return fail("ADMIN_SESSION_SECRET must be at least 32 characters");
 
   return { ok: true, config: { clientId, clientSecret, userId, moderators, sessionSecret } };
 }

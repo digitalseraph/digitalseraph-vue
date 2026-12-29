@@ -30,6 +30,7 @@ describe("admin error handler", () => {
     expect(res.getHeader("content-type")).toBe("application/json");
     expect(res.getHeader("cache-control")).toBe("private, no-store");
     expect(res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+    expect(res.getHeader("cross-origin-opener-policy")).toBe("same-origin");
   });
 
   it.each([

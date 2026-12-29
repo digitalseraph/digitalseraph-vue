@@ -185,6 +185,22 @@ describe("publish", () => {
     expect(JSON.stringify(row?.bodyAst)).toContain("Old body");
   });
 
+  // The form leaves an emptied field out. An empty text is what an import can hold.
+  it.each([["left out", {}], ["empty", { cover: "" }]])("takes the cover away when it is %s", async (_name, cover) => {
+    const data = { title: "J", year: 2021, role: "Lead", stack: ["Vue"], summary: "s" };
+    await db.insert(work).values({
+      slug: "j",
+      status: "published",
+      ...data,
+      cover: "/og/jump.svg",
+      draft: { data: { ...data, ...cover } as never },
+      draftUpdatedAt: edited,
+    });
+    expect(await publish(db, { type: "work", slug: "j" }, now)).toMatchObject({ ok: true });
+    const [row] = await db.select().from(work).where(eq(work.slug, "j"));
+    expect(row?.cover).toBeFalsy();
+  });
+
   it("publishes singletons", async () => {
     const board = { name: "N", title: "T", status: "S" };
     await db.insert(site).values({ id: SINGLETON_ID, draft: { data: { theme: "default", board } }, draftUpdatedAt: edited });

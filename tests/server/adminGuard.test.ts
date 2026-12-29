@@ -100,6 +100,7 @@ describe("admin guard", () => {
       expect(error).toMatchObject({ statusCode: 404 });
       expect(res.getHeader("cache-control")).toBe("private, no-store");
       expect(res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+      expect(res.getHeader("cross-origin-opener-policy")).toBe("same-origin");
     }
   });
 
@@ -121,6 +122,7 @@ describe("admin guard", () => {
     for (const { res } of results) {
       expect(res.getHeader("cache-control")).toBe("private, no-store");
       expect(res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+      expect(res.getHeader("cross-origin-opener-policy")).toBe("same-origin");
     }
   });
 
@@ -130,6 +132,7 @@ describe("admin guard", () => {
     expect(admin.res.statusCode).toBe(301);
     expect(admin.res.getHeader("cache-control")).toBe("private, no-store");
     expect(admin.res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+    expect(admin.res.getHeader("cross-origin-opener-policy")).toBe("same-origin");
 
     // A spelling only Nuxt's route rules take for the admin.
     const odd = adminEvent("/work/..%2Fadmin/");
@@ -138,6 +141,7 @@ describe("admin guard", () => {
     expect(odd.res.statusCode).toBe(301);
     expect(odd.res.getHeader("cache-control")).toBe("private, no-store");
     expect(odd.res.getHeader("x-robots-tag")).toBe("noindex, nofollow");
+    expect(odd.res.getHeader("cross-origin-opener-policy")).toBe("same-origin");
 
     const site = adminEvent("/work/");
     site.event.context._nitro = { routeRules: { headers: {} } };
@@ -145,6 +149,7 @@ describe("admin guard", () => {
     expect(site.res.statusCode).toBe(301);
     expect(site.res.getHeader("cache-control")).toBeUndefined();
     expect(site.res.getHeader("x-robots-tag")).toBeUndefined();
+    expect(site.res.getHeader("cross-origin-opener-policy")).toBeUndefined();
   });
 
   it("allows same-origin framing on /admin/preview only", async () => {

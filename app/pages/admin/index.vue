@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import AdminCacheSection from "~/components/admin/AdminCacheSection.vue";
 import AdminItemList from "~/components/admin/AdminItemList.vue";
 import AdminNewItem from "~/components/admin/AdminNewItem.vue";
 import AdminShell from "~/components/admin/AdminShell.vue";
@@ -49,5 +50,6 @@ function tryAgain() {
         </li>
       </ul>
     </section>
+    <AdminCacheSection />
   </AdminShell>
 </template>

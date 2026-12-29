@@ -148,8 +148,20 @@ describe("numbers", () => {
 describe("optional fields", () => {
   it("leaves out an emptied cover", async () => {
     form = await mountAdminForm("work", { ...WORK, cover: "/media/a.png" });
-    await form.type(form.control("Cover (optional)"), "");
+    await form.type(form.control("Cover image path (optional)"), "");
     expect(form.last()).toStrictEqual(WORK);
+    expect(form.valid).toHaveBeenLastCalledWith(true);
+  });
+
+  it("says what to type for a cover that is not on this site", async () => {
+    form = await mountAdminForm("work", WORK);
+    const cover = form.control("Cover image path (optional)");
+    await form.type(cover, "https://example.com/a.png");
+    expect(form.last()).toEqual({ ...WORK, cover: "https://example.com/a.png" });
+    expect(form.errorsOf(cover)).toBe("Must be a path on this site that starts with one /, such as /media/name.png");
+    expect(form.valid).toHaveBeenLastCalledWith(false);
+    await form.type(cover, "/media/a.png");
+    expect(form.valid).toHaveBeenLastCalledWith(true);
   });
 
   it("starts the portrait with its first field and leaves it out once both are empty", async () => {
@@ -192,7 +204,7 @@ describe("validation", () => {
     await form.press("Remove skill 1");
     expect(groups()).toContainEqual(["Header", null]);
     expect(groups()).toContainEqual(["Skills", null]);
-    expect(form.errorsOf(form.control("GitHub"))).toBe("Must not be empty");
+    expect(form.errorsOf(form.control("GitHub username"))).toBe("Must not be empty");
   });
 
   it("marks nothing on a valid field", async () => {

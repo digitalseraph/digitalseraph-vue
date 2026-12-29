@@ -77,6 +77,18 @@ test("a photo is uploaded upright and without the place it was taken", async ({ 
   expect(await shownColours(page, served)).toEqual({ top: "red", bottom: "blue" });
 });
 
+test("a large photo is uploaded at a size for a page, upright and without hidden data", async ({ page, context }) => {
+  const photo = await phonePhoto(page, { width: 4000, height: 3000 });
+  expect(storedSize(photo)).toEqual({ width: 4000, height: 3000 });
+
+  const { url } = await upload(page, photo);
+  const served = await (await context.request.get(url!)).body();
+  expect(storedSize(served)).toEqual({ width: 1800, height: 2400 });
+  expect(await shownColours(page, served)).toEqual({ top: "red", bottom: "blue" });
+  expect(segmentMarkers(served)).not.toContain(EXIF);
+  expect(served.length).toBeLessThan(photo.length);
+});
+
 for (const [name, type, count] of [
   ["photo.png", "image/png", 1],
   ["animated.png", "image/png", 4],

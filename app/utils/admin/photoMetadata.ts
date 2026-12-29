@@ -6,6 +6,8 @@ import { ImageRefusal } from "./imageMetadata/refusal";
 import { withoutWebpMetadata } from "./imageMetadata/webp";
 
 const JPEG_QUALITY = 0.9;
+/** In pixels. A phone photo has about 4000: every visitor of the page would load all of it. */
+const MAX_PHOTO_EDGE = 2400;
 /** Enough bytes to tell every supported format. */
 const SIGNATURE_LENGTH = 16;
 
@@ -25,16 +27,26 @@ async function readBytes(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
   }
 }
 
-/** The picture alone, upright, as a new JPEG. */
+/** The size to draw a photo at: its longest edge fits, and a small photo stays as it is. */
+function fittedSize({ width, height }: ImageBitmap): { width: number; height: number } {
+  const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(width, height));
+  const fitted = (edge: number) => Math.max(1, Math.round(edge * scale));
+  return { width: fitted(width), height: fitted(height) };
+}
+
+/** The picture alone, upright and not too large for a page, as a new JPEG. */
 async function redraw(photo: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(photo, { imageOrientation: "from-image" });
   try {
     const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    // Scaled here and not while decoding, because only the decoded photo says how large it is when upright.
+    const { width, height } = fittedSize(bitmap);
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("No canvas to draw the photo on");
-    context.drawImage(bitmap, 0, 0);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, width, height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, CONTENT_TYPES.jpg, JPEG_QUALITY));
     if (blob?.type !== CONTENT_TYPES.jpg) throw new Error("The photo could not be exported as a JPEG");
     return blob;

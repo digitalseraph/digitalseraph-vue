@@ -8,8 +8,10 @@ import { imageFile } from "./imageFixtures";
 const JPEG_START = [0xff, 0xd8, 0xff, 0xe1];
 const jpeg = (name = "photo.jpg", type = "image/jpeg") => new File([new Uint8Array([...JPEG_START, 1, 2, 3])], name, { type });
 
-const bitmap = { width: 30, height: 40, close: vi.fn() };
+const sized = (width: number, height: number) => ({ width, height, close: vi.fn() });
+const bitmap = sized(30, 40);
 const draw = vi.fn();
+let context: { drawImage: typeof draw; imageSmoothingQuality?: string };
 const decode = vi.fn<(source: Blob, options?: ImageBitmapOptions) => Promise<typeof bitmap>>();
 let exported: { type?: string; quality?: number; size: [number, number] };
 let output: Blob | null;
@@ -17,9 +19,10 @@ let output: Blob | null;
 beforeEach(() => {
   vi.clearAllMocks();
   output = new Blob(["clean"], { type: "image/jpeg" });
+  context = { drawImage: draw };
   decode.mockResolvedValue(bitmap);
   vi.stubGlobal("createImageBitmap", decode);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: draw } as unknown as null);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as null);
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, done, type, quality) {
     exported = { type, quality, size: [this.width, this.height] };
     done(output);
@@ -36,9 +39,27 @@ describe("withoutPhotoMetadata", () => {
     expect(await result.text()).toBe("clean");
     expect([result.name, result.type]).toEqual(["photo.jpg", "image/jpeg"]);
     expect(decode.mock.calls[0]![1]).toEqual({ imageOrientation: "from-image" });
-    expect(draw).toHaveBeenCalledWith(bitmap, 0, 0);
+    expect(draw).toHaveBeenCalledWith(bitmap, 0, 0, 30, 40);
     expect(exported).toEqual({ type: "image/jpeg", quality: 0.9, size: [30, 40] });
     expect(bitmap.close).toHaveBeenCalled();
+  });
+
+  // The browser hands over a photo with an orientation as it is seen: 4000 x 3000 stored pixels, turned.
+  it.each([
+    ["wide", [4000, 3000], [2400, 1800]],
+    ["tall", [3000, 9000], [800, 2400]],
+    ["turned", [3000, 4000], [1800, 2400]],
+    ["very narrow", [1, 9000], [1, 2400]],
+    ["just too large", [2401, 2401], [2400, 2400]],
+    ["exactly as large as allowed", [2400, 1000], [2400, 1000]],
+    ["small", [3, 2], [3, 2]],
+  ] as const)("draws a photo that is %s at a size for a page, and never larger", async (_name, [width, height], size) => {
+    const photo = sized(width, height);
+    decode.mockResolvedValue(photo);
+    await withoutPhotoMetadata(jpeg());
+    expect(exported.size).toEqual(size);
+    expect(draw).toHaveBeenCalledWith(photo, 0, 0, ...size);
+    expect(context.imageSmoothingQuality).toBe("high");
   });
 
   it.each([["shot.png", "image/png"], ["photo", ""], ["photo.svg", "image/svg+xml"]])(

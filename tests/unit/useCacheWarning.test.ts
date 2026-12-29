@@ -57,11 +57,61 @@ describe("the cache warning", () => {
     expect(elsewhere()[0]).toBe("fine");
   });
 
-  it("is dismissed only once it is cleared", () => {
-    const { cache } = open();
+  it("is dismissed only once it is cleared", async () => {
+    const { server, cache } = open();
     cache.report("Published", "failed");
     cache.dismiss();
     expect(elsewhere()[0]).toBe("stale");
+    server.next("purge", "offline");
+    await cache.clear();
+    cache.dismiss();
+    expect(elsewhere()).toEqual(["failed", "Published"]);
+  });
+
+  describe("a purge without a warning", () => {
+    it("says how it ended, and names no write", async () => {
+      const { server, cache } = open();
+      server.next("purge", "offline");
+      const arrive = server.hold("purge");
+      const clearing = cache.clear();
+      expect(elsewhere()).toEqual(["clearing", null]);
+      expect(cache.hasWarning.value).toBe(false);
+      arrive();
+      await clearing;
+      expect(elsewhere()).toEqual(["failed", null]);
+      expect(cache.hasWarning.value).toBe(false);
+      await cache.clear();
+      expect(elsewhere()).toEqual(["cleared", null]);
+    });
+
+    it("forgets a failure too once the author has seen it", async () => {
+      const { server, cache } = open();
+      server.next("purge", "offline");
+      await cache.clear();
+      cache.dismiss();
+      expect(elsewhere()).toEqual(["fine", null]);
+    });
+
+    it("does not bring back a warning that is settled", async () => {
+      const { cache } = open();
+      cache.report("Deleted", "failed");
+      await cache.clear();
+      expect(elsewhere()).toEqual(["cleared", "Deleted"]);
+      const clearing = cache.clear();
+      expect(elsewhere()).toEqual(["clearing", null]);
+      await clearing;
+    });
+
+    it("gives way to the warning of a write that comes meanwhile", async () => {
+      const { server, cache } = open();
+      const arrive = server.hold("purge");
+      const clearing = cache.clear();
+      cache.report("Published", "failed");
+      arrive();
+      await clearing;
+      expect(elsewhere()).toEqual(["stale", "Published"]);
+      expect(cache.hasWarning.value).toBe(true);
+    });
   });
 
   it("purges once for two quick clicks, also on two pages", async () => {

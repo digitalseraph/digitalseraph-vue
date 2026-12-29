@@ -16,7 +16,7 @@ function downloadPdf() {
       <div class="lt-wrap">
         <header class="lt-resume__head">
           <h1 class="lt-page__title lt-resume__name">{{ r.header.name }}</h1>
-          <p class="lt-resume__title">{{ r.header.title }}, {{ r.header.subtitle }}</p>
+          <p class="lt-resume__title">{{ r.header.title }}<span v-if="r.header.subtitle">, {{ r.header.subtitle }}</span></p>
           <p class="lt-resume__meta">{{ r.header.location }}</p>
           <ul class="lt-resume__links" role="list">
             <li><a :href="`mailto:${r.header.email}`" class="m-link">{{ r.header.email }}</a></li>

@@ -17,7 +17,7 @@ onMounted(() => { today.value = formatToday(); });
   <div v-if="r" class="print-view" aria-hidden="true">
     <header class="doc-header">
       <h1>{{ r.header.name }}</h1>
-      <p class="title">{{ r.header.title }} · {{ r.header.subtitle }}</p>
+      <p class="title">{{ r.header.title }}<span v-if="r.header.subtitle"> · {{ r.header.subtitle }}</span></p>
       <p class="contact">
         {{ r.header.location }} · {{ r.header.email }} ·
         github.com/{{ r.header.github }} · linkedin.com/in/{{ r.header.linkedin }}

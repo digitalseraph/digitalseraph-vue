@@ -66,6 +66,8 @@ function usePublish(context: DraftContext, { busy, problem, publishedAt, start }
     const result = await store.publish().catch(() => null);
     if (!result) {
       problem.value = PUBLISH_UNKNOWN;
+      // It may have worked, and a purge too many does no harm.
+      reportCache("Unknown", "failed");
     } else if (result.ok) {
       publishedAt.value = result.publishedAt;
       // Here and not in the editor, which can be gone by now.

@@ -53,20 +53,20 @@ function exifSegment(): Buffer {
 }
 
 /**
- * A photo as a phone writes it: 80 x 40 stored pixels, red on the left and blue on the right, with a GPS position.
- * Seen upright it is 40 x 80, red at the top.
+ * A photo as a phone writes it, with a GPS position. The size is that of the stored pixels, red on the left and blue on
+ * the right. Seen upright it is turned: its width is the stored height, and red is at the top.
  */
-export async function phonePhoto(page: Page): Promise<Buffer> {
-  const plain = await page.evaluate(async () => {
-    const canvas = Object.assign(document.createElement("canvas"), { width: 80, height: 40 });
+export async function phonePhoto(page: Page, stored = { width: 80, height: 40 }): Promise<Buffer> {
+  const plain = await page.evaluate(async ({ width, height }) => {
+    const canvas = Object.assign(document.createElement("canvas"), { width, height });
     const context = canvas.getContext("2d")!;
     context.fillStyle = "red";
-    context.fillRect(0, 0, 40, 40);
+    context.fillRect(0, 0, width / 2, height);
     context.fillStyle = "blue";
-    context.fillRect(40, 0, 40, 40);
+    context.fillRect(width / 2, 0, width / 2, height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
     return [...new Uint8Array(await blob!.arrayBuffer())];
-  });
+  }, stored);
   const jpeg = Buffer.from(plain);
   // The EXIF block comes right after the two bytes that start a JPEG.
   return Buffer.concat([jpeg.subarray(0, 2), exifSegment(), jpeg.subarray(2)]);

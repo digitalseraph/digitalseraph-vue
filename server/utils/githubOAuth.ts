@@ -9,6 +9,8 @@ export const OAUTH_MAX_AGE_S = 600;
 const AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const TOKEN_URL = "https://github.com/login/oauth/access_token";
 const API_URL = "https://api.github.com";
+/** For each request, its answer included. Longer than GitHub takes; the author can start again. */
+const GITHUB_TIMEOUT_MS = 10_000;
 
 let defaultFetcher: typeof fetch = fetch;
 
@@ -44,13 +46,32 @@ export function authorizeUrl(p: { clientId: string; redirectUri: string; state: 
 /** Logs only a status or error code: an error object or body could carry the code, secret or token. */
 const logFailure = (step: string, reason: string | number) => console.error(`[admin-auth] ${step} failed: ${reason}`);
 
+type GitHubAnswer = { ok: boolean; status: number; json: unknown };
+
+/** Sends one request to GitHub. The answer's `json` is null when it is not JSON. Without an answer, says only why. */
+async function askGitHub(
+  url: string,
+  init: RequestInit,
+  fetcher: typeof fetch,
+): Promise<GitHubAnswer | { problem: "timed out" | "network error" }> {
+  const signal = AbortSignal.timeout(GITHUB_TIMEOUT_MS);
+  try {
+    const res = await fetcher(url, { ...init, signal });
+    const json: unknown = await res.json().catch(() => null);
+    if (json === null) signal.throwIfAborted();
+    return { ok: res.ok, status: res.status, json };
+  } catch {
+    return { problem: signal.aborted ? "timed out" : "network error" };
+  }
+}
+
 /** Trades the callback's code for an access token, or null (logged) when GitHub refuses or cannot be reached. */
 export async function exchangeCode(
   config: AdminConfig,
   p: { code: string; verifier: string; redirectUri: string },
   fetcher: typeof fetch = defaultFetcher,
 ): Promise<string | null> {
-  const res = await fetcher(TOKEN_URL, {
+  const init = {
     method: "POST",
     headers: { Accept: "application/json" },
     body: new URLSearchParams({
@@ -60,31 +81,32 @@ export async function exchangeCode(
       redirect_uri: p.redirectUri,
       code_verifier: p.verifier,
     }),
-  }).catch(() => null);
-  if (!res) {
-    logFailure("token exchange", "network error");
+  };
+  const answer = await askGitHub(TOKEN_URL, init, fetcher);
+  if ("problem" in answer) {
+    logFailure("token exchange", answer.problem);
     return null;
   }
 
   // GitHub answers a refused code with a 200 and { error }.
-  const json = (await res.json().catch(() => null)) as { access_token?: unknown; error?: unknown } | null;
-  if (res.ok && !json?.error && typeof json?.access_token === "string") return json.access_token;
-  logFailure("token exchange", typeof json?.error === "string" ? json.error : res.status);
+  const json = answer.json as { access_token?: unknown; error?: unknown } | null;
+  if (answer.ok && !json?.error && typeof json?.access_token === "string") return json.access_token;
+  logFailure("token exchange", typeof json?.error === "string" ? json.error : answer.status);
   return null;
 }
 
 async function getFromApi(path: string, token: string, fetcher: typeof fetch): Promise<unknown> {
-  const res = await fetcher(`${API_URL}${path}`, {
+  const init = {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
       "User-Agent": "digitalseraph-admin",
       "X-GitHub-Api-Version": "2022-11-28",
     },
-  }).catch(() => null);
-  const json: unknown = res?.ok ? await res.json().catch(() => null) : null;
-  if (json) return json;
-  logFailure(`GET ${path}`, res?.status ?? "network error");
+  };
+  const answer = await askGitHub(`${API_URL}${path}`, init, fetcher);
+  if ("json" in answer && answer.ok && answer.json) return answer.json;
+  logFailure(`GET ${path}`, "problem" in answer ? answer.problem : answer.status);
   return null;
 }
 

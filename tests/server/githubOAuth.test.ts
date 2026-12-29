@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authorizeUrl, createPkce, exchangeCode, fetchGitHubUser, isAllowedUser } from "../../server/utils/githubOAuth";
 import { adminConfig } from "./adminEvent";
 
@@ -72,6 +72,53 @@ describe("githubOAuth", () => {
     expect(error).toHaveBeenLastCalledWith("[admin-auth] token exchange failed: 200");
     expect(await exchangeCode(adminConfig, exchange, vi.fn<typeof fetch>().mockRejectedValue(new Error("boom")))).toBeNull();
     expect(error).toHaveBeenLastCalledWith("[admin-auth] token exchange failed: network error");
+  });
+
+  describe("when GitHub takes too long", () => {
+    let limits: number[];
+    let runOut: () => void;
+    beforeEach(() => {
+      limits = [];
+      const controller = new AbortController();
+      runOut = () => controller.abort(new DOMException(`${TOKEN} timed out`, "TimeoutError"));
+      vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        limits.push(ms);
+        return controller.signal;
+      });
+    });
+    const aborted = (signal?: AbortSignal | null) =>
+      new Promise<never>((_, reject) => {
+        if (signal?.aborted) reject(signal.reason);
+        signal?.addEventListener("abort", () => reject(signal.reason));
+      });
+    /** Never answers. */
+    const silent: typeof fetch = (_url, init) => aborted(init?.signal);
+    /** Sends its headers, and then no body. */
+    const stuck: typeof fetch = async (_url, init) =>
+      Object.assign(new Response(null), { json: () => aborted(init?.signal) });
+
+    it.each([["no answer", silent], ["half an answer", stuck]])("gives up on the exchange after 10 seconds: %s", async (_name, fetcher) => {
+      const error = spyOnError();
+      const token = exchangeCode(adminConfig, exchange, fetcher);
+      runOut();
+      expect(await token).toBeNull();
+      expect(limits).toEqual([10_000]);
+      expect(error.mock.calls).toEqual([["[admin-auth] token exchange failed: timed out"]]);
+    });
+
+    it.each([["no answer", silent], ["half an answer", stuck]])("gives up on the user after 10 seconds: %s", async (_name, fetcher) => {
+      const error = spyOnError();
+      const user = fetchGitHubUser(TOKEN, fetcher);
+      runOut();
+      expect(await user).toBeNull();
+      expect(limits).toEqual([10_000]);
+      expect(error.mock.calls).toEqual([["[admin-auth] GET /user failed: timed out"]]);
+    });
+
+    it("gives the emails a limit of their own", async () => {
+      await fetchGitHubUser(TOKEN, fetcherOf(json({ id: 42, login: "me" }), json([])));
+      expect(limits).toEqual([10_000, 10_000]);
+    });
   });
 
   it("fetchGitHubUser keeps only verified emails, lowercased", async () => {

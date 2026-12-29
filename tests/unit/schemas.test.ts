@@ -50,6 +50,24 @@ describe("workSchema", () => {
   });
 });
 
+describe("the cover of a project", () => {
+  const COVER = "Must be a path on this site that starts with one /, such as /media/name.png";
+
+  it.each(["/og/jump.svg", "/og/thrivee.svg", "/og/gofan.svg", "/og/trpz.svg", "/og/editorial.svg", "/media/0123abcd.png"])(
+    "accepts %s",
+    (cover) => {
+      expect(issuesWith("work", "cover", cover)).toEqual([]);
+    },
+  );
+
+  it.each(["media/x.png", "https://example.com/x.png", "//example.com/x.png", "/\\example.com/x.png", "/my photo.png", " "])(
+    "refuses %j",
+    (cover) => {
+      expect(issuesWith("work", "cover", cover)).toEqual([["cover", COVER]]);
+    },
+  );
+});
+
 describe("writingSchema", () => {
   it("rejects a non YYYY-MM-DD date", () => {
     const result = writingSchema.safeParse({ title: "t", date: "2026-1-2", excerpt: "e" });

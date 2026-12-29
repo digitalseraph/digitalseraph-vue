@@ -234,6 +234,18 @@ describe("publishing", () => {
     expect(wrapper.get(".admin-actions").text()).toContain(STALE);
   });
 
+  it("shows the cache warning after a publish without an answer, without saying that it worked", async () => {
+    await open(draftOf(), (fake) => fake.next("publish", "lost"));
+    await press("Publish");
+    expect(alerts()).toContain("The server did not answer. The item may or may not be published: reload the page to see.");
+    expect(wrapper.get(".admin-actions").text()).toContain(
+      "The item may be published and the cache not cleared: visitors may see the old page until the next purge (see the admin runbook).",
+    );
+    expect(wrapper.get(".admin-actions").text()).not.toContain("Published,");
+    await press("Clear the cache again");
+    expect(wrapper.get(".admin-actions").text()).toContain("The cache is cleared.");
+  });
+
   it("does not take a purge from before a publish for one after it", async () => {
     await open(draftOf(), (fake) => fake.purgeAnswers("failed"));
     await press("Publish");

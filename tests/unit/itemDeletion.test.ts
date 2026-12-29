@@ -346,6 +346,24 @@ describe("the cache", () => {
     expect(warning()[0]).toBe("fine");
   });
 
+  it.each(["lost", "offline"] as const)("counts as not cleared after a publish without an answer: %s", async (fate) => {
+    const { server, editor } = open();
+    server.next("publish", fate);
+    await editor.publish();
+    expect(warning()).toEqual(["stale", "Unknown"]);
+  });
+
+  it("is settled by the next publish that clears it, and not by one that is refused", async () => {
+    const { server, editor } = open();
+    server.next("publish", "lost", "offline");
+    await editor.publish();
+    // The first one had worked, so the server has nothing left to publish.
+    await editor.publish();
+    await editor.publish();
+    expect(editor.problem.value).toMatch(/nothing to publish/);
+    expect(warning()).toEqual(["stale", "Unknown"]);
+  });
+
   it("is not reported after a publish that was refused", async () => {
     const { server, editor } = open();
     server.purgeAnswers("failed");

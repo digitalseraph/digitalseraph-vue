@@ -1,7 +1,12 @@
 import type { H3Event } from "h3";
 
 /** Sent on every admin response, errors and redirects included. */
-export const ADMIN_HEADERS = { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" } as const;
+export const ADMIN_HEADERS = {
+  "cache-control": "private, no-store",
+  "x-robots-tag": "noindex, nofollow",
+  // A page of another site that opens the admin gets no handle on its window.
+  "cross-origin-opener-policy": "same-origin",
+} as const;
 
 /**
  * The pathname as the router could see it: decoded, repeated slashes collapsed, lowercased

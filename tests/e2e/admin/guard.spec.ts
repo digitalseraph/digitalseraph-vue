@@ -9,6 +9,7 @@ const CLIENT_RENDERED = 'data-ssr="false"';
 function expectPrivate(res: APIResponse) {
   expect(res.headers()["cache-control"]).toBe("private, no-store");
   expect(res.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  expect(res.headers()["cross-origin-opener-policy"]).toBe("same-origin");
   expect(res.headers()["x-edge-cache"]).toBeUndefined();
 }
 
@@ -163,6 +164,7 @@ test("a public trailing-slash redirect has no admin headers", async ({ request }
   expect(res.headers()["location"]).toBe("/work");
   expect(res.headers()["cache-control"] ?? "").not.toContain("private");
   expect(res.headers()["x-robots-tag"]).toBeUndefined();
+  expect(res.headers()["cross-origin-opener-policy"]).toBeUndefined();
 });
 
 test("/admin/preview sends x-frame-options SAMEORIGIN", async ({ request }) => {

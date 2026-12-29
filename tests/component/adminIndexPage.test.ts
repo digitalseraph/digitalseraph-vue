@@ -151,6 +151,53 @@ describe("/admin", () => {
     // Said once: the next page has nothing left to say.
     wrapper.unmount();
     await open();
-    expect(main().text()).not.toContain("cache");
+    expect(main().text()).not.toContain("cache is cleared");
+  });
+
+  describe("the button that clears the cache", () => {
+    const cacheButtons = () => wrapper.findAll("button").filter((b) => b.text().startsWith("Clear the cache")).map((b) => b.text());
+    const result = () => section("Cache").get('[role="status"]').text();
+    async function clear() {
+      await button("Clear the cache")!.trigger("click");
+      await flushPromises();
+    }
+
+    it("is always there, with when to use it, and shows how it went as text", async () => {
+      await open();
+      expect(section("Cache").text()).toMatch(/when visitors still see an old page/);
+      expect(result()).toBe("");
+      const arrive = server.hold("purge");
+      server.next("purge", "offline");
+      await clear();
+      expect(result()).toBe("Clearing the cache");
+      expect(button("Clear the cache")!.attributes("aria-disabled")).toBe("true");
+      arrive();
+      await flushPromises();
+      expect(result()).toBe("The cache was not cleared. Try again later, or see the admin runbook.");
+      expect(wrapper.html()).not.toContain(SECRET);
+      await clear();
+      expect(result()).toBe("The cache is cleared. Visitors see the current pages.");
+      expect(server.order()).toEqual(["lists", "purge", "purge"]);
+      // Nothing was published or deleted here, so there is no warning.
+      expect(main().text()).not.toMatch(/visitors may see/);
+      wrapper.unmount();
+      await open();
+      expect(result()).toBe("");
+    });
+
+    it("makes way for the button of the warning", async () => {
+      useCacheWarning(server.api).report("Deleted", "failed");
+      await open();
+      expect(cacheButtons()).toEqual(["Clear the cache again"]);
+      server.next("purge", "offline");
+      await button("Clear the cache again")!.trigger("click");
+      expect(cacheButtons()).toEqual(["Clear the cache again"]);
+      await flushPromises();
+      expect(cacheButtons()).toEqual(["Clear the cache again"]);
+      await button("Clear the cache again")!.trigger("click");
+      await flushPromises();
+      expect(cacheButtons()).toEqual(["Clear the cache"]);
+      expect(main().text().match(/The cache is cleared\./g)).toHaveLength(1);
+    });
   });
 });

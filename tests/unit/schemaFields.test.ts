@@ -95,10 +95,11 @@ describe("describeSchema", () => {
   });
 
   it.each([
-    ["resume", "header.github", "GitHub"],
-    ["resume", "header.linkedin", "LinkedIn"],
-    ["resume", "contact.github", "GitHub"],
-    ["resume", "contact.linkedin", "LinkedIn"],
+    ["resume", "header.github", "GitHub username"],
+    ["resume", "header.linkedin", "LinkedIn username"],
+    ["resume", "contact.github", "GitHub username"],
+    ["resume", "contact.linkedin", "LinkedIn username"],
+    ["work", "cover", "Cover image path"],
     ["about", "portrait.src", "Image path"],
     ["about", "portrait.alt", "Image description"],
   ] as const)("labels %s.%s %s", (type, path, label) => {

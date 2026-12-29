@@ -15,6 +15,11 @@
 .admin-main .admin-section__head h2 {
   margin-top: 0;
 }
+.admin-section__note {
+  max-width: 60ch;
+  padding-top: 0.5rem;
+  color: var(--admin-muted);
+}
 /* One line, kept while it is empty: the lists do not move when they load again. */
 .admin-load--lists {
   min-height: 1lh;

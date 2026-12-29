@@ -37,9 +37,21 @@ describe("readAdminConfig", () => {
     ["no moderators", { ...valid, ADMIN_GITHUB_MODERATORS: " , " }, "ADMIN_GITHUB_MODERATORS must list at least one email"],
     ["moderators missing", { ...valid, ADMIN_GITHUB_MODERATORS: undefined }, "ADMIN_GITHUB_MODERATORS must list at least one email"],
     ["short secret", { ...valid, ADMIN_SESSION_SECRET: "s".repeat(31) }, "ADMIN_SESSION_SECRET must be at least 32 characters"],
+    ["blank client id", { ...valid, ADMIN_GITHUB_CLIENT_ID: "  " }, "GitHub client ID and secret must both be set"],
+    ["blank client secret", { ...valid, ADMIN_GITHUB_CLIENT_SECRET: "\t\n" }, "GitHub client ID and secret must both be set"],
+    ["blank secret", { ...valid, ADMIN_SESSION_SECRET: " ".repeat(32) }, "ADMIN_SESSION_SECRET must be at least 32 characters"],
+    ["secret filled up with spaces", { ...valid, ADMIN_SESSION_SECRET: `${"s".repeat(31)}  ` }, "ADMIN_SESSION_SECRET must be at least 32 characters"],
     ["secret missing", { ...valid, ADMIN_SESSION_SECRET: undefined }, "ADMIN_SESSION_SECRET must be at least 32 characters"],
   ] as [string, AdminEnv | undefined, string][])("%s gives the exact problem", (_name, env, problem) => {
     expect(readAdminConfig(env)).toEqual({ ok: false, problem });
+  });
+
+  it("keeps the spaces around a value that it accepts", () => {
+    const spaced = { ADMIN_GITHUB_CLIENT_ID: " id ", ADMIN_GITHUB_CLIENT_SECRET: "a b ", ADMIN_SESSION_SECRET: ` ${SECRET}\n` };
+    expect(readAdminConfig({ ...valid, ...spaced })).toMatchObject({
+      ok: true,
+      config: { clientId: " id ", clientSecret: "a b ", sessionSecret: ` ${SECRET}\n` },
+    });
   });
 
   it("never includes a value in the problem", () => {

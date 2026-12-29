@@ -38,16 +38,17 @@ export const FIELD_HINTS: Record<ContentType, FieldHints> = {
     "portrait.src": { label: "Image path" },
     "portrait.alt": { label: "Image description" },
   },
-  work: { summary: { kind: "textarea" } },
+  work: { cover: { label: "Cover image path" }, summary: { kind: "textarea" } },
   writing: { date: { kind: "date" }, excerpt: { kind: "textarea" } },
   site: { board: { label: "Departures board" } },
+  // The pages put https://github.com/ and https://linkedin.com/in/ in front of the usernames.
   resume: {
-    "header.github": { label: "GitHub" },
-    "header.linkedin": { label: "LinkedIn" },
+    "header.github": { label: "GitHub username" },
+    "header.linkedin": { label: "LinkedIn username" },
     summary: { kind: "textarea" },
     "experience[].bullets[]": { kind: "textarea" },
-    "contact.github": { label: "GitHub" },
-    "contact.linkedin": { label: "LinkedIn" },
+    "contact.github": { label: "GitHub username" },
+    "contact.linkedin": { label: "LinkedIn username" },
   },
 };
 
