@@ -150,14 +150,97 @@ describe("what cannot be sent", () => {
   });
 });
 
+describe("an error at a field", () => {
+  const alerts = () => wrapper.findAll('[role="alert"]').map((alert) => alert.text());
+
+  it("is announced when its field has the focus already", async () => {
+    await open();
+    await title().setValue("Good");
+    await slug().setValue("Bad slug");
+    slug().element.focus();
+    await submit();
+    expect(alerts()).toEqual([expect.stringMatching(/^Use lowercase letters/)]);
+    expect(noteOf(slug())).toContain("Use lowercase letters");
+  });
+
+  it("is not announced as well when the focus moves to its field, which reads it", async () => {
+    await open();
+    await slug().setValue("Bad slug");
+    wrapper.get<HTMLButtonElement>('button[type="submit"]').element.focus();
+    await submit();
+    expect(document.activeElement).toBe(title().element);
+    // The focus reads the title's error, and nothing else would tell of the slug's.
+    expect(noteOf(title())).toBe("Enter a title.");
+    expect(alerts()).toEqual([expect.stringMatching(/^Use lowercase letters/)]);
+  });
+
+  it("is announced for a taken slug that was sent from its own field", async () => {
+    await server.api.create("writing", "taken", { title: "Older", today: "2026-01-02" });
+    await open();
+    await title().setValue("Hello");
+    await slug().setValue("taken");
+    slug().element.focus();
+    await submit();
+    expect(alerts()).toEqual(["That slug is taken"]);
+  });
+});
+
 describe("creating", () => {
   it("sends the title and the slug without the spaces around them, then opens the editor", async () => {
     await open("writing");
     await title().setValue("  Hello  ");
     await slug().setValue(" my-slug ");
     await submit();
-    expect(server.api.create).toHaveBeenCalledExactlyOnceWith("writing", "my-slug", "Hello");
+    expect(server.api.create).toHaveBeenCalledExactlyOnceWith("writing", "my-slug", { title: "Hello", today: "2026-01-02" });
     expect(navigateTo).toHaveBeenCalledExactlyOnceWith("/admin/writing/my-slug");
+  });
+
+  it.each(["work", "writing"] as const)("sends the date of the slug for %s, also when midnight has passed since", async (type) => {
+    await open(type);
+    await title().setValue("Hello");
+    vi.setSystemTime(new Date(2026, 0, 3, 0, 5));
+    await title().setValue("Hello again");
+    await submit();
+    const suggested = type === "work" ? "hello-again" : "2026-01-02-hello-again";
+    expect(server.api.create).toHaveBeenCalledExactlyOnceWith(type, suggested, { title: "Hello again", today: "2026-01-02" });
+  });
+
+  it("stays as it is while the editor loads", async () => {
+    navigateTo.mockReturnValue(new Promise(() => {}));
+    await open();
+    await title().setValue("Hello");
+    await submit();
+    expect(navigateTo).toHaveBeenCalledOnce();
+    await submit();
+    expect(server.order()).toEqual(["create"]);
+    expect(title().element.readOnly).toBe(true);
+    expect(slug().element.readOnly).toBe(true);
+    expect(wrapper.get('button[type="submit"]').text()).toBe("Creating");
+  });
+
+  it.each([
+    ["throws", () => Promise.reject(new Error(SECRET))],
+    ["is refused", () => Promise.resolve(new Error("aborted"))],
+  ])("says that the item is there when the way to its editor %s, and does not offer to create it again", async (_name, answer) => {
+    navigateTo.mockImplementation(answer);
+    await open();
+    await title().setValue("Hello");
+    await submit();
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      "Created, but the editor did not open. Close this, then open the item from the list.",
+    );
+    expect(wrapper.html()).not.toContain(SECRET);
+    expect(wrapper.find('button[type="submit"]').exists()).toBe(false);
+    expect(title().element.readOnly).toBe(true);
+    expect(slug().element.readOnly).toBe(true);
+    await submit();
+    expect(server.order()).toEqual(["create"]);
+    const close = wrapper.findAll("dialog button").find((b) => b.text() === "Close")!;
+    expect(document.activeElement).toBe(close.element);
+    await close.trigger("click");
+    await flushPromises();
+    expect(dialog().exists()).toBe(false);
+    expect(changes()).toBe(1);
   });
 
   it("creates once for two quick submits, and lets nothing be typed meanwhile", async () => {
@@ -178,7 +261,7 @@ describe("creating", () => {
 
   it("says at the slug that it is taken, and keeps what was typed", async () => {
     server.listsAre({ work: [], writing: [] });
-    await server.api.create("writing", "2026-01-02-hello", "Older");
+    await server.api.create("writing", "2026-01-02-hello", { title: "Older", today: "2026-01-02" });
     await open();
     await title().setValue("Hello");
     await submit();

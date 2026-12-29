@@ -106,8 +106,8 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
     preview: vi.fn((md) => answer("preview", [md], () => ({ type: "minimark" as const, value: [["p", {}, md]] }))),
     session: vi.fn(),
     lists: vi.fn(() => answer("lists", [], () => structuredClone(lists))),
-    create: vi.fn((type: "work" | "writing", slug: string, title: string) =>
-      answer("create", [type, slug, title], () => {
+    create: vi.fn((type: "work" | "writing", slug: string, { title, today }: { title: string; today: string }) =>
+      answer("create", [type, slug, { title, today }], () => {
         if (lists[type].some((item) => item.slug === slug)) throw failure(409);
         const created = newPostOf({ ref: { type, slug }, data: { title } });
         const { status, hasDraft, draftUpdatedAt, publishedAt } = created;

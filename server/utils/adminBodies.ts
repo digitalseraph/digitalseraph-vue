@@ -20,7 +20,11 @@ export const saveDraftBodySchema = z.strictObject({
   basePublishedAt: stamp,
 });
 
-export const createBodySchema = z.strictObject({ title: z.string().min(1).max(MAX_TITLE_LENGTH) });
+export const createBodySchema = z.strictObject({
+  title: z.string().min(1).max(MAX_TITLE_LENGTH),
+  /** The author's own day, which can be another than the one in UTC. */
+  today: z.iso.date().optional(),
+});
 
 export const previewBodySchema = z.strictObject({ bodyMd: z.string().max(MAX_BODY_MD) });
 

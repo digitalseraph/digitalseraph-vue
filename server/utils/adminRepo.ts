@@ -169,10 +169,10 @@ export async function discardDraft(
 }
 
 const DEFAULT_DRAFTS = {
-  writing: (title: string, now: Date) => ({ title, date: now.toISOString().slice(0, 10), tags: [], excerpt: "" }),
-  work: (title: string, now: Date) => ({
+  writing: (title: string, today: string) => ({ title, date: today, tags: [], excerpt: "" }),
+  work: (title: string, today: string) => ({
     title,
-    year: now.getUTCFullYear(),
+    year: Number(today.slice(0, 4)),
     role: "",
     stack: [],
     featured: false,
@@ -180,15 +180,18 @@ const DEFAULT_DRAFTS = {
   }),
 };
 
-/** Inserts a never-published row holding only a starter draft; an existing slug is left alone. */
+/**
+ * Inserts a never-published row holding only a starter draft; an existing slug is left alone. `today` is the author's
+ * day as `YYYY-MM-DD`; without it the day in UTC counts.
+ */
 export async function createItem(
   db: Db,
   type: ItemType,
   slug: string,
-  title: string,
+  { title, today }: { title: string; today?: string | undefined },
   now: Date = new Date(),
 ): Promise<"ok" | "exists"> {
-  const draft: AnyDraft = { data: DEFAULT_DRAFTS[type](title, now), bodyMd: "" };
+  const draft: AnyDraft = { data: DEFAULT_DRAFTS[type](title, today ?? now.toISOString().slice(0, 10)), bodyMd: "" };
   const inserted = await db
     .insert(itemTable(type))
     .values({ slug, status: "draft", draft, draftUpdatedAt: now } as never)

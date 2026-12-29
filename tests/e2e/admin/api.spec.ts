@@ -37,6 +37,7 @@ async function fresh(request: APIRequestContext, path: string): Promise<APIRespo
 }
 
 let api: Api;
+/** What a test has created, as `<type>/<slug>`. */
 let created: string[] = [];
 
 test.beforeEach(async ({ baseURL, context }) => {
@@ -46,12 +47,12 @@ test.beforeEach(async ({ baseURL, context }) => {
 });
 
 test.afterEach(async () => {
-  for (const slug of created) await api.del(`items/writing/${slug}`);
+  for (const path of created) await api.del(`items/${path}`);
 });
 
 /** Creates a post and saves a valid draft of it; returns the item the way the editor holds it. */
 async function newPost(slug: string, title: string, bodyMd = "Body."): Promise<Item> {
-  created.push(slug);
+  created.push(`writing/${slug}`);
   expect((await api.post(`items/writing/${slug}`, { title })).status()).toBe(201);
   const item = (await (await api.get(`items/writing/${slug}`)).json()) as Item;
   const saved = await api.put(`draft/writing/${slug}`, {
@@ -202,6 +203,31 @@ test("PUT without x-csrf-token is 403", async ({ context }) => {
   expectPrivate(res);
 });
 
+for (const type of ["writing", "work"] as const) {
+  test(`DELETE of an item of ${type} needs the session, its token and this site as the origin`, async ({ baseURL, context, playwright }) => {
+    const path = `items/${type}/2099-01-15-e2e-guarded`;
+    created.push(path.replace("items/", ""));
+    expect((await api.post(path, { title: "Guarded" })).status()).toBe(201);
+    const { csrf } = (await (await context.request.get("/api/admin/session")).json()) as { csrf: string };
+    const visitor = await playwright.request.newContext({ baseURL: baseURL! });
+    const own = { "x-csrf-token": csrf, origin: baseURL! };
+
+    // Each lacks one thing only.
+    const refused = {
+      "no session": [401, await visitor.delete(`/api/admin/${path}`, { headers: own })],
+      "no token": [403, await context.request.delete(`/api/admin/${path}`, { headers: { origin: own.origin } })],
+      "a foreign origin": [403, await context.request.delete(`/api/admin/${path}`, { headers: { ...own, origin: "https://example.com" } })],
+    } as const;
+    for (const [name, [status, res]] of Object.entries(refused)) {
+      expect(res.status(), name).toBe(status);
+      expectPrivate(res);
+    }
+    await visitor.dispose();
+    expect(await (await api.get(path)).json()).toMatchObject({ data: { title: "Guarded" } });
+    expect((await context.request.delete(`/api/admin/${path}`, { headers: own })).status()).toBe(200);
+  });
+}
+
 // The router decodes unreserved characters (`%77` is `w`), which is the same item; nothing else may resolve.
 test("a ref that only looks like another item is a 404, not that item", async () => {
   const slug = "2099-01-09-e2e-encoded";
@@ -283,7 +309,7 @@ test("creating an existing slug is 409, a singleton ref is 404, and delete repor
   expect((await api.del(`items/writing/${slug}`)).status()).toBe(404);
 
   const draftOnly = "2099-01-12-e2e-draft-only";
-  created.push(draftOnly);
+  created.push(`writing/${draftOnly}`);
   await api.post(`items/writing/${draftOnly}`, { title: "Draft only" });
   expect(await (await api.del(`items/writing/${draftOnly}`)).json()).toEqual({ ok: true, purge: null });
 });

@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   if (!body.ok) return body.response;
 
   const db = useDb(event);
-  if ((await createItem(db, type, slug, body.data.title)) === "exists") {
+  if ((await createItem(db, type, slug, body.data)) === "exists") {
     return reply(event, 409, { ok: false, reason: "exists" });
   }
   const item: EditableItem | null = await getEditable(db, { type, slug });

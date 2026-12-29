@@ -10,6 +10,7 @@ type Method = "GET" | "POST" | "PUT" | "DELETE";
 type Call = { route: string; token: string | null; body?: unknown };
 type Handler = (event: H3Event) => unknown;
 
+const NEW_ITEM = { title: "Hello", today: "2026-03-01" };
 const POST_REF = { type: "writing", slug: "2099-01-01-hello" } as const;
 const POST_PATH = "writing/2099-01-01-hello";
 const ITEM: EditableItem = {
@@ -168,7 +169,7 @@ describe("the CSRF token", () => {
     const api = useAdminApi();
     await api.lists();
     await api.item(POST_REF);
-    await api.create("writing", POST_REF.slug, "Hello");
+    await api.create("writing", POST_REF.slug, NEW_ITEM);
     await api.remove("writing", POST_REF.slug);
     await api.discard(POST_REF, 5);
     await api.publish(POST_REF, 5);
@@ -248,15 +249,15 @@ describe("items", () => {
     expect(await useAdminApi().item({ type: "about" })).toEqual(about);
   });
 
-  it("creates an item with its title and returns it", async () => {
+  it("creates an item with its title and the author's date, and returns it", async () => {
     answers[CREATE_ITEM] = reply(201, ITEM);
-    expect(await useAdminApi().create("writing", POST_REF.slug, "Hello")).toEqual(ITEM);
-    expect(callsTo(CREATE_ITEM)[0]!.body).toEqual({ title: "Hello" });
+    expect(await useAdminApi().create("writing", POST_REF.slug, NEW_ITEM)).toEqual(ITEM);
+    expect(callsTo(CREATE_ITEM)[0]!.body).toEqual({ title: "Hello", today: "2026-03-01" });
   });
 
   it("throws the 409 of a slug that is taken", async () => {
     answers[CREATE_ITEM] = reply(409, { ok: false, reason: "exists" });
-    await expect(useAdminApi().create("writing", POST_REF.slug, "Hello")).rejects.toMatchObject({ statusCode: 409 });
+    await expect(useAdminApi().create("writing", POST_REF.slug, NEW_ITEM)).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it("deletes an item and tells the caller that the purge failed", async () => {
@@ -433,7 +434,7 @@ describe("the time limit", () => {
   it.each([
     ["lists", 30_000, () => useAdminApi().lists()],
     ["item", 30_000, () => useAdminApi().item(POST_REF)],
-    ["create", 30_000, () => useAdminApi().create("writing", "x", "X")],
+    ["create", 30_000, () => useAdminApi().create("writing", "x", NEW_ITEM)],
     ["remove", 30_000, () => useAdminApi().remove("writing", "x")],
     ["saveDraft", 30_000, () => useAdminApi().saveDraft(POST_REF, INPUT)],
     ["publish", 30_000, () => useAdminApi().publish(POST_REF, 5)],

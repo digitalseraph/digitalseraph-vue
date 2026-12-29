@@ -167,7 +167,7 @@ describe("saveDraft", () => {
   });
 
   it("saves an incomplete draft and lists everything that is missing", async () => {
-    await createItem(db, "writing", "p", "My post", t0);
+    await createItem(db, "writing", "p", { title: "My post" }, t0);
     const data = { title: " ", date: "", tags: [""] };
     const res = await saveDraft(db, postRef, { data, base: t0.getTime(), basePublishedAt: null }, t0);
     expect(res).toMatchObject({
@@ -236,7 +236,7 @@ describe("discardDraft stamps", () => {
 
 describe("createItem", () => {
   it("makes an invisible draft", async () => {
-    expect(await createItem(db, "writing", "p", "My post", t0)).toBe("ok");
+    expect(await createItem(db, "writing", "p", { title: "My post" }, t0)).toBe("ok");
     expect(await listPosts(db)).toEqual([]);
     expect(await getPost(db, "p")).toBeNull();
     const row = await readPost("p");
@@ -245,7 +245,7 @@ describe("createItem", () => {
       draft: { data: { title: "My post", date: "2026-12-28", tags: [], excerpt: "" }, bodyMd: "" },
       draftUpdatedAt: t0,
     });
-    expect(await createItem(db, "work", "w", "My work", t0)).toBe("ok");
+    expect(await createItem(db, "work", "w", { title: "My work" }, t0)).toBe("ok");
     expect((await getEditable(db, { type: "work", slug: "w" }))?.data).toEqual({
       title: "My work",
       year: 2026,
@@ -256,9 +256,28 @@ describe("createItem", () => {
     });
   });
 
+  // Seven in the evening of 31 December in New York.
+  const newYearInUtc = new Date("2027-01-01T00:00:00.000Z");
+  const dataOf = async (type: "work" | "writing") => (await getEditable(db, { type, slug: "x" }))?.data;
+
+  it("dates an item by the author's day", async () => {
+    const input = { title: "Late", today: "2026-12-31" };
+    await createItem(db, "writing", "x", input, newYearInUtc);
+    await createItem(db, "work", "x", input, newYearInUtc);
+    expect(await dataOf("writing")).toMatchObject({ date: "2026-12-31" });
+    expect(await dataOf("work")).toMatchObject({ year: 2026 });
+  });
+
+  it("goes by its own day without the author's", async () => {
+    await createItem(db, "writing", "x", { title: "Late" }, newYearInUtc);
+    await createItem(db, "work", "x", { title: "Late" }, newYearInUtc);
+    expect(await dataOf("writing")).toMatchObject({ date: "2027-01-01" });
+    expect(await dataOf("work")).toMatchObject({ year: 2027 });
+  });
+
   it("on an existing slug is exists", async () => {
     await db.insert(writing).values({ slug: "p", status: "published", ...postData });
-    expect(await createItem(db, "writing", "p", "Other", t0)).toBe("exists");
+    expect(await createItem(db, "writing", "p", { title: "Other" }, t0)).toBe("exists");
     expect((await readPost("p")).title).toBe("Hello");
   });
 });

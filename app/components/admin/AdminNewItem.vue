@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
-import { useAdminApi, type ItemType } from "~/composables/useAdminApi";
+import { useAdminApi, type ItemType, type NewItem } from "~/composables/useAdminApi";
 import AdminNewItemDialog from "./AdminNewItemDialog.vue";
 
 const props = defineProps<{ type: ItemType }>();
@@ -16,9 +16,9 @@ const opener = useTemplateRef("opener");
 const isOpen = ref(false);
 
 /** Here and not in the dialog, which can be closed before the answer comes. */
-async function create(slug: string, title: string): Promise<void> {
+async function create(slug: string, item: NewItem): Promise<void> {
   try {
-    await api.create(props.type, slug, title);
+    await api.create(props.type, slug, item);
   } finally {
     if (!isOpen.value) emit("changed");
   }

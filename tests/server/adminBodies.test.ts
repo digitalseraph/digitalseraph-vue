@@ -63,6 +63,17 @@ describe("createBodySchema", () => {
     expect(createBodySchema.safeParse({ title: "x".repeat(201) }).success).toBe(false);
     expect(createBodySchema.safeParse({ title: "Hi", slug: "x" }).success).toBe(false);
   });
+
+  it("takes the author's date", () => {
+    expect(createBodySchema.parse({ title: "Hi", today: "2028-02-29" })).toEqual({ title: "Hi", today: "2028-02-29" });
+  });
+
+  it.each(["2026-02-30", "2026-02-29", "2026-13-01", "2026-1-2", "20260102", "2026-01-02T00:00:00Z", " 2026-01-02", "", null, 20260102])(
+    "refuses %j as the author's date",
+    (today) => {
+      expect(createBodySchema.safeParse({ title: "Hi", today }).success).toBe(false);
+    },
+  );
 });
 
 describe("previewBodySchema", () => {

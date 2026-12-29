@@ -19,6 +19,8 @@ export function createDraftStore(item: EditableItem, api: AdminApi) {
   /** The saves since the last one that was stored for certain. The server may hold any of them. */
   let unanswered: DraftEdit[] = [];
   let publishing: Promise<unknown> = Promise.resolve();
+  /** A delete got no answer: it may have worked. */
+  let mayBeRemoved = false;
 
   /** This page's version is now the one with this stamp. */
   function accept(draftUpdatedAt: number | null): void {
@@ -71,15 +73,17 @@ export function createDraftStore(item: EditableItem, api: AdminApi) {
   const discard = () => api.discard(item.ref, stamps.base);
 
   /**
-   * Deletes the item, whichever version it has. An item that is gone already is no failure, but then nothing is known
-   * about the cache.
+   * Deletes the item, whichever version it has. An item that is gone already is no failure. When it probably went with
+   * an earlier try of this page, the purge of that try is not known, and counts as failed.
    */
   async function remove(): Promise<DeleteResponse["purge"]> {
     if (!("slug" in item.ref)) throw new Error("Only a project or a post can be deleted.");
     try {
       return (await api.remove(item.ref.type, item.ref.slug)).purge;
     } catch (error) {
-      if (statusOf(error) === 404) return null;
+      const status = statusOf(error);
+      if (status === 404) return mayBeRemoved && isPublished.value ? "failed" : null;
+      if (status === undefined) mayBeRemoved = true;
       throw error;
     }
   }

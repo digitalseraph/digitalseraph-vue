@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import type { AdminListItem, AdminLists } from "../../../shared/types/admin";
 import { expect, openEditor, saveState, test } from "./items";
 
+/** The Worker neither stores nor reuses an answer to a request with an Authorization header. */
+const PAST_THE_CACHE = { authorization: "Bearer bypass-the-edge-cache" };
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"];
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const row = (page: Page, title: string) =>
@@ -49,7 +51,12 @@ test("the lists show every item with its status and its date as stored", async (
   const lists = (await (await page.context().request.get("/api/admin/items")).json()) as AdminLists;
   const links = await section(page, "Work").getByRole("listitem").getByRole("link").allTextContents();
   expect(links).toEqual(lists.work.map(({ title }) => title));
-  expect((await request.get("/api/content/writing")).status()).toBe(200);
+
+  // None of what was not published is public.
+  const answer = await request.get("/api/content/writing", { headers: PAST_THE_CACHE });
+  const posts = await answer.text();
+  expect(posts).toContain("Lists published");
+  for (const text of ["2099-07-02-e2e-draft", "Lists draft", "Lists changed"]) expect(posts, text).not.toContain(text);
 });
 
 test.describe("a section link", () => {
@@ -198,15 +205,29 @@ test.describe("in New York, late in the evening", () => {
     await dialog.getByLabel("Title").fill("Late");
     await expect(dialog.getByLabel("Slug")).toHaveValue("2026-03-01-late");
   });
+
+  for (const [name, path, data] of [
+    ["New post", "writing/2029-12-31-e2e-new-year", { date: "2029-12-31" }],
+    ["New project", "work/e2e-new-year", { year: 2029 }],
+  ] as const) {
+    test(`${name} on 31 December gives an item of that day`, async ({ items, page }) => {
+      await items.deleteAfter(path);
+      await page.clock.setFixedTime("2030-01-01T03:30:00Z");
+      await openLists(page);
+      const dialog = await openDialog(page, name);
+      await dialog.getByLabel("Title").fill("E2E new year");
+      await dialog.getByRole("button", { name: "Create" }).click();
+      await expect(page).toHaveURL(new RegExp(`/admin/${path}$`));
+      expect((await items.get(path)).data).toMatchObject({ title: "E2E new year", ...data });
+    });
+  }
 });
 
 test("deleting a published post takes its public page away, and says that the cache was not cleared", async ({ items, page, request }) => {
   const slug = "2099-07-06-e2e-delete";
   await items.createValidPost(slug, "Delete me");
   await items.publish(`writing/${slug}`);
-  // The Worker stores no answer to a request with an Authorization header.
-  const publicStatus = async () =>
-    (await request.get(`/writing/${slug}`, { headers: { authorization: "Bearer bypass-the-edge-cache" } })).status();
+  const publicStatus = async () => (await request.get(`/writing/${slug}`, { headers: PAST_THE_CACHE })).status();
   expect(await publicStatus()).toBe(200);
   await openEditor(page, `writing/${slug}`);
   await confirmDelete(page, slug);

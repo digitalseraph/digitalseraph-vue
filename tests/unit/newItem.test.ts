@@ -1,27 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { MAX_TITLE_LENGTH, SLUG_PATTERN } from "#shared/itemRules";
-import { checkNewItem, createFailure, suggestSlug } from "~/utils/admin/newItem";
+import { checkNewItem, createFailure, localDate, suggestSlug } from "~/utils/admin/newItem";
 
-describe("suggestSlug", () => {
+describe("localDate", () => {
   // Late in the evening, when it is already tomorrow in UTC for the west, and early for the east.
   it.each([
-    [new Date(2026, 0, 2, 23, 59), "2026-01-02-hello-world"],
-    [new Date(2026, 10, 30, 0, 1), "2026-11-30-hello-world"],
-  ])("starts a post with the author's own date: %s", (now, slug) => {
-    expect(suggestSlug("writing", "Hello, World!", now)).toBe(slug);
+    [new Date(2026, 0, 2, 23, 59), "2026-01-02"],
+    [new Date(2026, 10, 30, 0, 1), "2026-11-30"],
+    [new Date(2026, 11, 31, 23, 59), "2026-12-31"],
+  ])("is the author's own date: %s", (now, date) => {
+    expect(localDate(now)).toBe(date);
+  });
+});
+
+describe("suggestSlug", () => {
+  it("starts a post with the date it is given", () => {
+    expect(suggestSlug("writing", "Hello, World!", "2026-01-02")).toBe("2026-01-02-hello-world");
   });
 
   it("is the title alone for a project", () => {
-    expect(suggestSlug("work", "Hello, World!", new Date(2026, 0, 2))).toBe("hello-world");
+    expect(suggestSlug("work", "Hello, World!", "2026-01-02")).toBe("hello-world");
   });
 
   it.each(["work", "writing"] as const)("is empty for %s when the title has nothing to offer", (type) => {
-    expect(suggestSlug(type, "日本語", new Date(2026, 0, 2))).toBe("");
-    expect(suggestSlug(type, "", new Date(2026, 0, 2))).toBe("");
+    expect(suggestSlug(type, "日本語", "2026-01-02")).toBe("");
+    expect(suggestSlug(type, "", "2026-01-02")).toBe("");
   });
 
   it("is always one that the server takes", () => {
-    expect(suggestSlug("writing", "x".repeat(300), new Date(2026, 0, 2))).toMatch(SLUG_PATTERN);
+    expect(suggestSlug("writing", "x".repeat(300), "2026-01-02")).toMatch(SLUG_PATTERN);
   });
 });
 

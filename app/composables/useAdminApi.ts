@@ -15,6 +15,8 @@ import type { ContentRef, MinimarkBody } from "#shared/types/content";
 
 /** What has a list, and can be created and deleted. */
 export type ItemType = Extract<ContentRef, { slug: string }>["type"];
+/** `today` is the author's own day, as `YYYY-MM-DD`: a post gets it as its date, and a project its year. */
+export type NewItem = { title: string; today: string };
 type Write = {
   method: "POST" | "PUT" | "DELETE";
   body?: Blob | Record<string, unknown>;
@@ -35,7 +37,7 @@ export interface AdminApi {
   lists(): Promise<AdminLists>;
   item(ref: ContentRef): Promise<EditableItem>;
   /** Throws a 409 when the slug is taken. */
-  create(type: ItemType, slug: string, title: string): Promise<EditableItem>;
+  create(type: ItemType, slug: string, item: NewItem): Promise<EditableItem>;
   /** Show `purge` when it is not "ok" or null: visitors may still see the deleted page. */
   remove(type: ItemType, slug: string): Promise<DeleteResponse>;
   /** Throws for anything but success, a conflict and a missing item, so autosave counts it as failed. */
@@ -191,7 +193,7 @@ export function useAdminApi(): AdminApi {
     session,
     lists: () => read("items"),
     item: (ref) => read(`items/${refPath(ref)}`),
-    create: (type, slug, title) => write(`items/${refPath({ type, slug })}`, { method: "POST", body: { title } }),
+    create: (type, slug, { title, today }) => write(`items/${refPath({ type, slug })}`, { method: "POST", body: { title, today } }),
     remove: (type, slug) => write(`items/${refPath({ type, slug })}`, { method: "DELETE" }),
     saveDraft,
     discard,

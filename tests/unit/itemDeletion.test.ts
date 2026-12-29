@@ -319,6 +319,33 @@ describe("the cache", () => {
     expect(warning()).toEqual(["stale", done]);
   });
 
+  it("counts as not cleared when a delete without an answer has worked after all", async () => {
+    const { server, editor } = open();
+    server.next("remove", "lost", 500);
+    expect(await editor.remove()).toBe(false);
+    expect(await editor.remove()).toBe(false);
+    expect(warning()[0]).toBe("fine");
+    expect(await editor.remove()).toBe(true);
+    expect(warning()).toEqual(["stale", "Deleted"]);
+  });
+
+  it("stays as it was when that item was never public", async () => {
+    const { server, editor } = open(newPostOf());
+    server.next("remove", "lost");
+    await editor.remove();
+    expect(await editor.remove()).toBe(true);
+    expect(warning()[0]).toBe("fine");
+  });
+
+  it("stays as it was when the server had answered the first try", async () => {
+    const { server, editor } = open();
+    server.next("remove", 500);
+    await editor.remove();
+    server.deleteElsewhere();
+    expect(await editor.remove()).toBe(true);
+    expect(warning()[0]).toBe("fine");
+  });
+
   it("is not reported after a publish that was refused", async () => {
     const { server, editor } = open();
     server.purgeAnswers("failed");
