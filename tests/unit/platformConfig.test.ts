@@ -81,6 +81,8 @@ describe("Workers preset", () => {
   it("runs the Nitro server entry and serves the prerendered output as assets", () => {
     expect(wrangler).toMatch(/^main = "\.\/worker\/index\.mjs"$/m);
     expect(readFileSync("worker/index.mjs", "utf8")).toContain('from "../.output/server/index.mjs"');
+    // Otherwise Cloudflare's builder deploys a generated config that skips the wrapper.
+    expect(readFileSync("nuxt.config.ts", "utf8")).toContain("deployConfig: false");
     expect(wrangler).toMatch(/^directory = "\.\/\.output\/public"$/m);
   });
 

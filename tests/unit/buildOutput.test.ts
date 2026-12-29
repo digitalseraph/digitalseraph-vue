@@ -31,3 +31,8 @@ describe.skipIf(!existsSync(publicDir))(".output/public after pnpm build", () =>
     expect(new Set(patterns).size).toBe(patterns.length);
   });
 });
+
+// CI builds with WORKERS_CI=1, as Cloudflare does. A generated config would win over wrangler.toml.
+it.skipIf(!existsSync(".output/server/index.mjs"))("the build leaves wrangler.toml as the only deploy config", () => {
+  expect(existsSync(".wrangler/deploy/config.json")).toBe(false);
+});
