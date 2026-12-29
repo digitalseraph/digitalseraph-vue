@@ -6,6 +6,7 @@
 @import "./admin-form.css";
 @import "./admin-editor.css";
 @import "./admin-preview.css";
+@import "./admin-item.css";
 
 :root[data-admin] {
   --admin-bg: var(--canvas);

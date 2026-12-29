@@ -117,14 +117,30 @@ describe("sending", () => {
     await answer({ type: "ready" }, from);
     expect(sent()).toEqual([]);
     await answer({ type: "ready" });
-    await answer({ type: "failed", reason: "view" }, from);
+    await answer({ type: "failed", reason: "view", theme: "default" }, from);
     expect(status()).toBe("");
+  });
+
+  it("ignores a message without content", async () => {
+    const errors = vi.fn();
+    window.addEventListener("error", errors);
+    await openShown();
+    for (const data of [null, "failed", undefined]) await answer(data as never);
+    window.removeEventListener("error", errors);
+    expect(errors).not.toHaveBeenCalled();
+    expect(status()).toBe("");
+  });
+
+  it("passes on that the author wants to save", async () => {
+    await openShown();
+    await answer({ type: "save" });
+    expect(wrapper.emitted("save")).toHaveLength(1);
   });
 
   it("takes no message for its own while the frame has no window", async () => {
     await open();
     vi.spyOn(HTMLIFrameElement.prototype, "contentWindow", "get").mockReturnValue(null);
-    await answer({ type: "failed", reason: "view" }, { source: null });
+    await answer({ type: "failed", reason: "view", theme: "default" }, { source: null });
     expect(status()).toBe("");
   });
 
@@ -192,7 +208,7 @@ describe("what went wrong", () => {
   it("names a theme that did not load, keeps the preview, and forgets it with the next one shown", async () => {
     await openShown();
     await select().setValue("departures-board");
-    await answer({ type: "failed", reason: "theme" });
+    await answer({ type: "failed", reason: "theme", theme: "departures-board" });
     expect(status()).toBe("The Departures board theme did not load, so the preview has not changed. Choose another theme, or reload the page.");
     expect(isFrameShown()).toBe(true);
     await select().setValue("default");
@@ -202,7 +218,7 @@ describe("what went wrong", () => {
 
   it("puts a sentence in place of a view that broke, until one shows again", async () => {
     await openShown();
-    await answer({ type: "failed", reason: "view" });
+    await answer({ type: "failed", reason: "view", theme: "living-type" });
     expect(status()).toBe("The Living type theme could not show this page. Change the text or choose another theme to try again.");
     expect(isFrameShown()).toBe(false);
     await select().setValue("default");
@@ -213,16 +229,90 @@ describe("what went wrong", () => {
 
   it("shows no empty frame when the first theme does not load", async () => {
     await openReady();
-    await answer({ type: "failed", reason: "theme" });
+    await answer({ type: "failed", reason: "theme", theme: "living-type" });
     expect(status()).toMatch(/^The Living type theme did not load/);
     expect(isFrameShown()).toBe(false);
   });
 
   it("does not bring a broken page back when the next theme does not load", async () => {
     await openShown();
-    await answer({ type: "failed", reason: "view" });
+    await answer({ type: "failed", reason: "view", theme: "living-type" });
     await select().setValue("default");
-    await answer({ type: "failed", reason: "theme" });
+    await answer({ type: "failed", reason: "theme", theme: "default" });
     expect(isFrameShown()).toBe(false);
+  });
+
+  it("names the theme that failed, not the one chosen since", async () => {
+    await openShown();
+    await select().setValue("departures-board");
+    await select().setValue("default");
+    await answer({ type: "failed", reason: "theme", theme: "departures-board" });
+    expect(status()).toMatch(/^The Departures board theme did not load/);
+  });
+});
+
+describe("a preview that takes long", () => {
+  const LOADING = "The preview is still loading. If it does not appear, choose another theme or reload the page.";
+  const wait = async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says so when the framed page never starts", async () => {
+    await open();
+    await wait(4999);
+    expect(status()).toBe("");
+    await wait(1);
+    expect(status()).toBe(LOADING);
+  });
+
+  it("says so 5 s after the first change without an answer, whatever is sent after it", async () => {
+    await openShown();
+    await wait(60_000);
+    expect(status()).toBe("");
+    await select().setValue("departures-board");
+    await wait(3000);
+    await wrapper.setProps({ body: bodyOf("Changed") });
+    await wait(1999);
+    expect(status()).toBe("");
+    await wait(1);
+    expect(status()).toBe(LOADING);
+    await wrapper.setProps({ body: bodyOf("Changed again") });
+    expect(status()).toBe(LOADING);
+    expect(isFrameShown()).toBe(true);
+  });
+
+  it.each([
+    [{ type: "shown" }, ""],
+    [{ type: "failed", reason: "theme", theme: "default" }, "The Default theme did not load, so the preview has not changed. Choose another theme, or reload the page."],
+  ] as const)("takes the sentence away with the answer %j", async (message, after) => {
+    await openReady();
+    await wait(5000);
+    expect(status()).toBe(LOADING);
+    await answer(message);
+    expect(status()).toBe(after);
+    await wait(60_000);
+    expect(status()).toBe(after);
+  });
+
+  it("asks for the required fields instead, while they are why there is nothing to show", async () => {
+    await openReady({ data: { title: "A post" } });
+    await wait(60_000);
+    expect(status()).toBe(REQUIRED);
+    await wrapper.setProps({ data: DATA });
+    expect(status()).toBe("");
+    await wait(5000);
+    expect(status()).toBe(LOADING);
+  });
+
+  it("stops waiting when it is gone", async () => {
+    await open();
+    wrapper.unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

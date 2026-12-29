@@ -1,0 +1,86 @@
+import { computed, ref, shallowRef } from "vue";
+import type { EditableItem, Issue } from "#shared/types/admin";
+import { statusOf, type AdminApi } from "~/composables/useAdminApi";
+import { useAutosave, type AutosaveState } from "~/composables/useAutosave";
+import { useDraftActions } from "~/composables/useDraftActions";
+import { useUploadStatus } from "~/composables/useUploadStatus";
+import { CONTENT_SCHEMAS } from "~/utils/admin/contentSchemas";
+import { createDraftStore, type DraftEdit, type DraftStore } from "~/utils/admin/draftStore";
+import { DELETED_ELSEWHERE, LEAVE_UNSAVED, LEAVE_UPLOADING, saveFailure } from "~/utils/admin/editorMessages";
+import { FIELD_HINTS, describeSchema, emptyRecord } from "~/utils/admin/schemaFields";
+
+/** An item that was never saved starts with empty fields, so the form does not ask for whole groups. */
+function startData({ ref: { type }, data, hasDraft, neverPublished }: EditableItem): Record<string, unknown> {
+  if (hasDraft || !neverPublished) return data;
+  return emptyRecord(describeSchema(CONTENT_SCHEMAS[type], FIELD_HINTS[type]));
+}
+
+/** What the author edits, and its autosave. The server's answers never change the data or the text. */
+function useDraft(item: EditableItem, store: DraftStore) {
+  const data = shallowRef(startData(item));
+  const bodyMd = ref(item.bodyMd ?? "");
+  /** A new array for each answer, as AdminForm needs it. */
+  const issues = shallowRef<Issue[]>([]);
+  const bodyIssues = shallowRef<string[]>([]);
+  const saveProblem = ref<string | null>(null);
+  /** A publish or a discard found another version on the server; the next save would too. */
+  const isStale = ref(false);
+  let latest: DraftEdit | null = null;
+
+  function failSave(message: string): never {
+    saveProblem.value = message;
+    throw new Error(message);
+  }
+
+  const autosave = useAutosave<DraftEdit>(async (edit) => {
+    const result = await store.save(edit).catch((error: unknown) => failSave(saveFailure(statusOf(error))));
+    if (!result.ok && result.reason === "not-found") failSave(DELETED_ELSEWHERE);
+    saveProblem.value = null;
+    if (!result.ok) return "conflict";
+    isStale.value = false;
+    if (edit === latest) issues.value = result.issues;
+    return "saved";
+  });
+
+  function edit(next: Partial<DraftEdit>): void {
+    if (next.data) data.value = next.data;
+    if (next.bodyMd !== undefined) {
+      bodyMd.value = next.bodyMd;
+      bodyIssues.value = [];
+    }
+    latest = { data: data.value, ...(item.bodyMd !== null && { bodyMd: bodyMd.value }) };
+    autosave.schedule(latest);
+  }
+
+  /** Remembers the content of now, and gives what shows the issues a server found in it, unless it was edited since. */
+  function issuesOfNow(): (found: Issue[]) => void {
+    const sent = latest;
+    return (found) => {
+      if (latest !== sent) return;
+      const isAboutBody = ({ path }: Issue) => path[0] === "bodyMd";
+      issues.value = found.filter((issue) => !isAboutBody(issue));
+      bodyIssues.value = found.filter(isAboutBody).map(({ message }) => message);
+    };
+  }
+
+  const state = computed<AutosaveState>(() => (isStale.value ? "conflict" : autosave.state.value));
+  return { data, bodyMd, issues, bodyIssues, saveProblem, isStale, state, edit, flush: autosave.flush, issuesOfNow };
+}
+
+/** The editor of one loaded item: saving, publishing, discarding and leaving. Use a new one for each load. */
+export function useItemEditor(item: EditableItem, api: AdminApi) {
+  const store = createDraftStore(item, api);
+  const { isStale, issuesOfNow, ...draft } = useDraft(item, store);
+  const { uploads, ...uploading } = useUploadStatus(api.upload);
+  /** The form's own answer. */
+  const valid = ref(false);
+  const actions = useDraftActions({ ...draft, store, isStale, issuesOfNow, uploads, valid });
+
+  /** Whether the page may go: at once when all is saved, else after a question. */
+  async function mayLeave(): Promise<boolean> {
+    if (!(await draft.flush())) return window.confirm(LEAVE_UNSAVED);
+    return uploads.value === 0 || window.confirm(LEAVE_UPLOADING);
+  }
+
+  return { ...draft, ...uploading, ...actions, valid, mayLeave };
+}

@@ -12,6 +12,7 @@ export function usePreviewChannel(
   function receive(event: MessageEvent<PreviewMessage>) {
     const source = peer();
     if (!source || event.source !== source || event.origin !== window.location.origin) return;
+    if (typeof event.data !== "object" || event.data === null) return;
     onMessage(event.data);
   }
   onMounted(() => window.addEventListener("message", receive));

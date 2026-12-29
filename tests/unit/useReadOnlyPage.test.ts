@@ -32,11 +32,17 @@ afterEach(() => {
 });
 
 describe("useReadOnlyPage", () => {
-  it.each(["click", "auxclick", "submit", "dragstart"])("stops a %s before the page or the browser acts on it", (type) => {
+  it.each(["click", "auxclick", "submit", "dragstart", "dragover", "drop"])("stops a %s before the page or the browser acts on it", (type) => {
     window.addEventListener(type, seen);
     expect(send(new Event(type, options))).toBe(false);
     window.removeEventListener(type, seen);
     expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("tells the browser that nothing can be dropped here, a link included", () => {
+    const dataTransfer = { types: ["text/uri-list"], dropEffect: "copy" };
+    send(Object.assign(new Event("dragover", options), { dataTransfer }));
+    expect(dataTransfer.dropEffect).toBe("none");
   });
 
   it.each(["k", "j", "ArrowRight", "ArrowDown", "Enter", "PageDown", " ", "Tab"])(

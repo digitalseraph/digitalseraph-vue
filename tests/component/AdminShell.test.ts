@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createError } from "h3";
 import { Window } from "happy-dom";
+import { flushPromises } from "@vue/test-utils";
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import AdminShell from "~/components/admin/AdminShell.vue";
 import { useThemeStore } from "~/stores/theme";
@@ -26,9 +27,10 @@ registerEndpoint("/api/admin/logout", {
 });
 
 let wrapper: Awaited<ReturnType<typeof mountSuspended>>;
-const mountShell = async (route = "/admin") => {
+const mountShell = async (route = "/admin", props: { beforeSignOut?: () => Promise<boolean> } = {}) => {
   wrapper = await mountSuspended(AdminShell, {
     route,
+    props,
     slots: { default: () => "The page", status: () => "The status" },
   });
   return wrapper;
@@ -109,5 +111,48 @@ describe("Sign out", () => {
     await button("Sign out").trigger("click");
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').text()).toBe("Sign out failed. Try again."));
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("waits for the page's own answer first", async () => {
+    const assign = leave();
+    let answer!: (mayLeave: boolean) => void;
+    const beforeSignOut = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    await mountShell("/admin", { beforeSignOut });
+    await button("Sign out").trigger("click");
+    // A second click asks nothing again.
+    await button("Sign out").trigger("click");
+    expect(beforeSignOut).toHaveBeenCalledOnce();
+    expect(logoutTokens).toEqual([]);
+    answer(true);
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+  });
+
+  it("stays signed in when the page says no, and can be tried again", async () => {
+    const assign = leave();
+    const beforeSignOut = vi.fn(async () => false);
+    await mountShell("/admin", { beforeSignOut });
+    await button("Sign out").trigger("click");
+    await flushPromises();
+    await button("Sign out").trigger("click");
+    await flushPromises();
+    expect(beforeSignOut).toHaveBeenCalledTimes(2);
+    expect(logoutTokens).toEqual([]);
+    expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe("the back button", () => {
+  const show = (persisted: boolean) => window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+
+  it("loads the page again when the browser kept it, so no draft shows after a sign-out", async () => {
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+    await mountShell();
+    show(false);
+    expect(reload).not.toHaveBeenCalled();
+    show(true);
+    expect(reload).toHaveBeenCalledOnce();
+    wrapper.unmount();
+    show(true);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

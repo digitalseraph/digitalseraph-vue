@@ -2,12 +2,12 @@
 import { computed, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import type { PreviewMessage } from "#shared/types/admin";
 import type { ContentRef, MinimarkBody } from "#shared/types/content";
+import { useLateAnswer } from "~/composables/useLateAnswer";
 import { usePreviewChannel } from "~/composables/usePreviewChannel";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 import { THEME_IDS, THEME_LABELS, type ThemeId } from "~/themes/ids";
+import type { Preview } from "~/utils/admin/previewMessage";
 import { previewProps, validData } from "~/utils/admin/previewProps";
-
-type Preview = Extract<PreviewMessage, { type: "preview" }>;
 
 /** Use one pane per item (`key`): it remembers the item's last valid data. */
 const props = defineProps<{
@@ -19,6 +19,12 @@ const props = defineProps<{
   /** Why the newest text is not in the preview. */
   error?: string | null;
 }>();
+const emit = defineEmits<{
+  /** The author pressed Ctrl+S in the framed page. */
+  save: [];
+}>();
+
+const LATE_AFTER_MS = 5000;
 
 const MODES = [
   { value: "dark", label: "Dark" },
@@ -37,6 +43,7 @@ const isReady = ref(false);
 const hasPage = ref(false);
 /** Why the framed page did not show the newest preview, with the theme it was about. */
 const failure = ref<{ reason: "theme" | "view"; theme: string } | null>(null);
+const { isLate, wait, stop } = useLateAnswer(LATE_AFTER_MS);
 
 // Not awaited: the editor does not wait for it. A failed read falls back to the default theme.
 void useSiteSettings().then((site) => {
@@ -57,21 +64,32 @@ const message = computed<Preview | null>(() =>
   content.value && theme.value ? { type: "preview", ...content.value, theme: theme.value, mode: mode.value } : null,
 );
 
+/** There is a text, but no data yet that a theme could show. */
+const needsFields = computed(() => !!props.body && !content.value);
+
 const send = usePreviewChannel(() => frame.value?.contentWindow, receive);
 function sendPreview() {
-  if (isReady.value && message.value) send(message.value);
+  if (!isReady.value || !message.value) return;
+  send(message.value);
+  wait();
 }
 watch(message, sendPreview);
+// The page is there and waits for the author, so the next wait starts with the first preview.
+watch(() => isReady.value && needsFields.value, (isIdle) => isIdle && stop());
 
 function receive(answer: PreviewMessage) {
   if (answer.type === "ready") {
     isReady.value = true;
     sendPreview();
+  } else if (answer.type === "save") {
+    emit("save");
   } else if (answer.type === "shown") {
+    stop();
     failure.value = null;
     hasPage.value = true;
-  } else if (answer.type === "failed" && theme.value) {
-    failure.value = { reason: answer.reason, theme: THEME_LABELS[theme.value] };
+  } else if (answer.type === "failed") {
+    stop();
+    failure.value = { reason: answer.reason, theme: THEME_LABELS[answer.theme] };
     if (answer.reason === "view") hasPage.value = false;
   }
 }
@@ -106,7 +124,8 @@ const failureText = computed(() => {
       </fieldset>
     </div>
     <div class="admin-preview__notes" role="status">
-      <p v-if="body && !content">The preview appears once the required fields are filled.</p>
+      <p v-if="needsFields">The preview appears once the required fields are filled.</p>
+      <p v-else-if="isLate">The preview is still loading. If it does not appear, choose another theme or reload the page.</p>
       <p v-if="error" class="admin-preview__problem">{{ error }}</p>
       <p v-if="failureText" class="admin-preview__problem">{{ failureText }}</p>
     </div>

@@ -1,29 +1,28 @@
 <script setup lang="ts">
 import { nextTick, onErrorCaptured, onMounted, ref, shallowRef } from "vue";
-import type { PreviewMessage } from "#shared/types/admin";
-import { useFileDropGuard } from "~/composables/useFileDropGuard";
 import { usePreviewChannel } from "~/composables/usePreviewChannel";
 import { useReadOnlyPage } from "~/composables/useReadOnlyPage";
+import { useSaveShortcut } from "~/composables/useSaveShortcut";
 import { useThemeStore } from "~/stores/theme";
 import { THEME_PENDING_CLASS } from "~/themes/headScript";
 import { preloadTheme } from "~/themes/registry";
-
-type Preview = Extract<PreviewMessage, { type: "preview" }>;
+import { isPreview, type Preview } from "~/utils/admin/previewMessage";
 
 // The editor frames this page and sends it the draft. It shows the theme's own layout and view, and nothing else.
 const store = useThemeStore();
-const shown = shallowRef<Pick<Preview, "view" | "props"> | null>(null);
+const shown = shallowRef<Pick<Preview, "view" | "props" | "theme"> | null>(null);
 /** Counts the fresh starts after a view that broke. */
 const attempt = ref(0);
 let latest = 0;
 let isBroken = false;
 
+// Before the page is made read only, which hides every key from what listens later.
+useSaveShortcut(() => send({ type: "save" }));
 useReadOnlyPage();
-useFileDropGuard();
 const send = usePreviewChannel(
   () => window.parent,
   (message) => {
-    if (message.type === "preview") void show(message);
+    if (isPreview(message)) void show(message);
   },
 );
 
@@ -36,7 +35,7 @@ async function show({ view, theme, mode, props }: Preview) {
   const ticket = ++latest;
   const isLoaded = await preloadTheme(theme);
   if (ticket !== latest) return;
-  if (!isLoaded) return send({ type: "failed", reason: "theme" });
+  if (!isLoaded) return send({ type: "failed", reason: "theme", theme });
 
   // Only `activate` and `apply`: the store's other actions write the visitor's own choice.
   if (!shown.value || store.active !== theme) store.activate(theme);
@@ -44,7 +43,7 @@ async function show({ view, theme, mode, props }: Preview) {
   store.apply();
   if (isBroken) attempt.value += 1;
   isBroken = false;
-  shown.value = { view, props };
+  shown.value = { view, props, theme };
 
   await nextTick();
   if (ticket === latest && !isBroken) send({ type: "shown" });
@@ -52,7 +51,7 @@ async function show({ view, theme, mode, props }: Preview) {
 
 onErrorCaptured((error) => {
   console.error("[preview] the view failed:", error);
-  if (!isBroken) send({ type: "failed", reason: "view" });
+  if (!isBroken && shown.value) send({ type: "failed", reason: "view", theme: shown.value.theme });
   isBroken = true;
   // The editor says so. Nuxt would put its error page here, and the preview could not come back.
   return false;

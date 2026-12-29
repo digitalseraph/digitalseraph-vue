@@ -142,6 +142,37 @@ describe("a preview message", () => {
     expect(wrapper.text()).toBe("default-layoutdefault-postGood");
   });
 
+  it.each([
+    ["nothing", null],
+    ["a text", "preview"],
+    ["an unknown theme", { theme: "constructor" }],
+    ["an unknown view", { view: "constructor" }],
+    ["a view that is not for a preview", { view: "home" }],
+    ["an unknown mode", { mode: "sepia" }],
+    ["no content", { props: null }],
+  ])("is ignored when it holds %s", async (_name, wrong) => {
+    // An error in a listener reaches the window only.
+    const errors = vi.fn();
+    window.addEventListener("error", errors);
+    await open();
+    await send({ title: "Good" });
+    const rest = typeof wrong === "object" && wrong ? { type: "preview", view: "post", theme: "default", mode: "dark", props: {}, ...wrong } : wrong;
+    await send({}, { data: rest });
+    window.removeEventListener("error", errors);
+    expect(wrapper.text()).toBe("default-layoutdefault-postGood");
+    expect(answered()).toEqual([{ type: "ready" }, { type: "shown" }]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("hands Ctrl+S to the editor, so the browser does not save this page", async () => {
+    await open();
+    await send({});
+    const key = new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(key);
+    expect(key.defaultPrevented).toBe(true);
+    expect(answered().at(-1)).toEqual({ type: "save" });
+  });
+
   it("changes only the props for new content", async () => {
     await open();
     await send({});
@@ -211,7 +242,7 @@ describe("failures", () => {
     expect(wrapper.text()).toBe("default-layoutdefault-postGood");
     expect(root.getAttribute("data-theme-name")).toBe("default");
     expect(root.hasAttribute("data-theme")).toBe(false);
-    expect(answered().slice(1)).toEqual([{ type: "shown" }, { type: "failed", reason: "theme" }]);
+    expect(answered().slice(1)).toEqual([{ type: "shown" }, { type: "failed", reason: "theme", theme: "living-type" }]);
   });
 
   it.each([
@@ -224,7 +255,7 @@ describe("failures", () => {
     await open();
     for (const title of before) await send({ title });
     await send({ title: broken });
-    expect(answered().at(-1)).toEqual({ type: "failed", reason: "view" });
+    expect(answered().at(-1)).toEqual({ type: "failed", reason: "view", theme: "default" });
     expect(logged).toHaveBeenCalled();
     await send({ title: "Fixed" });
     expect(wrapper.text()).toBe("default-layoutdefault-postFixed");

@@ -43,7 +43,8 @@ export interface AdminApi {
 /** The path form of a ref: `about`, `work/<slug>`. Encoded, so a slug from the address bar cannot name another item. */
 export const refPath = (ref: ContentRef): string => ("slug" in ref ? `${ref.type}/${encodeURIComponent(ref.slug)}` : ref.type);
 
-const statusOf = (error: unknown): number | undefined => (error as { statusCode?: number } | null)?.statusCode;
+/** The status of a failed call; undefined when no answer came. */
+export const statusOf = (error: unknown): number | undefined => (error as { statusCode?: number } | null)?.statusCode;
 
 type Refusal = { reason?: PublishRefusal["reason"]; issues?: Issue[] };
 /** The body of an answered error, empty when it has none. */

@@ -63,9 +63,11 @@ export type PreviewView = "post" | "workDetail" | "about";
  * What the editor and the page it frames say to each other. The editor sends "preview", the page the others: "ready"
  * once it listens, then "shown" or "failed" for the newest preview only. After a "theme" failure the last preview is
  * still there. A "view" failure leaves nothing to look at, and can follow "shown" when a part of the page loads late.
+ * "save" is the author's Ctrl+S while the focus is in the page.
  */
 export type PreviewMessage =
   | { type: "preview"; view: PreviewView; theme: ThemeId; mode: "dark" | "light"; props: Record<string, unknown> }
   | { type: "ready" }
   | { type: "shown" }
-  | { type: "failed"; reason: "theme" | "view" };
+  | { type: "failed"; reason: "theme" | "view"; theme: ThemeId }
+  | { type: "save" };

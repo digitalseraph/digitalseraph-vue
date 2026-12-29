@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import "~/assets/css/admin.css";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useAdminApi } from "~/composables/useAdminApi";
 import { useThemeStore } from "~/stores/theme";
 import { THEME_PENDING_CLASS } from "~/themes/headScript";
 import { ADMIN_SECTIONS, currentSection } from "~/utils/admin/sections";
+
+const props = defineProps<{
+  /** Asked before the session ends: false stays on the page. */
+  beforeSignOut?: () => Promise<boolean>;
+}>();
 
 const theme = useThemeStore();
 const route = useRoute();
@@ -12,6 +17,7 @@ const { signOut } = useAdminApi();
 const section = computed(() => currentSection(route.path, route.hash));
 const otherMode = computed(() => (theme.mode === "dark" ? "light" : "dark"));
 const signOutFailed = ref(false);
+let isSigningOut = false;
 
 useHead({
   htmlAttrs: { "data-admin": "" },
@@ -25,12 +31,23 @@ onMounted(() => {
   theme.init();
 });
 
+/** The browser can keep a page and show it again after a sign-out, drafts included. */
+const reloadKeptPage = ({ persisted }: PageTransitionEvent) => {
+  if (persisted) window.location.reload();
+};
+onMounted(() => window.addEventListener("pageshow", reloadKeptPage));
+onBeforeUnmount(() => window.removeEventListener("pageshow", reloadKeptPage));
+
 async function onSignOut() {
+  if (isSigningOut) return;
+  isSigningOut = true;
   signOutFailed.value = false;
   try {
-    await signOut();
+    if ((await props.beforeSignOut?.()) ?? true) await signOut();
   } catch {
     signOutFailed.value = true;
+  } finally {
+    isSigningOut = false;
   }
 }
 </script>

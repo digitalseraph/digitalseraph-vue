@@ -1,9 +1,9 @@
 <script setup lang="ts">
-type SaveState = "saved" | "unsaved" | "failed" | "conflict";
+import type { AutosaveState } from "~/composables/useAutosave";
 
-defineProps<{ state: SaveState }>();
+defineProps<{ state: AutosaveState }>();
 
-const TEXT: Record<SaveState, string> = {
+const TEXT: Record<AutosaveState, string> = {
   saved: "Saved",
   unsaved: "Unsaved changes",
   failed: "Save failed",

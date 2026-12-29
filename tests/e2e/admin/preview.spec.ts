@@ -299,32 +299,77 @@ test.describe("a message from elsewhere is ignored", () => {
   });
 });
 
-// Task 11 builds the editor page around the pane. Take the fixme away there.
 test.describe("in the editor", () => {
   const slug = "2099-03-01-e2e-preview";
-  const inEditor = async (page: Page, csrf: string) => {
-    const headers = { "x-csrf-token": csrf, origin: new URL(test.info().project.use.baseURL!).origin };
-    await page.request.delete(`/api/admin/items/writing/${slug}`, { headers });
+  let headers: Record<string, string>;
+  const remove = (page: Page) => page.request.delete(`/api/admin/items/writing/${slug}`, { headers });
+  const pane = (page: Page) => page.getByRole("region", { name: "Preview" });
+
+  /** Opens a new post with valid fields, and gives its preview. */
+  async function openEditor(page: Page) {
+    await remove(page);
     const created = await page.request.post(`/api/admin/items/writing/${slug}`, { headers, data: { title: "Preview" } });
     expect(created.ok()).toBe(true);
     await page.goto(`/admin/writing/${slug}`);
     await page.getByLabel("Excerpt").fill("An e2e post.");
     return page.frameLocator('iframe[title="Preview"]');
-  };
+  }
 
-  test.fixme("typing a heading shows it in the preview", async ({ baseURL, context, page }) => {
-    const preview = await inEditor(page, (await signIn(context, baseURL!)).csrf);
+  test.beforeEach(async ({ baseURL, context }) => {
+    headers = { "x-csrf-token": (await signIn(context, baseURL!)).csrf, origin: baseURL! };
+  });
+  test.afterEach(async ({ page }) => {
+    await remove(page);
+  });
+
+  test("typing a heading shows it in the preview", async ({ page }) => {
+    const preview = await openEditor(page);
     await page.locator(".cm-content").fill("## Preview check");
     await expect(preview.locator("main h2").first()).toHaveText("Preview check", { timeout: 2000 });
   });
 
-  test.fixme("the pane's theme and mode change the preview only", async ({ baseURL, context, page }) => {
-    const preview = await inEditor(page, (await signIn(context, baseURL!)).csrf);
-    const pane = page.getByRole("region", { name: "Preview" });
-    await pane.getByLabel("Theme").selectOption("departures-board");
+  test("the pane's theme and mode change the preview only", async ({ page }) => {
+    const preview = await openEditor(page);
+    await pane(page).getByLabel("Theme").selectOption("departures-board");
     await expect(preview.locator('html[data-theme-name="departures-board"]')).toBeAttached();
-    await pane.getByLabel("Light").check();
+    await pane(page).getByLabel("Light").check();
     await expect(preview.locator('html[data-theme="light"]')).toBeAttached();
     expect(await storedIn(page)).toEqual(STORED);
+  });
+
+  test("a theme whose files do not load is named, and the last preview stays", async ({ context, page }) => {
+    const preview = await openEditor(page);
+    await pane(page).getByLabel("Theme").selectOption("default");
+    await expect(preview.locator('html[data-theme-name="default"]')).toBeAttached();
+    await expect(preview.locator("main h1")).toHaveText("Preview");
+
+    await context.route("**/_nuxt/**", (route) => route.abort());
+    await pane(page).getByLabel("Theme").selectOption("living-type");
+    await expect(pane(page).getByRole("status")).toHaveText(
+      "The Living type theme did not load, so the preview has not changed. Choose another theme, or reload the page.",
+    );
+    await expect(preview.locator('html[data-theme-name="default"] main h1')).toHaveText("Preview");
+  });
+
+  test("a theme that hangs is said to be still loading", async ({ context, page }) => {
+    const preview = await openEditor(page);
+    await pane(page).getByLabel("Theme").selectOption("default");
+    await expect(preview.locator("main h1")).toHaveText("Preview");
+    await context.route("**/_nuxt/**", () => {});
+    await pane(page).getByLabel("Theme").selectOption("living-type");
+    await expect(pane(page).getByRole("status")).toContainText("The preview is still loading.", { timeout: 7000 });
+  });
+
+  test("Ctrl+S in the preview saves the post", async ({ page }) => {
+    const preview = await openEditor(page);
+    await expect(preview.locator("main h1")).toBeVisible();
+    await preview.locator("main").click();
+    // Slower than the test, so only the key can have saved it.
+    await page.clock.install();
+    await page.getByLabel("Excerpt").fill("Changed.");
+    await preview.locator("main").click();
+    await page.keyboard.press("ControlOrMeta+s");
+    const state = page.getByRole("banner").getByRole("status");
+    await expect(state).toHaveText("Saved");
   });
 });
