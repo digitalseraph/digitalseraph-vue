@@ -96,6 +96,8 @@ export default defineNuxtConfig({
   nitro: {
     preset: "cloudflare_module",
     // Nitro reads nodejs_compat from wrangler.toml.
-    cloudflare: { nodeCompat: true },
+    // On Cloudflare's builder Nitro would write a config of its own, which `wrangler deploy` prefers: it
+    // skips worker/index.mjs and adds a compatibility flag that no test runs with. wrangler.toml is the config.
+    cloudflare: { nodeCompat: true, deployConfig: false },
   },
 });

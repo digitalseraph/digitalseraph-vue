@@ -41,7 +41,7 @@ pnpm test:e2e       # playwright against `wrangler dev` with a seeded local D1 (
 
 ## Deploy (Cloudflare Workers)
 
-`pnpm build` writes a Worker (`main = "./.output/server/index.mjs"`) and static assets
+`pnpm build` writes a Worker (`.output/server`, deployed through `worker/index.mjs`) and static assets
 (`[assets] directory = "./.output/public"`). Every page runs the Worker, which reads the
 published content from D1 (binding `DB`, database `digitalseraph-vue-content`) and stores the
 rendered page in the Cloudflare edge cache. The Worker also sends the security headers from the
