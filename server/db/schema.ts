@@ -65,3 +65,12 @@ export const writing = sqliteTable("writing", {
   ...bodyColumns,
   ...draftColumns<WritingData>(),
 });
+
+/**
+ * One row that names the state of the published content. Triggers (migration 0001) replace the token on every
+ * write to a published column, whoever writes. The edge cache keys on it, so a change shows on the next request.
+ */
+export const contentVersion = sqliteTable("content_version", {
+  id: integer("id").primaryKey(),
+  token: text("token").notNull(),
+});

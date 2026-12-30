@@ -1,8 +1,8 @@
 import { normalizePath } from "./adminPaths";
 
-/** How long the edge keeps a copy: a year, since a publish purges the whole cache. */
+/** How long the edge keeps a copy: a year, since a publish gives every page a new key. */
 export const EDGE_TTL_SECONDS = 31_536_000;
-/** Browsers always revalidate, so a purge reaches them on the next request. */
+/** Browsers always ask again, so a publish reaches them on the next request. */
 export const BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 export type EdgeCacheState = "HIT" | "MISS";
@@ -45,15 +45,16 @@ export function isCacheableResponse(status: number, headers: Headers): boolean {
 const isApiPath = (url: URL): boolean => url.pathname.startsWith("/api/");
 
 /**
- * The cache key: a new build id means a new set of keys, so a deploy never serves stale pages.
+ * The cache key. The version names the build and the published content, so neither a deploy nor a publish
+ * ever serves an old page.
  * Pages read no query, so they key on the pathname alone (utm_* and fbclid links share a copy);
  * the API keys on its sorted query.
  */
-export function cacheKey(url: string, buildId: string): Request {
+export function cacheKey(url: string, version: string): Request {
   const key = new URL(url);
   if (isApiPath(key)) key.searchParams.sort();
   else key.search = "";
-  key.searchParams.set("__build", buildId);
+  key.searchParams.set("__version", version);
   return new Request(key.toString(), { method: "GET" });
 }
 
@@ -93,14 +94,14 @@ function logCacheError(op: "match" | "put", error: unknown): void {
 }
 
 /** A Cache API wrapper; a no-op when there is no cache (Node dev, prerender, tests). */
-export function createEdgeCache(cache: Cache | undefined, buildId: string): EdgeCache {
+export function createEdgeCache(cache: Cache | undefined, version: string): EdgeCache {
   if (!cache) {
     return { match: async () => undefined, put: async () => {} };
   }
   return {
     async match(url) {
       // A failing cache is a miss: the request renders as if there were no cache.
-      const hit = await cache.match(cacheKey(url, buildId)).catch((error: unknown) => {
+      const hit = await cache.match(cacheKey(url, version)).catch((error: unknown) => {
         logCacheError("match", error);
         return undefined;
       });
@@ -117,7 +118,7 @@ export function createEdgeCache(cache: Cache | undefined, buildId: string): Edge
       const stored = new Headers(headers);
       stored.set("cache-control", `public, s-maxage=${EDGE_TTL_SECONDS}`);
       await cache
-        .put(cacheKey(url, buildId), new Response(body, { status: 200, headers: stored }))
+        .put(cacheKey(url, version), new Response(body, { status: 200, headers: stored }))
         .catch((error: unknown) => logCacheError("put", error));
     },
   };

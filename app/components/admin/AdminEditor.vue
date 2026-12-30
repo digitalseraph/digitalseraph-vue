@@ -38,7 +38,7 @@ const beforeSignOut = async () => (await editor.value?.mayLeave()) ?? true;
 
 <template>
   <!-- An item shows the cache warning next to its Publish button. -->
-  <AdminShell :before-sign-out="beforeSignOut" :hides-cache-warning="!!item">
+  <AdminShell :before-sign-out="beforeSignOut">
     <template #status><AdminStatus v-if="editor" :state="editor.state" /></template>
 
     <h1 ref="heading" tabindex="-1">{{ title }}</h1>

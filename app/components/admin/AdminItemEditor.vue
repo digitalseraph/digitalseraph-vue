@@ -9,7 +9,6 @@ import { useSaveShortcut } from "~/composables/useSaveShortcut";
 import { CONTENT_SCHEMAS } from "~/utils/admin/contentSchemas";
 import { deleteLoss } from "~/utils/admin/editorMessages";
 import { itemTitle } from "~/utils/admin/itemTitle";
-import AdminCacheWarning from "./AdminCacheWarning.vue";
 import AdminConfirm from "./AdminConfirm.vue";
 import AdminErrors from "./AdminErrors.vue";
 import AdminForm from "./AdminForm.vue";
@@ -104,7 +103,6 @@ defineExpose({ title, state, mayLeave });
       <p v-if="saveProblem" class="admin-problem" role="alert">{{ saveProblem }}</p>
       <p v-if="problem" class="admin-problem" role="alert">{{ problem }}</p>
       <p role="status">{{ publishedTime && `Published at ${publishedTime}` }}</p>
-      <AdminCacheWarning />
       <p v-if="publishHold" :id="`${id}-hold`">{{ publishHold }}</p>
     </div>
     <div class="admin-actions__buttons">

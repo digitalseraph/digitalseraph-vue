@@ -7,7 +7,7 @@ defineProps<{ about?: AboutItem | null }>();
 <template>
   <section class="lt-page" aria-labelledby="about-title">
     <div class="lt-wrap">
-      <h1 id="about-title" class="lt-page__title">About</h1>
+      <h1 id="about-title" class="lt-page__title">{{ about?.title ?? "About" }}</h1>
       <div class="lt-about">
         <div v-if="about?.portrait?.src" class="about-portrait-frame lt-about__portrait" data-enter>
           <img

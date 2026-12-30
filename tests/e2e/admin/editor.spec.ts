@@ -53,10 +53,6 @@ test("create a post, write, see Saved, publish, and it is live", async ({ baseUR
   await publishButton(page).click();
   const actions = page.getByRole("group", { name: "Publishing" });
   await expect(actions.getByText(/^Published at \d/)).toBeVisible();
-  // The e2e server has no purge token.
-  await expect(actions).toContainText("Published, but the cache was not cleared: visitors may see the old page until the next purge");
-  await page.getByRole("button", { name: "Clear the cache again" }).click();
-  await expect(actions).toContainText("The cache is still not cleared.");
   await expect(publishButton(page)).toHaveAccessibleDescription("There are no changes to publish.");
 
   const visitor = await visitorPage(browser, baseURL!);

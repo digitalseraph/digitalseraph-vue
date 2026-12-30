@@ -44,7 +44,7 @@ pnpm test:e2e       # playwright against `wrangler dev` with a seeded local D1 (
 `pnpm build` writes a Worker (`.output/server`, deployed through `worker/index.mjs`) and static assets
 (`[assets] directory = "./.output/public"`). Every page runs the Worker, which reads the
 published content from D1 (binding `DB`, database `digitalseraph-vue-content`) and stores the
-rendered page in the Cloudflare edge cache. The Worker also sends the security headers from the
+rendered page in the Cloudflare edge cache until the content changes. The Worker also sends the security headers from the
 `/*` rule in `public/_headers`.
 
 Workers Paid is required (server rendering needs more than 10 ms of CPU) and is already active.
@@ -95,7 +95,7 @@ Content is edited in the `/admin` editor (below). To load content from files int
 pnpm content:import --from <content-dir> --local
 ```
 
-Migrations, the cutover import, backups and the purge secrets are in [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md). Frontmatter and data schemas are zod-validated in `shared/schemas`.
+Migrations, the cutover import, and backups are in [`docs/runbooks/content-database.md`](./docs/runbooks/content-database.md). Frontmatter and data schemas are zod-validated in `shared/schemas`.
 
 ## Admin
 

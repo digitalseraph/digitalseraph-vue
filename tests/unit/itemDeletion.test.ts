@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, type EffectScope } from "vue";
 import type { EditableItem } from "#shared/types/admin";
 import { AUTOSAVE_DELAY_MS } from "~/composables/useAutosave";
-import { useCacheWarning } from "~/composables/useCacheWarning";
 import { useItemEditor } from "~/composables/useItemEditor";
 import { SECRET, draftOf, fakeAdminServer, itemOf, newPostOf } from "./fakeAdminServer";
 
@@ -19,10 +18,6 @@ function open(item: EditableItem = draftOf()) {
   editor.valid.value = true;
   return { server, editor };
 }
-const warning = () => {
-  const { state, done } = useCacheWarning(fakeAdminServer().api);
-  return [state.value, done.value];
-};
 /** Whether the browser asks before it closes the tab. */
 const asksOnClose = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 
@@ -153,7 +148,6 @@ describe("deleting", () => {
     server.deleteElsewhere();
     expect(await editor.remove()).toBe(true);
     expect(editor.problem.value).toBeNull();
-    expect(warning()[0]).toBe("fine");
   });
 });
 
@@ -290,85 +284,5 @@ describe("a delete that failed", () => {
     arrive();
     await settle();
     expect(server.stored()).toMatchObject({ bodyMd: "Unsaved" });
-  });
-});
-
-describe("the cache", () => {
-  it.each([
-    ["a published item", draftOf(), "stale"],
-    ["an item that was never public", newPostOf(), "fine"],
-  ])("is reported after the delete of %s", async (_name, item, expected) => {
-    const { server, editor } = open(item);
-    server.purgeAnswers("failed");
-    await editor.remove();
-    expect(warning()[0]).toBe(expected);
-  });
-
-  it.each([
-    ["publish", "Published"],
-    ["remove", "Deleted"],
-  ] as const)("is reported after a %s that ends when the editor is gone", async (action, done) => {
-    const { server, editor } = open();
-    server.purgeAnswers("failed");
-    const arrive = server.hold(action);
-    void editor[action]();
-    await settle();
-    scope.stop();
-    arrive();
-    await settle();
-    expect(warning()).toEqual(["stale", done]);
-  });
-
-  it("counts as not cleared when a delete without an answer has worked after all", async () => {
-    const { server, editor } = open();
-    server.next("remove", "lost", 500);
-    expect(await editor.remove()).toBe(false);
-    expect(await editor.remove()).toBe(false);
-    expect(warning()[0]).toBe("fine");
-    expect(await editor.remove()).toBe(true);
-    expect(warning()).toEqual(["stale", "Deleted"]);
-  });
-
-  it("stays as it was when that item was never public", async () => {
-    const { server, editor } = open(newPostOf());
-    server.next("remove", "lost");
-    await editor.remove();
-    expect(await editor.remove()).toBe(true);
-    expect(warning()[0]).toBe("fine");
-  });
-
-  it("stays as it was when the server had answered the first try", async () => {
-    const { server, editor } = open();
-    server.next("remove", 500);
-    await editor.remove();
-    server.deleteElsewhere();
-    expect(await editor.remove()).toBe(true);
-    expect(warning()[0]).toBe("fine");
-  });
-
-  it.each(["lost", "offline"] as const)("counts as not cleared after a publish without an answer: %s", async (fate) => {
-    const { server, editor } = open();
-    server.next("publish", fate);
-    await editor.publish();
-    expect(warning()).toEqual(["stale", "Unknown"]);
-  });
-
-  it("is settled by the next publish that clears it, and not by one that is refused", async () => {
-    const { server, editor } = open();
-    server.next("publish", "lost", "offline");
-    await editor.publish();
-    // The first one had worked, so the server has nothing left to publish.
-    await editor.publish();
-    await editor.publish();
-    expect(editor.problem.value).toMatch(/nothing to publish/);
-    expect(warning()).toEqual(["stale", "Unknown"]);
-  });
-
-  it("is not reported after a publish that was refused", async () => {
-    const { server, editor } = open();
-    server.purgeAnswers("failed");
-    server.refusePublishWith([{ path: ["title"], message: "Bad" }]);
-    await editor.publish();
-    expect(warning()[0]).toBe("fine");
   });
 });

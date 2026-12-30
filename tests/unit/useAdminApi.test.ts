@@ -52,7 +52,7 @@ function endpoint(method: Method, path: string) {
 }
 
 for (const path of ["session", "items", `items/${POST_PATH}`, "items/about"]) endpoint("GET", path);
-for (const path of ["logout", "purge", "preview", "media", `items/${POST_PATH}`, `publish/${POST_PATH}`]) endpoint("POST", path);
+for (const path of ["logout", "preview", "media", `items/${POST_PATH}`, `publish/${POST_PATH}`]) endpoint("POST", path);
 for (const path of [`items/${POST_PATH}`, `draft/${POST_PATH}`]) endpoint("DELETE", path);
 endpoint("PUT", `draft/${POST_PATH}`);
 
@@ -158,10 +158,9 @@ describe("the CSRF token", () => {
       "GET items": () => ({ work: [], writing: [] }),
       [`GET items/${POST_PATH}`]: () => ITEM,
       [CREATE_ITEM]: reply(201, ITEM),
-      [DELETE_ITEM]: () => ({ ok: true, purge: null }),
+      [DELETE_ITEM]: () => ({ ok: true }),
       [DELETE_DRAFT]: () => ({ ok: true }),
-      [PUBLISH]: () => ({ ok: true, publishedAt: 9, purge: "ok" }),
-      "POST purge": () => ({ purge: "ok" }),
+      [PUBLISH]: () => ({ ok: true, publishedAt: 9 }),
       "POST preview": () => ({ type: "minimark", value: [] }),
       "POST media": () => ({ key: "a.png", url: "/media/a.png" }),
       "POST logout": () => ({ ok: true }),
@@ -173,7 +172,6 @@ describe("the CSRF token", () => {
     await api.remove("writing", POST_REF.slug);
     await api.discard(POST_REF, 5);
     await api.publish(POST_REF, 5);
-    await api.purge();
     await api.preview("Hi");
     await api.upload(new Blob(["x"], { type: "image/png" }));
     await api.signOut();
@@ -181,7 +179,7 @@ describe("the CSRF token", () => {
     const isRead = (call: Call) => call.route.startsWith("GET ");
     const writes = calls.filter((call) => !isRead(call));
     expect(new Set(calls.filter(isRead).map((call) => call.token))).toEqual(new Set([null]));
-    expect(writes).toHaveLength(8);
+    expect(writes).toHaveLength(7);
     expect(new Set(writes.map((call) => call.token))).toEqual(new Set(["token-1"]));
   });
 
@@ -260,11 +258,6 @@ describe("items", () => {
     await expect(useAdminApi().create("writing", POST_REF.slug, NEW_ITEM)).rejects.toMatchObject({ statusCode: 409 });
   });
 
-  it("deletes an item and tells the caller that the purge failed", async () => {
-    answers[DELETE_ITEM] = () => ({ ok: true, purge: "failed" });
-    expect(await useAdminApi().remove("writing", POST_REF.slug)).toEqual({ ok: true, purge: "failed" });
-  });
-
   it.each([404, 500])("throws a %i of a delete", async (status) => {
     answers[DELETE_ITEM] = refuse(status);
     await expect(useAdminApi().remove("writing", POST_REF.slug)).rejects.toMatchObject({ statusCode: status });
@@ -318,10 +311,10 @@ describe("discard", () => {
   });
 });
 
-describe("publish and purge", () => {
+describe("publish", () => {
   it("publishes with the base and returns the answer", async () => {
-    answers[PUBLISH] = () => ({ ok: true, publishedAt: 9, purge: "not-configured" });
-    expect(await useAdminApi().publish(POST_REF, 5)).toEqual({ ok: true, publishedAt: 9, purge: "not-configured" });
+    answers[PUBLISH] = () => ({ ok: true, publishedAt: 9 });
+    expect(await useAdminApi().publish(POST_REF, 5)).toEqual({ ok: true, publishedAt: 9 });
     expect(callsTo(PUBLISH)[0]!.body).toEqual({ base: 5 });
   });
 
@@ -344,12 +337,6 @@ describe("publish and purge", () => {
     answers["GET session"] = refuse(401);
     expect(await useAdminApi().publish(POST_REF, 5)).toEqual({ ok: false, status: 401 });
     expect(callsTo(PUBLISH)).toEqual([]);
-  });
-
-  it("purge posts to /api/admin/purge", async () => {
-    answers["POST purge"] = () => ({ purge: "failed" });
-    expect(await useAdminApi().purge()).toEqual({ purge: "failed" });
-    expect(callsTo("POST purge")).toHaveLength(1);
   });
 });
 
@@ -439,7 +426,6 @@ describe("the time limit", () => {
     ["saveDraft", 30_000, () => useAdminApi().saveDraft(POST_REF, INPUT)],
     ["publish", 30_000, () => useAdminApi().publish(POST_REF, 5)],
     ["discard", 30_000, () => useAdminApi().discard(POST_REF, 5)],
-    ["purge", 30_000, () => useAdminApi().purge()],
     ["preview", 30_000, () => useAdminApi().preview("Hi")],
     ["upload", 300_000, () => useAdminApi().upload(new Blob(["x"]))],
   ] as const)("%s gives up after %i ms, as when no answer came", async (_name, ms, call) => {

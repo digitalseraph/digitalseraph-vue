@@ -2,8 +2,6 @@
 
 Site content lives in the Cloudflare D1 database `digitalseraph-vue-content` (binding `DB`). The `content/` folder is gone. Content is edited in the `/admin` editor ([`admin.md`](./admin.md)); the import script and direct D1 edits also work.
 
-A publish or a delete in the editor purges the cache itself. Purge it by hand after any direct D1 edit, import or restore, or visitors keep seeing the stored pages (see the purge steps under [Backups and restore](#backups-and-restore)).
-
 ## Overview
 
 - Tables: `about`, `site` and `resume` hold one row each (id 1). `work` and `writing` hold one row per slug.
@@ -11,8 +9,15 @@ A publish or a delete in the editor purges the cache itself. Purge it by hand af
 - `body_md` is the Markdown and `body_ast` what the page renders from it. `body_ast` is written only by publish and the import, never by hand: the page renders what is stored there, without checking it again. To change a text, publish it.
 - `work` and `writing` also have `status`: `draft` or `published`. Drafts are rows with `status = 'draft'`, never files. Reads use published rows only.
 - `publish()` (`server/utils/publish.ts`) validates a draft against its zod schema, copies it into the published columns and clears the draft.
-- Pages are read through `/api/content/*` (`server/utils/contentRepo.ts`) and rendered by the Worker. Rendered pages are stored in the Cloudflare edge cache, keyed on pathname. A page that rendered with a failed read gets `private, no-store` and is never stored.
-- `purgeSiteCache()` clears the zone cache. The editor calls it after every publish and after deleting a published item; the import and direct D1 edits do not. A change to the site theme on already cached pages shows only after a purge.
+- Pages are read through `/api/content/*` (`server/utils/contentRepo.ts`) and rendered by the Worker. Rendered pages are stored in the Cloudflare edge cache, keyed on pathname and content version (see [Cache](#cache)). A page that rendered with a failed read gets `private, no-store` and is never stored.
+
+## Cache
+
+The cache key holds the build and the token in `content_version`. Triggers replace that token on every write to a published column, whoever writes: the editor, the import, a direct D1 edit. The next request then misses every old copy, so there is nothing to purge. Saving a draft changes no token.
+
+- The price is one small D1 read for each page or API request.
+- When D1 does not answer, a running Worker goes on with the last token it read.
+- A new published column or content table needs its trigger. See `server/db/migrations/0001_content_version.sql` and `tests/server/contentVersion.test.ts`.
 
 ## Migrations
 
@@ -52,29 +57,7 @@ pnpm exec wrangler d1 time-travel info digitalseraph-vue-content
 pnpm exec wrangler d1 time-travel restore digitalseraph-vue-content --timestamp <ISO>
 ```
 
-Purge the cache after every restore, or visitors keep seeing the pages stored before it. A restore does not purge, so purge by hand, in one of these ways:
-
-- Admin: the `Clear the cache` button on `/admin`.
-- Dashboard: select `digitalseraph.com`, then Caching, Configuration, Purge Everything.
-- API: read the values from the shell environment, never paste them into this doc or the shell history (`read -s` keeps them out of both):
-
-```bash
-read CLOUDFLARE_ZONE_ID
-read -s CLOUDFLARE_PURGE_TOKEN
-curl -X POST "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache" \
-  -H "Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN" \
-  -H "Content-Type: application/json" \
-  --data '{"purge_everything":true}'
-```
-
-## Secrets
-
-Set with `pnpm exec wrangler secret put <NAME>`; never commit values (`.env.example` lists the names).
-
-- `CLOUDFLARE_ZONE_ID` - the zone id of `digitalseraph.com`.
-- `CLOUDFLARE_PURGE_TOKEN` - an API token scoped to that zone with Cache Purge only.
-
-The admin editor has five more secrets of its own: see [`admin.md`](./admin.md#secrets). The old `NUXT_STUDIO_*` Worker secrets are read by nothing in the repo; delete them when convenient.
+A restore brings back the token of that moment, and with it the right pages. After a restore to a time before migration `0001`, run `pnpm db:migrate:remote`: until then pages are not cached.
 
 ## Plan
 
@@ -100,5 +83,5 @@ pnpm exec wrangler d1 execute DB --remote --command "SELECT name FROM sqlite_mas
 
 ## Troubleshooting
 
-- Stale page after a publish: the editor says so when the purge failed (see [`admin.md`](./admin.md#troubleshooting)). Check `pnpm exec wrangler tail`. The log line `[purgeSiteCache] CLOUDFLARE_ZONE_ID or CLOUDFLARE_PURGE_TOKEN is not set` means a purge secret is missing.
+- Stale page after a publish: compare `SELECT token FROM content_version` before and after a publish. When it does not change, the triggers are missing.
 - 500 on every page: the D1 binding or the migrations are missing. Check `[[d1_databases]]` in `wrangler.toml` and run `pnpm db:migrate:remote`.

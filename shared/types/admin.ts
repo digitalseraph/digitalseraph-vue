@@ -45,15 +45,12 @@ export type SaveDraftResult =
   | { ok: true; draftUpdatedAt: number; issues: Issue[] }
   | { ok: false; reason: "conflict" | "not-found" };
 
-export type PublishResponse = { ok: true; publishedAt: number; purge: "ok" | "not-configured" | "failed" };
+export type PublishResponse = { ok: true; publishedAt: number };
 
 /** Body of a publish's 409: the stamp was not the draft's, or the item has no draft to publish. */
 export type PublishRefusal = { ok: false; reason: "conflict" | "no-draft" };
 
-export type PurgeResponse = { purge: PublishResponse["purge"] };
-
-/** `purge` is null when the item was never published, so there was nothing to purge. */
-export type DeleteResponse = { ok: true; purge: PublishResponse["purge"] | null };
+export type DeleteResponse = { ok: true };
 
 export type UploadResult = { key: string; url: string };
 

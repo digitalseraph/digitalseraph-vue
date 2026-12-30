@@ -2,7 +2,6 @@ import { computed, ref, shallowRef } from "vue";
 import type { EditableItem, Issue } from "#shared/types/admin";
 import { statusOf, type AdminApi } from "~/composables/useAdminApi";
 import { useAutosave, type AutosaveState } from "~/composables/useAutosave";
-import { useCacheWarning } from "~/composables/useCacheWarning";
 import { useDraftActions } from "~/composables/useDraftActions";
 import { useUnloadQuestion } from "~/composables/useUnloadQuestion";
 import { useUploadStatus } from "~/composables/useUploadStatus";
@@ -83,9 +82,8 @@ export function useItemEditor(item: EditableItem, api: AdminApi) {
   const { uploads, ...uploading } = useUploadStatus(api.upload);
   /** The form's own answer. */
   const valid = ref(false);
-  const { report: reportCache } = useCacheWarning(api);
   const { isDeleted, ...actions } = useDraftActions({
-    ...draft, store, isStale, issuesOfNow, uploads, valid, pause, resume, reportCache,
+    ...draft, store, isStale, issuesOfNow, uploads, valid, pause, resume,
   });
 
   const isPublishing = () => actions.busy.value === "publish";

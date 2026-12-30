@@ -5,7 +5,7 @@ const { data: about, error } = await usePageData("about", () => fetchOrNull<Abou
 throwIfLoadFailed(error);
 const resume = useResume();
 
-usePageSeo({ title: "About", description: () => about.value?.summary ?? "About David Miller." });
+usePageSeo({ title: () => about.value?.title ?? "About", description: () => about.value?.summary ?? "About David Miller." });
 useHead({
   script: [
     {

@@ -6,7 +6,6 @@ import type {
   Issue,
   PublishRefusal,
   PublishResponse,
-  PurgeResponse,
   SaveDraftInput,
   SaveDraftResult,
   UploadResult,
@@ -38,12 +37,10 @@ export interface AdminApi {
   item(ref: ContentRef): Promise<EditableItem>;
   /** Throws a 409 when the slug is taken. */
   create(type: ItemType, slug: string, item: NewItem): Promise<EditableItem>;
-  /** Show `purge` when it is not "ok" or null: visitors may still see the deleted page. */
   remove(type: ItemType, slug: string): Promise<DeleteResponse>;
   /** Throws for anything but success, a conflict and a missing item, so autosave counts it as failed. */
   saveDraft(ref: ContentRef, input: SaveDraftInput): Promise<SaveDraftResult>;
   discard(ref: ContentRef, base: number | null): Promise<"ok" | "conflict">;
-  purge(): Promise<PurgeResponse>;
   /** Throws only when there was no answer. */
   publish(ref: ContentRef, base: number | null): Promise<PublishResponse | PublishFailure>;
   preview(bodyMd: string): Promise<MinimarkBody | PreviewFailure>;
@@ -197,7 +194,6 @@ export function useAdminApi(): AdminApi {
     remove: (type, slug) => write(`items/${refPath({ type, slug })}`, { method: "DELETE" }),
     saveDraft,
     discard,
-    purge: () => write("purge", { method: "POST" }),
     publish,
     preview,
     upload: (file) => write("media", { method: "POST", body: file, limitMs: UPLOAD_LIMIT_MS }),
