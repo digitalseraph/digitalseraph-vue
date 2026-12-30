@@ -283,13 +283,13 @@ describe("createItem", () => {
 });
 
 describe("deleteItem", () => {
-  it("reports wasPublished", async () => {
+  it("says whether there was an item to delete", async () => {
     await db.insert(writing).values([
       { slug: "pub", status: "published", ...postData },
       { slug: "dr", draft: { data: postData }, draftUpdatedAt: t0 },
     ]);
-    expect(await deleteItem(db, "writing", "pub")).toEqual({ deleted: true, wasPublished: true });
-    expect(await deleteItem(db, "writing", "dr")).toEqual({ deleted: true, wasPublished: false });
-    expect(await deleteItem(db, "writing", "dr")).toEqual({ deleted: false, wasPublished: false });
+    expect(await deleteItem(db, "writing", "pub")).toBe(true);
+    expect(await deleteItem(db, "writing", "dr")).toBe(true);
+    expect(await deleteItem(db, "writing", "dr")).toBe(false);
   });
 });

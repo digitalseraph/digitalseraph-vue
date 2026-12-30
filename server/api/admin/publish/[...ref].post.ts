@@ -2,12 +2,11 @@ import { createError, defineEventHandler } from "h3";
 import { toIssues } from "../../../../shared/issues";
 import type { PublishRefusal, PublishResponse } from "../../../../shared/types/admin";
 import { parseBody, publishBodySchema, reply } from "../../../utils/adminBodies";
-import { purgeAfterWrite } from "../../../utils/adminPurge";
 import { readContentRef } from "../../../utils/contentRefParam";
 import { useDb } from "../../../utils/db";
 import { publish } from "../../../utils/publish";
 
-// The only route that changes the live site. A failed or unconfigured purge is reported, never an error.
+// Changes the live site on the next request: the write gives the published content a new version (contentVersion).
 export default defineEventHandler(async (event) => {
   const ref = readContentRef(event);
   const body = await parseBody(event, publishBodySchema);
@@ -20,6 +19,5 @@ export default defineEventHandler(async (event) => {
     return reply(event, 409, { ok: false, reason: result.reason } satisfies PublishRefusal);
   }
 
-  const purge = await purgeAfterWrite(event);
-  return { ok: true, publishedAt: result.publishedAt.getTime(), purge } satisfies PublishResponse;
+  return { ok: true, publishedAt: result.publishedAt.getTime() } satisfies PublishResponse;
 });

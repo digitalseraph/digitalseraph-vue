@@ -1,5 +1,4 @@
 import type { PublishFailure } from "~/composables/useAdminApi";
-import type { Done } from "~/composables/useCacheWarning";
 
 // Sentences for the author. An error itself is never shown or logged: it holds the request's CSRF token.
 
@@ -41,14 +40,6 @@ export function publishFailure({ status, reason }: PublishFailure): string | nul
 
 export const PUBLISH_UNKNOWN = `${NO_ANSWER} The item may or may not be published: reload the page to see.`;
 export const PUBLISH_UNSAVED = "Not published: your last changes are not saved.";
-
-/** What a write that did not clear the cache means for visitors. */
-export function cacheWarning(done: Done): string {
-  const what = done === "Unknown" ? "The item may be published and the cache not cleared" : `${done}, but the cache was not cleared`;
-  return `${what}: visitors may see the old page until the next purge (see the admin runbook).`;
-}
-
-export const CACHE_CLEARED = "The cache is cleared. Visitors see the current pages.";
 
 /** Why a discard failed, from the status of its answer. */
 export function discardFailure(status: number | undefined): string {

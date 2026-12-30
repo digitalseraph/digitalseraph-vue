@@ -33,7 +33,7 @@ afterEach(() => vi.restoreAllMocks());
 const html = () => new Headers({ "content-type": "text/html;charset=utf-8", "x-frame-options": "DENY" });
 
 describe("createEdgeCache", () => {
-  it("a hit from another build id is a miss", async () => {
+  it("a hit from another version is a miss", async () => {
     const { cache } = fakeCache();
     await createEdgeCache(cache, "a").put(url, "<p>a</p>", html());
     expect(await createEdgeCache(cache, "b").match(url)).toBeUndefined();
@@ -127,9 +127,9 @@ describe("createEdgeCache", () => {
 describe("cacheKey", () => {
   const key = (u: string) => cacheKey(`https://x.test${u}`, "abc").url;
 
-  it("adds __build to the query", () => {
-    expect(key("/api/a?b=1")).toBe("https://x.test/api/a?b=1&__build=abc");
-    expect(key("/work")).toBe("https://x.test/work?__build=abc");
+  it("adds __version to the query", () => {
+    expect(key("/api/a?b=1")).toBe("https://x.test/api/a?b=1&__version=abc");
+    expect(key("/work")).toBe("https://x.test/work?__version=abc");
   });
 
   it("keys pages on the pathname only", () => {

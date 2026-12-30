@@ -1,9 +1,9 @@
 import { vi } from "vitest";
-import type { AdminLists, EditableItem, Issue, PublishResponse } from "#shared/types/admin";
+import type { AdminLists, EditableItem, Issue } from "#shared/types/admin";
 import type { AdminApi } from "~/composables/useAdminApi";
 
 type Method =
-  | "item" | "saveDraft" | "publish" | "discard" | "purge" | "upload" | "preview" | "lists" | "create" | "remove";
+  | "item" | "saveDraft" | "publish" | "discard" | "upload" | "preview" | "lists" | "create" | "remove";
 /**
  * What happens to one call. "lost": the server does its part and the answer does not arrive. "offline": the
  * server never hears of it. A number is an error status.
@@ -42,7 +42,6 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
   let clock = 1000;
   let publishIssues: Issue[] = [];
   let draftIssues: Issue[] = [];
-  let purge: PublishResponse["purge"] = "ok";
   const calls: { method: Method; args: unknown[] }[] = [];
   const fates: Partial<Record<Method, (Fate | null)[]>> = {};
   const gates: Partial<Record<Method, Promise<void>[]>> = {};
@@ -90,7 +89,7 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
         const publishedAt = ++clock;
         stored = { ...stored, status: "published", hasDraft: false, neverPublished: false, draftUpdatedAt: null, publishedAt };
         published = stored;
-        return { ok: true, publishedAt, purge } as const;
+        return { ok: true, publishedAt } as const;
       }),
     ),
     discard: vi.fn((ref, base) =>
@@ -101,7 +100,6 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
         return "ok" as const;
       }),
     ),
-    purge: vi.fn(() => answer("purge", [], () => ({ purge }))),
     upload: vi.fn((file) => answer("upload", [file], () => ({ key: "k.png", url: "/media/k.png" }))),
     preview: vi.fn((md) => answer("preview", [md], () => ({ type: "minimark" as const, value: [["p", {}, md]] }))),
     session: vi.fn(),
@@ -118,9 +116,8 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
     remove: vi.fn((type, slug) =>
       answer("remove", [type, slug], () => {
         if (!stored) throw failure(404);
-        const wasPublished = stored.status === "published";
         stored = null;
-        return { ok: true, purge: wasPublished ? purge : null } as const;
+        return { ok: true } as const;
       }),
     ),
     signOut: vi.fn(),
@@ -160,6 +157,5 @@ export function fakeAdminServer(start: EditableItem = itemOf()) {
     deleteElsewhere: () => void (stored = null),
     refusePublishWith: (issues: Issue[]) => void (publishIssues = issues),
     answerSavesWith: (issues: Issue[]) => void (draftIssues = issues),
-    purgeAnswers: (result: PublishResponse["purge"]) => void (purge = result),
   };
 }

@@ -73,13 +73,6 @@
 .admin-problem {
   color: var(--admin-danger);
 }
-/* On a page without a bar of its own, the warning stands above the heading. */
-.admin-main > .admin-cache {
-  margin-bottom: 1.25rem;
-}
-.admin-cache__warning {
-  color: var(--admin-warning);
-}
 
 .admin-button {
   min-height: var(--admin-target);

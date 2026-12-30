@@ -44,7 +44,7 @@ type Run = ReturnType<typeof useRun>;
 
 /** Saves first, and does not go on when that fails. */
 function usePublish(context: DraftContext, { busy, problem, publishedAt, start }: Run) {
-  const { store, state, bodyMd, uploads, valid, isStale, flush, issuesOfNow, reportCache } = context;
+  const { store, state, bodyMd, uploads, valid, isStale, flush, issuesOfNow } = context;
   const publishHold = computed(() => {
     if (state.value === "conflict") return CHANGED_ELSEWHERE;
     if (!valid.value) return HOLD.invalid;
@@ -66,12 +66,8 @@ function usePublish(context: DraftContext, { busy, problem, publishedAt, start }
     const result = await store.publish().catch(() => null);
     if (!result) {
       problem.value = PUBLISH_UNKNOWN;
-      // It may have worked, and a purge too many does no harm.
-      reportCache("Unknown", "failed");
     } else if (result.ok) {
       publishedAt.value = result.publishedAt;
-      // Here and not in the editor, which can be gone by now.
-      reportCache("Published", result.purge);
     } else {
       refuse(result, showIssues);
     }

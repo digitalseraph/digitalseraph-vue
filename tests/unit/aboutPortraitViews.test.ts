@@ -65,3 +65,11 @@ describe("default portrait label", () => {
     expect(label?.textContent?.trim()).toBe("$ cat portrait.webp");
   });
 });
+
+describe.each(VIEWS)("%s about heading", (_theme, view) => {
+  it("is the title from the admin", async () => {
+    const wrapper = await mountSuspended(view, { props: { about: { title: "Hello there", body } }, global: { stubs } });
+    // The board splits its text into tiles; its spoken text is whole.
+    expect(wrapper.get("h1").html().replace(/<[^>]*>|\s/g, "").toLowerCase()).toContain("hellothere");
+  });
+});

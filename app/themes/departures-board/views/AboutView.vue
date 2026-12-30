@@ -9,7 +9,7 @@ defineProps<{ about?: AboutItem | null }>();
   <section class="db-page" aria-labelledby="about-title">
     <div class="db-wrap">
       <div class="db-page__title">
-        <DbBoard :rows="[{ text: 'About', id: 'about-title', as: 'h1', size: 'title' }]" :enter="false" />
+        <DbBoard :rows="[{ text: about?.title ?? 'About', id: 'about-title', as: 'h1', size: 'title' }]" :enter="false" />
       </div>
       <div class="db-about">
         <div v-if="about?.portrait?.src" class="about-portrait-frame db-portrait">

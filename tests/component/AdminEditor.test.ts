@@ -178,87 +178,6 @@ describe("publishing", () => {
     expect(wrapper.text()).not.toContain("cache");
   });
 
-  it("shows the cache warning when purge is not ok, and clears the cache again", async () => {
-    await open(draftOf(), (fake) => fake.purgeAnswers("failed"));
-    await press("Publish");
-    const actions = wrapper.get(".admin-actions");
-    expect(actions.text()).toContain(
-      "Published, but the cache was not cleared: visitors may see the old page until the next purge (see the admin runbook).",
-    );
-    await press("Clear the cache again");
-    expect(actions.text()).toContain("The cache is still not cleared. Try again later, or see the admin runbook.");
-    server.next("purge", "offline");
-    await press("Clear the cache again");
-    expect(actions.text()).toContain("The cache is still not cleared.");
-    server.purgeAnswers("ok");
-    await press("Clear the cache again");
-    expect(actions.text()).toContain("The cache is cleared.");
-    expect(actions.text()).not.toContain("visitors may see the old page");
-    expect(button("Clear the cache again")).toBeUndefined();
-  });
-
-  const STALE = "visitors may see the old page";
-
-  it("keeps the cache warning through a refused publish and a discard, until the cache is cleared", async () => {
-    await open(draftOf(), (fake) => fake.purgeAnswers("failed"));
-    await press("Publish");
-    await type("More");
-    server.refusePublishWith([{ path: ["title"], message: "Bad title" }]);
-    await press("Publish");
-    expect(alerts()).toContain("Not published: some parts need a correction.");
-    expect(wrapper.get(".admin-actions").text()).toContain(STALE);
-    expect(wrapper.get(".admin-actions").text()).not.toMatch(/Published at/);
-
-    await press("Discard draft");
-    await wrapper.get("dialog form").trigger("submit");
-    await flushPromises();
-    expect(wrapper.get("main").text()).toContain("Draft discarded");
-    expect(wrapper.get(".admin-actions").text()).toContain(STALE);
-    server.purgeAnswers("ok");
-    await press("Clear the cache again");
-    expect(wrapper.get(".admin-actions").text()).not.toContain(STALE);
-    expect(wrapper.get(".admin-actions").text()).toContain("The cache is cleared.");
-  });
-
-  it("takes the cache warning away with a later publish that cleared it, and shows it again after one that did not", async () => {
-    await open(draftOf(), (fake) => fake.purgeAnswers("failed"));
-    await press("Publish");
-    await type("Two");
-    server.purgeAnswers("ok");
-    await press("Publish");
-    expect(wrapper.get(".admin-actions").text()).toMatch(/Published at/);
-    expect(wrapper.text()).not.toContain("cache");
-    await type("Three");
-    server.purgeAnswers("failed");
-    await press("Publish");
-    expect(wrapper.get(".admin-actions").text()).toContain(STALE);
-  });
-
-  it("shows the cache warning after a publish without an answer, without saying that it worked", async () => {
-    await open(draftOf(), (fake) => fake.next("publish", "lost"));
-    await press("Publish");
-    expect(alerts()).toContain("The server did not answer. The item may or may not be published: reload the page to see.");
-    expect(wrapper.get(".admin-actions").text()).toContain(
-      "The item may be published and the cache not cleared: visitors may see the old page until the next purge (see the admin runbook).",
-    );
-    expect(wrapper.get(".admin-actions").text()).not.toContain("Published,");
-    await press("Clear the cache again");
-    expect(wrapper.get(".admin-actions").text()).toContain("The cache is cleared.");
-  });
-
-  it("does not take a purge from before a publish for one after it", async () => {
-    await open(draftOf(), (fake) => fake.purgeAnswers("failed"));
-    await press("Publish");
-    await type("Two");
-    const arrive = server.hold("purge");
-    await press("Clear the cache again");
-    await press("Publish");
-    server.purgeAnswers("ok");
-    arrive();
-    await flushPromises();
-    expect(wrapper.get(".admin-actions").text()).toContain(STALE);
-  });
-
   it("puts the issues of a refusal under the fields and next to the text", async () => {
     const issues: Issue[] = [{ path: ["title"], message: "Bad title" }, { path: ["bodyMd"], message: "Too deep" }];
     await open(draftOf(), (fake) => fake.refusePublishWith(issues));
@@ -542,7 +461,7 @@ describe("leaving", () => {
   it("asks before a sign-out and before another page while a publish runs, and keeps its outcome", async () => {
     const confirm = vi.fn(() => false);
     vi.stubGlobal("confirm", confirm);
-    await open(draftOf(), (fake) => fake.purgeAnswers("failed"));
+    await open(draftOf());
     const arrive = server.hold("publish");
     await press("Publish");
     await press("Sign out");
@@ -554,7 +473,7 @@ describe("leaving", () => {
     expect(router.currentRoute.value.path).toBe("/admin/about");
     arrive();
     await flushPromises();
-    expect(wrapper.get(".admin-actions").text()).toContain("visitors may see the old page");
+    expect(wrapper.get(".admin-actions").text()).toMatch(/Published at \d/);
   });
 
   it("asks before another page, not for a place on this one", async () => {

@@ -10,7 +10,7 @@ const profile = useProfile();
 
 <template>
   <section class="max-w-[1280px] mx-auto px-6 md:px-8 py-24">
-    <PageHeader command="cat about.md" title="about" />
+    <PageHeader command="cat about.md" :title="(about?.title ?? 'About').toLowerCase()" />
 
     <div class="grid lg:grid-cols-[1fr_300px] gap-12">
       <article class="prose prose-invert min-w-0 max-w-[70ch]">

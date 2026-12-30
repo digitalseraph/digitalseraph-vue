@@ -90,7 +90,7 @@ test.describe("a section link", () => {
 
   test("lands there too when it is pressed at the end of a page that still loads", async ({ page }) => {
     // From this width on, the bar with the links stays in view. So high that the page ends before the heading is at the top.
-    await page.setViewportSize({ width: 1100, height: 550 });
+    await page.setViewportSize({ width: 1100, height: 400 });
     const arrive = await openHeldBack(page, "");
     await page.mouse.move(500, 300);
     await page.mouse.wheel(0, 1000);
@@ -223,7 +223,7 @@ test.describe("in New York, late in the evening", () => {
   }
 });
 
-test("deleting a published post takes its public page away, and says that the cache was not cleared", async ({ items, page, request }) => {
+test("deleting a published post takes its public page away", async ({ items, page, request }) => {
   const slug = "2099-07-06-e2e-delete";
   await items.createValidPost(slug, "Delete me");
   await items.publish(`writing/${slug}`);
@@ -236,34 +236,6 @@ test("deleting a published post takes its public page away, and says that the ca
   await expect(section(page, "Writing").getByRole("listitem").first()).toBeVisible();
   await expect(row(page, "Delete me")).toHaveCount(0);
   expect(await publicStatus()).toBe(404);
-
-  // The e2e server has no purge token, so the warning stays, on every page, until the page is loaded again.
-  const warning = page.getByText("Deleted, but the cache was not cleared: visitors may see the old page");
-  await expect(warning).toBeVisible();
-  await expect(page.getByRole("button", { name: "Clear the cache" })).toHaveCount(1);
-  await page.getByRole("button", { name: "Clear the cache again" }).click();
-  await expect(page.getByText("The cache is still not cleared.")).toBeVisible();
-  await section(page, "Pages").getByRole("link", { name: "Resume" }).click();
-  await expect(saveState(page)).toHaveText("Saved");
-  await expect(warning).toHaveCount(1);
-  await expect(warning).toBeVisible();
-  await page.reload();
-  await expect(saveState(page)).toHaveText("Saved");
-  await expect(warning).toHaveCount(0);
-});
-
-test("the cache can be cleared at any time, and the page says how it went", async ({ page }) => {
-  await openLists(page);
-  const cache = section(page, "Cache");
-  await expect(cache).toContainText("when visitors still see an old page");
-  const button = cache.getByRole("button", { name: "Clear the cache", exact: true });
-  await button.click();
-  // The e2e server has no purge token.
-  await expect(cache.getByRole("status")).toHaveText("The cache was not cleared. Try again later, or see the admin runbook.");
-  await expect(button).toBeFocused();
-  await page.route("**/api/admin/purge", (route) => route.fulfill({ json: { purge: "ok" } }));
-  await button.click();
-  await expect(cache.getByRole("status")).toHaveText("The cache is cleared. Visitors see the current pages.");
 });
 
 test("deleting with an edit that is not saved asks nothing on the way back", async ({ items, page }) => {
@@ -335,9 +307,6 @@ for (const mode of ["dark", "light"] as const) {
     }
     await openLists(page);
     await expectNone("lists");
-    await page.getByRole("button", { name: "Clear the cache", exact: true }).click();
-    await expect(page.getByText("The cache was not cleared.")).toBeVisible();
-    await expectNone("cache not cleared");
     const dialog = await openDialog(page, "New post");
     await expectNone("dialog");
     await dialog.getByRole("button", { name: "Create" }).click();

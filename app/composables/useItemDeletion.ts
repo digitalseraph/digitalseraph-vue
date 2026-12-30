@@ -1,19 +1,17 @@
 import { computed, type Ref } from "vue";
 import { statusOf } from "~/composables/useAdminApi";
 import type { Autosave } from "~/composables/useAutosave";
-import type { CacheWarning } from "~/composables/useCacheWarning";
 import type { DraftStore } from "~/utils/admin/draftStore";
 import { deleteFailure } from "~/utils/admin/editorMessages";
 
 export interface DeletionContext extends Pick<Autosave<unknown>, "pause" | "resume"> {
   store: DraftStore;
   uploads: Readonly<Ref<number>>;
-  reportCache: CacheWarning["report"];
 }
 
 /** Delete. Unlike the other actions it saves nothing first, and needs neither a valid form nor the newest version. */
 export function useItemDeletion(
-  { store, uploads, reportCache, pause, resume }: DeletionContext,
+  { store, uploads, pause, resume }: DeletionContext,
   /** Shared with the other actions, since only one runs at a time. */
   { busy, start, problem }: { busy: Ref<string | null>; start: (action: "delete") => void; problem: Ref<string | null> },
 ) {
@@ -24,7 +22,7 @@ export function useItemDeletion(
     // From here on the text goes away, so it is not saved, and a save that runs already does not matter.
     await pause();
     try {
-      reportCache("Deleted", await store.remove());
+      await store.remove();
       return true;
     } catch (error) {
       problem.value = deleteFailure(statusOf(error));

@@ -204,8 +204,8 @@ export async function deleteItem(
   db: Db,
   type: ItemType,
   slug: string,
-): Promise<{ deleted: boolean; wasPublished: boolean }> {
+): Promise<boolean> {
   const table = itemTable(type);
-  const removed = await db.delete(table).where(eq(table.slug, slug)).returning({ status: table.status });
-  return { deleted: removed.length > 0, wasPublished: removed[0]?.status === "published" };
+  const removed = await db.delete(table).where(eq(table.slug, slug)).returning({ slug: table.slug });
+  return removed.length > 0;
 }

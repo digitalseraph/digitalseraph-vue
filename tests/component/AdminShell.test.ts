@@ -5,8 +5,6 @@ import { Window } from "happy-dom";
 import { flushPromises } from "@vue/test-utils";
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import AdminShell from "~/components/admin/AdminShell.vue";
-import { useAdminApi } from "~/composables/useAdminApi";
-import { useCacheWarning } from "~/composables/useCacheWarning";
 import { useThemeStore } from "~/stores/theme";
 import { THEME_PENDING_CLASS } from "~/themes/headScript";
 
@@ -29,7 +27,7 @@ registerEndpoint("/api/admin/logout", {
 });
 
 let wrapper: Awaited<ReturnType<typeof mountSuspended>>;
-const mountShell = async (route = "/admin", props: { beforeSignOut?: () => Promise<boolean>; hidesCacheWarning?: boolean } = {}) => {
+const mountShell = async (route = "/admin", props: { beforeSignOut?: () => Promise<boolean> } = {}) => {
   wrapper = await mountSuspended(AdminShell, {
     route,
     props,
@@ -84,21 +82,6 @@ describe("AdminShell", () => {
     expect(useThemeStore().mode).toBe("dark");
     expect(localStorage.getItem("ds-theme")).toBe("dark");
     expect(button("Light mode").exists()).toBe(true);
-  });
-});
-
-describe("the cache warning", () => {
-  afterEach(() => clearNuxtState("admin-cache"));
-
-  it("is on every page, except where the page shows it itself", async () => {
-    await mountShell("/admin/nope");
-    expect(wrapper.text()).not.toContain("cache");
-    useCacheWarning(useAdminApi()).report("Published", "failed");
-    await flushPromises();
-    expect(wrapper.get("main").text()).toContain("Published, but the cache was not cleared");
-    wrapper.unmount();
-    await mountShell("/admin/about", { hidesCacheWarning: true });
-    expect(wrapper.text()).not.toContain("cache");
   });
 });
 

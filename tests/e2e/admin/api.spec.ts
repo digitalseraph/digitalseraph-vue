@@ -73,7 +73,7 @@ test("create, save and publish a post makes it live on the next request", async 
 
   const res = await publish(slug, item.draftUpdatedAt);
   expect(res.status()).toBe(200);
-  expect(await res.json()).toMatchObject({ ok: true, purge: "not-configured" });
+  expect(await res.json()).toEqual({ ok: true, publishedAt: expect.any(Number) });
 
   // A visitor with no cookies, so nothing admin-only can leak into what is checked.
   const visitor = await playwright.request.newContext({ baseURL: baseURL! });
@@ -86,19 +86,26 @@ test("create, save and publish a post makes it live on the next request", async 
   await visitor.dispose();
 });
 
-test("a fresh read bypasses the edge copy that a plain read keeps serving", async ({ request }) => {
-  const slug = "2099-01-14-e2e-bypass";
-  const before = await request.get("/api/content/writing");
-  expect(before.headers()["x-edge-cache"]).toMatch(/^(HIT|MISS)$/);
-  expect(await before.text()).not.toContain(slug);
+test("a publish and a delete show on the next plain read, past every stored copy", async ({ request }) => {
+  const slug = "2099-01-14-e2e-at-once";
+  const LIST = "/api/content/writing";
+  const read = async (path: string) => {
+    const res = await request.get(path);
+    return { state: res.headers()["x-edge-cache"], text: await res.text() };
+  };
+  const item = await newPost(slug, "At once");
+  // Saving the draft left the stored copies in use. Another spec can publish at any time, hence the poll.
+  await expect.poll(async () => (await read(LIST)).state).toBe("HIT");
+  expect((await read("/writing")).text).not.toContain(slug);
+  expect((await read(LIST)).text).not.toContain(slug);
 
-  const item = await newPost(slug, "Bypass");
   expect((await publish(slug, item.draftUpdatedAt)).status()).toBe(200);
-  // No purge is configured, so the plain read still gets the copy stored before the publish.
-  const stale = await request.get("/api/content/writing");
-  expect(stale.headers()["x-edge-cache"]).toBe("HIT");
-  expect(await stale.text()).not.toContain(slug);
-  expect(await (await fresh(request, "/api/content/writing")).text()).toContain(slug);
+  expect((await read(LIST)).text).toContain(slug);
+  expect((await read("/writing")).text).toContain(slug);
+
+  expect((await api.del(`items/writing/${slug}`)).status()).toBe(200);
+  expect((await read(LIST)).text).not.toContain(slug);
+  expect((await read("/writing")).text).not.toContain(slug);
 });
 
 test("a new post is invisible until published", async ({ request }) => {
@@ -292,7 +299,7 @@ test("an invalid draft saves with issues but does not publish (422)", async () =
   expect((await res.json()).issues[0].path).toEqual(["date"]);
 });
 
-test("creating an existing slug is 409, a singleton ref is 404, and delete reports the purge", async ({ request }) => {
+test("creating an existing slug is 409, a singleton ref is 404, and a deleted post is gone", async ({ request }) => {
   const slug = "2099-01-12-e2e-create-delete";
   const item = await newPost(slug, "Create delete");
   const again = await api.post(`items/writing/${slug}`, { title: "Again" });
@@ -301,17 +308,16 @@ test("creating an existing slug is 409, a singleton ref is 404, and delete repor
   expect((await api.post("items/about", { title: "x" })).status()).toBe(404);
   expect((await api.del("items/site")).status()).toBe(404);
 
-  // A draft was never public: nothing to purge. A published post is purged (not configured here).
   await publish(slug, item.draftUpdatedAt);
   expect((await fresh(request, `/writing/${slug}`)).status()).toBe(200);
-  expect(await (await api.del(`items/writing/${slug}`)).json()).toEqual({ ok: true, purge: "not-configured" });
+  expect(await (await api.del(`items/writing/${slug}`)).json()).toEqual({ ok: true });
   expect((await fresh(request, `/writing/${slug}`)).status()).toBe(404);
   expect((await api.del(`items/writing/${slug}`)).status()).toBe(404);
 
   const draftOnly = "2099-01-12-e2e-draft-only";
   created.push(`writing/${draftOnly}`);
   await api.post(`items/writing/${draftOnly}`, { title: "Draft only" });
-  expect(await (await api.del(`items/writing/${draftOnly}`)).json()).toEqual({ ok: true, purge: null });
+  expect(await (await api.del(`items/writing/${draftOnly}`)).json()).toEqual({ ok: true });
 });
 
 test("preview is the publish renderer: HTML is text, no javascript: links, and bad bodies are 400", async () => {
@@ -340,11 +346,6 @@ test("a draft whose Markdown cannot render is 422 on publish and nothing goes li
   expect(res.status()).toBe(422);
   expect(await res.json()).toMatchObject({ issues: [{ path: ["bodyMd"] }] });
   expect((await fresh(request, `/writing/${slug}`)).status()).toBe(404);
-});
-
-test("POST /api/admin/purge reports the purge result and needs the CSRF token", async ({ context }) => {
-  expect(await (await api.post("purge")).json()).toEqual({ purge: "not-configured" });
-  expect((await context.request.post("/api/admin/purge")).status()).toBe(403);
 });
 
 test("a post with literal HTML and a footnote renders and hydrates without a mismatch", async ({ page }) => {
@@ -390,10 +391,9 @@ test("every admin API response is private, no-store", async () => {
     await api.post(`publish/writing/${slug}`, {}),
     await api.post(`publish/writing/${slug}`, { base: item.draftUpdatedAt! + 1 }),
     await api.post("preview", { bodyMd: "x" }),
-    await api.post("purge"),
     await api.del(`draft/writing/${slug}?base=null`),
     await api.get("nope"),
   ];
   for (const res of responses) expectPrivate(res);
-  expect(responses.map((r) => r.status())).toEqual([200, 200, 404, 404, 409, 400, 400, 409, 200, 200, 409, 404]);
+  expect(responses.map((r) => r.status())).toEqual([200, 200, 404, 404, 409, 400, 400, 409, 200, 409, 404]);
 });
