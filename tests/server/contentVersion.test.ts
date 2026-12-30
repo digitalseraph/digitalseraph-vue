@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { D1Database } from "@cloudflare/workers-types";
+import { getTableColumns } from "drizzle-orm";
+import { about, resume, site, work, writing } from "../../server/db/schema";
 import { getContentVersion, resetContentVersion } from "../../server/utils/contentVersion";
 import { createTestDb } from "./testDb";
 
@@ -40,6 +42,7 @@ describe("the content version", () => {
     expect(await changes(`UPDATE ${table} SET title = 'B' WHERE slug = 'a'`)).toBe(true);
     expect(await changes(`UPDATE ${table} SET body_ast = '{}' WHERE slug = 'a'`)).toBe(true);
     expect(await changes(`UPDATE ${table} SET status = 'draft' WHERE slug = 'a'`)).toBe(true);
+    await run(`UPDATE ${table} SET status = 'published' WHERE slug = 'a'`);
     expect(await changes(`DELETE FROM ${table} WHERE slug = 'a'`)).toBe(true);
   });
 
@@ -51,6 +54,33 @@ describe("the content version", () => {
   it.each(["work", "writing"])("stays when a draft of %s is saved", async (table) => {
     await run(`INSERT INTO ${table} (slug) VALUES ('a')`);
     expect(await changes(`UPDATE ${table} SET draft = '{}', draft_updated_at = 5 WHERE slug = 'a'`)).toBe(false);
+  });
+
+  // What no visitor sees: the draft, and the Markdown that `body_ast` is made from.
+  const HIDDEN = ["id", "slug", "draft", "draft_updated_at", "body_md"];
+  const PUBLISHED = Object.entries({ about, resume, site, work, writing }).flatMap(([table, columns]) =>
+    Object.values(getTableColumns(columns)).filter(({ name }) => !HIDDEN.includes(name)).map(({ name }) => [table, name] as const),
+  );
+  it.each(PUBLISHED)("changes with %s.%s", async (table, column) => {
+    await run(`INSERT INTO ${table} ${table in { work, writing } ? "(slug) VALUES ('a')" : "(id) VALUES (1)"}`);
+    expect(await changes(`UPDATE ${table} SET ${column} = '1'`)).toBe(true);
+  });
+
+  it("changes with an import over an existing row", async () => {
+    await run("INSERT INTO site (id, data) VALUES (1, '{}')");
+    expect(await changes("INSERT INTO site (id, data) VALUES (1, '[]') ON CONFLICT (id) DO UPDATE SET data = excluded.data")).toBe(true);
+  });
+
+  it("stays when an item that was never published is created", async () => {
+    expect(await changes("INSERT INTO writing (slug, draft) VALUES ('new', '{}')")).toBe(false);
+    expect(await changes("INSERT INTO about (id, draft) VALUES (1, '{}')")).toBe(false);
+  });
+
+  it("is forgotten when the database has none, as after a restore", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await getContentVersion(d1)).toBeDefined();
+    await run("ALTER TABLE content_version RENAME TO gone");
+    expect(await getContentVersion(d1)).toBeUndefined();
   });
 
   it("is the last known one while the database does not answer, so stored pages are still served", async () => {

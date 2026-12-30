@@ -39,6 +39,6 @@
 
 - `/admin` (GitHub sign-in) lists, creates, edits, publishes and deletes content. Visitors see a publish or a delete on their next request.
 - It needs five `ADMIN_*` Worker secrets (names in `.env.example`) and fails closed: any missing or invalid one makes every admin path answer 503.
-- The edge cache keys on `content_version.token` in D1, which triggers replace on every write to a published column (`pnpm content:import` and direct D1 edits too), so nothing has to be purged. A new published column or content table needs its trigger (see `0001_content_version.sql`).
+- The edge cache keys on `content_version.token` in D1, which triggers replace on every write to a published column (`pnpm content:import` and direct D1 edits too), so nothing has to be purged. A new published column, a new content table or a rebuilt table needs its trigger (see `0001_content_version.sql`).
 - Admin setup, secrets, going live, WAF rule, images, troubleshooting: `docs/runbooks/admin.md`.
 - Database, migrations, import and backups: `docs/runbooks/content-database.md`.

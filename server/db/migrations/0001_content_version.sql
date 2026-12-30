@@ -5,7 +5,7 @@ CREATE TABLE `content_version` (
 --> statement-breakpoint
 INSERT INTO `content_version` (`id`, `token`) VALUES (1, lower(hex(randomblob(8))));
 --> statement-breakpoint
-CREATE TRIGGER `about_insert_version` AFTER INSERT ON `about`
+CREATE TRIGGER `about_insert_version` AFTER INSERT ON `about` WHEN NEW.`data` IS NOT NULL
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
@@ -15,12 +15,12 @@ BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `about_delete_version` AFTER DELETE ON `about`
+CREATE TRIGGER `about_delete_version` AFTER DELETE ON `about` WHEN OLD.`data` IS NOT NULL
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `resume_insert_version` AFTER INSERT ON `resume`
+CREATE TRIGGER `resume_insert_version` AFTER INSERT ON `resume` WHEN NEW.`data` IS NOT NULL
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
@@ -30,12 +30,12 @@ BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `resume_delete_version` AFTER DELETE ON `resume`
+CREATE TRIGGER `resume_delete_version` AFTER DELETE ON `resume` WHEN OLD.`data` IS NOT NULL
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `site_insert_version` AFTER INSERT ON `site`
+CREATE TRIGGER `site_insert_version` AFTER INSERT ON `site` WHEN NEW.`data` IS NOT NULL
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
@@ -45,12 +45,12 @@ BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `site_delete_version` AFTER DELETE ON `site`
+CREATE TRIGGER `site_delete_version` AFTER DELETE ON `site` WHEN OLD.`data` IS NOT NULL
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `work_insert_version` AFTER INSERT ON `work`
+CREATE TRIGGER `work_insert_version` AFTER INSERT ON `work` WHEN NEW.`status` = 'published'
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
@@ -60,12 +60,12 @@ BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `work_delete_version` AFTER DELETE ON `work`
+CREATE TRIGGER `work_delete_version` AFTER DELETE ON `work` WHEN OLD.`status` = 'published'
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `writing_insert_version` AFTER INSERT ON `writing`
+CREATE TRIGGER `writing_insert_version` AFTER INSERT ON `writing` WHEN NEW.`status` = 'published'
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
@@ -75,7 +75,7 @@ BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;
 --> statement-breakpoint
-CREATE TRIGGER `writing_delete_version` AFTER DELETE ON `writing`
+CREATE TRIGGER `writing_delete_version` AFTER DELETE ON `writing` WHEN OLD.`status` = 'published'
 BEGIN
 	UPDATE `content_version` SET `token` = lower(hex(randomblob(8))) WHERE `id` = 1;
 END;

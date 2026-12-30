@@ -15,9 +15,9 @@ Site content lives in the Cloudflare D1 database `digitalseraph-vue-content` (bi
 
 The cache key holds the build and the token in `content_version`. Triggers replace that token on every write to a published column, whoever writes: the editor, the import, a direct D1 edit. The next request then misses every old copy, so there is nothing to purge. Saving a draft changes no token.
 
-- The price is one small D1 read for each page or API request.
-- When D1 does not answer, a running Worker goes on with the last token it read.
-- A new published column or content table needs its trigger. See `server/db/migrations/0001_content_version.sql` and `tests/server/contentVersion.test.ts`.
+- The price is one small D1 read for each page or API request, stored pages included. The database is in the eastern US, so visitors far away wait longer for it.
+- When D1 does not answer, a running Worker goes on with the last token it read. One that has just started has none, and cannot serve stored pages until D1 is back.
+- A new published column or content table needs its trigger, and so does a table that a migration rebuilds (dropping a table drops its triggers). See `server/db/migrations/0001_content_version.sql` and `tests/server/contentVersion.test.ts`.
 
 ## Migrations
 
@@ -28,6 +28,8 @@ pnpm db:generate         # writes a new SQL file in server/db/migrations
 pnpm db:migrate:local    # applies it to the local D1
 pnpm db:migrate:remote   # production - ask first
 ```
+
+Migrate production before the merge: a merge to `master` deploys at once, and the new code expects the new tables.
 
 ## Cutover import
 
@@ -57,7 +59,14 @@ pnpm exec wrangler d1 time-travel info digitalseraph-vue-content
 pnpm exec wrangler d1 time-travel restore digitalseraph-vue-content --timestamp <ISO>
 ```
 
-A restore brings back the token of that moment, and with it the right pages. After a restore to a time before migration `0001`, run `pnpm db:migrate:remote`: until then pages are not cached.
+Then give the content a new version. A restore brings back an old token, and a page stored under it can be from another moment:
+
+```bash
+pnpm db:migrate:remote   # only after a restore to before migration 0001
+pnpm exec wrangler d1 execute DB --remote --command "UPDATE content_version SET token = lower(hex(randomblob(8))) WHERE id = 1"
+```
+
+That command also drops every stored page at any other time.
 
 ## Plan
 
