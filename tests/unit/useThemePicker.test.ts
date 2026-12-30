@@ -21,6 +21,10 @@ describe("useThemePicker", () => {
       ["x-ray", "X-ray"],
       ["bug-hunt", "Bug hunt"],
       ["query", "Query"],
+      ["portrait", "Portrait"],
+      ["profile", "Profile"],
+      ["one-screen", "One screen"],
+      ["reading", "Reading"],
       [null, "Use site default"],
     ]);
   });

@@ -1,0 +1,71 @@
+/* One screen tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="one-screen"] {
+  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
+  --pf-head: var(--font-display);
+  --hw-radius: 0.5rem;
+  --hw-title-weight: 700;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="one-screen"][data-theme="light"] {
+  --hw-ground: #dfe7e2;
+  --hw-surface: #f7faf8;
+  --hw-ink: #10241d;
+  --hw-muted: #435a50;
+  --hw-line: #6d877b;
+  --hw-accent: #0c6a4a;
+  --hw-on-accent: #ffffff;
+  --pf-soft: #dfe8e3;
+  --pf-fill: #cbdad2;
+  --pf-card: #ffffff;
+  --pf-rule: #d0dcd5;
+  --pf-deep: #0f3b2c;
+  --pf-on-deep: #e9f3ee;
+  color-scheme: light;
+}
+:root[data-theme-name="one-screen"]:not([data-theme="light"]) {
+  --hw-ground: #0c1a15;
+  --hw-surface: #15271f;
+  --hw-ink: #e6f0ea;
+  --hw-muted: #a0b5aa;
+  --hw-line: #688275;
+  --hw-accent: #5fd3a1;
+  --hw-on-accent: #0c1a15;
+  --pf-soft: #233b30;
+  --pf-fill: #31503f;
+  --pf-card: #0f1f18;
+  --pf-rule: #2a4337;
+  --pf-deep: #1a4534;
+  --pf-on-deep: #e6f3ec;
+  color-scheme: dark;
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="one-screen"]:not([data-theme="light"]) {
+    --hw-ground: #dfe7e2;
+    --hw-surface: #f7faf8;
+    --hw-ink: #10241d;
+    --hw-muted: #435a50;
+    --hw-line: #6d877b;
+    --hw-accent: #0c6a4a;
+    --hw-on-accent: #ffffff;
+    --pf-soft: #dfe8e3;
+    --pf-fill: #cbdad2;
+    --pf-card: #ffffff;
+    --pf-rule: #d0dcd5;
+    --pf-deep: #0f3b2c;
+    --pf-on-deep: #e9f3ee;
+    color-scheme: light;
+  }
+}

@@ -1,0 +1,8 @@
+/* Schibsted Grotesk, latin subset, variable on wght. OFL: public/fonts/SchibstedGrotesk-OFL.txt */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("/fonts/SchibstedGrotesk-latin-wght.woff2") format("woff2");
+}

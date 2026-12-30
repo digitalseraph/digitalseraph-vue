@@ -1,5 +1,8 @@
 // Plain TS, no Vue/Nuxt imports: the shared schemas import this.
-export const THEME_IDS = ["default", "living-type", "departures-board", "live-system", "x-ray", "bug-hunt", "query"] as const;
+export const THEME_IDS = [
+  "default", "living-type", "departures-board", "live-system", "x-ray", "bug-hunt", "query",
+  "portrait", "profile", "one-screen", "reading",
+] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -11,6 +14,10 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   "x-ray": "X-ray",
   "bug-hunt": "Bug hunt",
   query: "Query",
+  portrait: "Portrait",
+  profile: "Profile",
+  "one-screen": "One screen",
+  reading: "Reading",
 };
 
 export function isThemeId(value: unknown): value is ThemeId {

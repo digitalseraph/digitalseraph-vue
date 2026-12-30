@@ -1,0 +1,71 @@
+/* Profile tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="profile"] {
+  --font-display: "Hanken Grotesk", system-ui, sans-serif;
+  --pf-head: var(--font-display);
+  --hw-radius: 0.375rem;
+  --hw-title-weight: 650;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="profile"][data-theme="light"] {
+  --hw-ground: #e9eeee;
+  --hw-surface: #f8faf9;
+  --hw-ink: #15233d;
+  --hw-muted: #47566c;
+  --hw-line: #73839a;
+  --hw-accent: #1f3a68;
+  --hw-on-accent: #ffffff;
+  --pf-soft: #d8e1e1;
+  --pf-fill: #cad6d7;
+  --pf-card: #ffffff;
+  --pf-rule: #cfd9da;
+  --pf-deep: #15233d;
+  --pf-on-deep: #eaf0f0;
+  color-scheme: light;
+}
+:root[data-theme-name="profile"]:not([data-theme="light"]) {
+  --hw-ground: #111b2c;
+  --hw-surface: #1a273c;
+  --hw-ink: #e8eeee;
+  --hw-muted: #a9b6c6;
+  --hw-line: #6f819b;
+  --hw-accent: #b9d3c4;
+  --hw-on-accent: #111b2c;
+  --pf-soft: #26364f;
+  --pf-fill: #344663;
+  --pf-card: #0f1828;
+  --pf-rule: #2c3b53;
+  --pf-deep: #1c2b44;
+  --pf-on-deep: #e8eeee;
+  color-scheme: dark;
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="profile"]:not([data-theme="light"]) {
+    --hw-ground: #e9eeee;
+    --hw-surface: #f8faf9;
+    --hw-ink: #15233d;
+    --hw-muted: #47566c;
+    --hw-line: #73839a;
+    --hw-accent: #1f3a68;
+    --hw-on-accent: #ffffff;
+    --pf-soft: #d8e1e1;
+    --pf-fill: #cad6d7;
+    --pf-card: #ffffff;
+    --pf-rule: #cfd9da;
+    --pf-deep: #15233d;
+    --pf-on-deep: #eaf0f0;
+    color-scheme: light;
+  }
+}

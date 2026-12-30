@@ -1,4 +1,5 @@
 // @vitest-environment nuxt
+import { THEME_LABELS } from "~/themes/ids";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive } from "vue";
 import { flushPromises } from "@vue/test-utils";
@@ -194,7 +195,7 @@ describe("an invalid draft", () => {
 describe("the choices", () => {
   it("offers every theme and starts on the site's", async () => {
     await open();
-    expect(select().findAll("option").map((option) => option.text())).toEqual(["Default", "Living type", "Departures board", "Live system", "X-ray", "Bug hunt", "Query"]);
+    expect(select().findAll("option").map((option) => option.text())).toEqual(Object.values(THEME_LABELS));
     expect(select().element.value).toBe("living-type");
   });
 

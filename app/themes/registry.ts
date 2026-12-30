@@ -29,6 +29,12 @@ const HANDS_ON_PAGES: Partial<Record<ViewName, ViewLoader>> = {
   resume: () => import("./hands-on/views/ResumeView.vue"),
 };
 
+// The portfolio themes share those too, with a work page of their own (app/themes/portfolio).
+const PORTFOLIO_PAGES: typeof HANDS_ON_PAGES = {
+  ...HANDS_ON_PAGES,
+  workIndex: () => import("./portfolio/views/WorkIndexView.vue"),
+};
+
 // The default theme defines every view; the other themes override per view.
 export const THEME_VIEWS: Readonly<ThemeViews> = {
   default: {
@@ -90,6 +96,30 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     layout: () => import("./query/views/LayoutView.vue"),
     home: () => import("./query/views/HomeView.vue"),
     error: () => import("./query/views/ErrorView.vue"),
+  },
+  portrait: {
+    ...PORTFOLIO_PAGES,
+    layout: () => import("./portrait/views/LayoutView.vue"),
+    home: () => import("./portrait/views/HomeView.vue"),
+    error: () => import("./portrait/views/ErrorView.vue"),
+  },
+  profile: {
+    ...PORTFOLIO_PAGES,
+    layout: () => import("./profile/views/LayoutView.vue"),
+    home: () => import("./profile/views/HomeView.vue"),
+    error: () => import("./profile/views/ErrorView.vue"),
+  },
+  "one-screen": {
+    ...PORTFOLIO_PAGES,
+    layout: () => import("./one-screen/views/LayoutView.vue"),
+    home: () => import("./one-screen/views/HomeView.vue"),
+    error: () => import("./one-screen/views/ErrorView.vue"),
+  },
+  reading: {
+    ...PORTFOLIO_PAGES,
+    layout: () => import("./reading/views/LayoutView.vue"),
+    home: () => import("./reading/views/HomeView.vue"),
+    error: () => import("./reading/views/ErrorView.vue"),
   },
 };
 

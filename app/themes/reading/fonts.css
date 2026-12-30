@@ -1,0 +1,17 @@
+/* Source Sans 3, latin subset, variable on wght. OFL: public/fonts/SourceSans3-OFL.txt */
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("/fonts/SourceSans3-latin-wght.woff2") format("woff2");
+}
+
+/* Source Serif 4, latin subset, variable on wght. OFL: public/fonts/SourceSerif4-OFL.txt */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("/fonts/SourceSerif4-latin-wght.woff2") format("woff2");
+}
