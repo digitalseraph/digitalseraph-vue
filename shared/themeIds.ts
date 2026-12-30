@@ -28,3 +28,8 @@ export function isThemeId(value: unknown): value is ThemeId {
 export function resolveActiveTheme(stored: string | null, site: ThemeId): ThemeId {
   return isThemeId(stored) ? stored : site;
 }
+
+/** What visitors can choose from: the themes that the site offers and always its own. No list means all of them. */
+export function offeredThemes(themes: readonly ThemeId[] | undefined, site: ThemeId): ThemeId[] {
+  return THEME_IDS.filter((id) => id === site || !themes || themes.includes(id));
+}

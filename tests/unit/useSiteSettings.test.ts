@@ -1,4 +1,5 @@
 // @vitest-environment nuxt
+import { THEME_IDS } from "~/themes/ids";
 import { describe, it, expect, beforeEach } from "vitest";
 import { defineComponent, h } from "vue";
 import { createError } from "h3";
@@ -27,7 +28,7 @@ describe("useSiteSettings", () => {
     respond = () => {
       throw createError({ statusCode: 500 });
     };
-    expect((await run()).value).toEqual({ theme: "default", board: null });
+    expect((await run()).value).toEqual({ theme: "default", themes: [...THEME_IDS], board: null });
     // A real failure stays an error, so the page is not edge-cached.
     expect(useNuxtData("site").data.value ?? null).toBeNull();
     expect(useNuxtApp().payload._errors.site).toBeTruthy();
@@ -38,7 +39,7 @@ describe("useSiteSettings", () => {
     respond = () => {
       throw createError({ statusCode: 404 });
     };
-    expect((await run()).value).toEqual({ theme: "default", board: null });
+    expect((await run()).value).toEqual({ theme: "default", themes: [...THEME_IDS], board: null });
     expect(useNuxtApp().payload._errors.site ?? null).toBeNull();
   });
 });

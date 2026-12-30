@@ -29,6 +29,16 @@ describe("useThemePicker", () => {
     ]);
   });
 
+  it("lists only what the site offers, and has no choice with one theme", () => {
+    const store = useThemeStore();
+    store.initName("default", ["default", "portrait"]);
+    const { options, hasChoice } = useThemePicker();
+    expect(options.value.map((o) => o.id)).toEqual(["default", "portrait", null]);
+    expect(hasChoice.value).toBe(true);
+    store.initName("default", ["default"]);
+    expect(hasChoice.value).toBe(false);
+  });
+
   it("marks only the chosen option as selected", async () => {
     const store = useThemeStore();
     const { options } = useThemePicker();

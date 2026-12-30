@@ -142,7 +142,7 @@ test("site settings theme is a select and publishing it changes data-site-theme"
   try {
     expect(await siteTheme()).toBe("departures-board");
     await openEditor(page, "site");
-    await page.getByLabel("Theme").selectOption("living-type");
+    await page.getByLabel("Site theme").selectOption("living-type");
     await expect(saveState(page)).toHaveText("Saved");
     expect(await siteTheme()).toBe("departures-board");
     await publishButton(page).click();
@@ -153,6 +153,47 @@ test("site settings theme is a select and publishing it changes data-site-theme"
     await visitor.close();
   }
   expect((await items.get("site")).data).toEqual(before.data);
+});
+
+test("visitors choose only from the themes that are ticked", async ({ baseURL, browser, items, page }) => {
+  const before = await items.get("site");
+  const visitor = await visitorPage(browser, baseURL!);
+  const publish = async () => {
+    await expect(saveState(page)).toHaveText("Saved");
+    await publishButton(page).click();
+    await expect(page.getByText(/^Published at \d/)).toBeVisible();
+  };
+  const visit = async () => {
+    await visitor.page.goto("/");
+    await expect(visitor.page.locator("html[data-hydrated]")).toBeAttached();
+  };
+  const active = visitor.page.locator("html");
+  try {
+    await visit();
+    await visitor.page.getByRole("button", { name: "Theme" }).click();
+    await visitor.page.getByRole("menuitemradio", { name: "Query" }).click();
+    await expect(active).toHaveAttribute("data-theme-name", "query");
+
+    await openEditor(page, "site");
+    const boxes = page.getByRole("group", { name: "Themes visitors can choose" }).getByRole("checkbox");
+    for (const box of await boxes.all()) await expect(box).toBeChecked();
+    for (const box of await boxes.all()) if ((await box.locator("..").innerText()).trim() !== "Portrait") await box.uncheck();
+    await publish();
+
+    // The stored theme is gone, and the site theme is on offer without a tick.
+    await visit();
+    await expect(active).toHaveAttribute("data-theme-name", "departures-board");
+    await visitor.page.getByRole("button", { name: "Theme" }).click();
+    await expect(visitor.page.getByRole("menuitemradio")).toHaveText([/Departures board/, /Portrait/, /Use site default/]);
+
+    await page.getByRole("checkbox", { name: "Portrait" }).uncheck();
+    await publish();
+    await visit();
+    await expect(visitor.page.getByRole("button", { name: "Theme" })).toHaveCount(0);
+  } finally {
+    await items.restore("site", before);
+    await visitor.close();
+  }
 });
 
 test("a stale tab shows Changed elsewhere - reload", async ({ context, items, page }) => {

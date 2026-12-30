@@ -108,6 +108,22 @@ textarea.admin-input {
   font-weight: 700;
 }
 
+.admin-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.25rem 1rem;
+}
+.admin-choices__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--admin-target);
+  cursor: pointer;
+}
+.admin-choices__help {
+  margin: 0 0 0.5rem;
+}
+
 .admin-errors {
   padding-block: 0.25rem;
   color: var(--admin-danger);

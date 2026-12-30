@@ -12,7 +12,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
 
   const store = useThemeStore();
   const site = await useSiteSettings();
-  store.initName(site.value.theme);
+  store.initName(site.value.theme, site.value.themes);
 
   // Both attributes are on the SSR <html>, so HEAD_SCRIPT can compare the stored theme with the
   // site theme before paint. data-theme-name follows the active theme through unhead: unhead

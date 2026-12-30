@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { useThemeStore } from "~/stores/theme";
-import { THEME_IDS, THEME_LABELS, type ThemeId } from "~/themes/ids";
+import { THEME_LABELS, type ThemeId } from "~/themes/ids";
 
 export interface ThemeOption {
   id: ThemeId | null;
@@ -13,13 +13,16 @@ export function useThemePicker() {
   const store = useThemeStore();
 
   const options = computed<ThemeOption[]>(() => [
-    ...THEME_IDS.map((id) => ({ id, label: THEME_LABELS[id], selected: store.chosen === id })),
+    ...store.offered.map((id) => ({ id, label: THEME_LABELS[id], selected: store.chosen === id })),
     { id: null, label: "Use site default", selected: store.chosen === null },
   ]);
+
+  /** False when the site offers its own theme only: then there is nothing to pick. */
+  const hasChoice = computed(() => store.offered.length > 1);
 
   function choose(id: ThemeId | null) {
     return store.switchTheme(id);
   }
 
-  return { options, choose };
+  return { options, hasChoice, choose };
 }

@@ -52,6 +52,7 @@ function buildContext(): DispatchContext | null {
     posts: posts.value,
     themeMode: themeStore.mode,
     themeName: themeStore.active,
+    themes: themeStore.offered,
     prompt: { user: username.value },
   };
 }

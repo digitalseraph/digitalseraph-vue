@@ -6,7 +6,7 @@ import type { ThemeId } from "~/themes/ids";
 // Menu button pattern: https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/
 const props = withDefaults(defineProps<{ placement?: "down" | "up" }>(), { placement: "down" });
 const emit = defineEmits<{ picked: [] }>();
-const { options, choose } = useThemePicker();
+const { options, hasChoice, choose } = useThemePicker();
 const { open, root, button, itemEls, openMenu, close, onButtonKey, onItemKey } = useMenuButton(
   () => options.value.length,
 );
@@ -33,7 +33,7 @@ function onOptionKey(e: KeyboardEvent, index: number, id: ThemeId | null) {
 </script>
 
 <template>
-  <div ref="root" class="hw-picker">
+  <div v-if="hasChoice" ref="root" class="hw-picker">
     <button
       ref="button"
       type="button"

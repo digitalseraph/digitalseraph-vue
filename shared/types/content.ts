@@ -15,7 +15,8 @@ export type PostItem = WritingData & { id: string; stem: string; body: MinimarkB
 export type ResumeItem = ResumeData;
 
 export type Board = SiteData["board"];
-export type SiteSettings = { theme: ThemeId; board: Board | null };
+/** `themes`: what visitors can choose from. */
+export type SiteSettings = { theme: ThemeId; themes: ThemeId[]; board: Board | null };
 
 export type ContentIndexRows = {
   projects: { stem: string; title: string; year: number; role: string; stack: string[]; summary: string }[];
