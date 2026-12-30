@@ -11,8 +11,8 @@ const depth = useDepth();
 </script>
 
 <template>
-  <div v-if="depth === 2 && resume" class="pf-swap">
-    <PfSection id="jobs" title="Every job">
+  <div v-if="depth === 2" class="pf-swap">
+    <PfSection v-if="resume" id="jobs" title="Every job">
       <ol class="pf-jobs" role="list">
         <li v-for="job in resume.experience" :key="`${job.company} ${job.start} ${job.role}`">
           <div>
@@ -26,7 +26,7 @@ const depth = useDepth();
         </li>
       </ol>
     </PfSection>
-    <PfSection id="skills" title="Skills">
+    <PfSection v-if="resume" id="skills" title="Skills">
       <dl class="pf-skills">
         <div v-for="g in resume.skills" :key="g.group"><dt>{{ g.group }}</dt><dd>{{ g.items.join(", ") }}</dd></div>
       </dl>

@@ -10,7 +10,8 @@ import { useCareer } from "~/themes/portfolio/useCareer";
 
 const { enter } = useEntrance("reading");
 const summary = await useAboutSummary();
-const { role } = useCareer();
+const { role, jobs } = useCareer();
+const { projects } = useContentIndex();
 </script>
 
 <template>
@@ -28,8 +29,8 @@ const { role } = useCareer();
     </div>
     <div class="pf-stick"><div class="hw-wrap"><PfTime /></div></div>
     <div class="hw-wrap">
-      <PfSection id="work" title="Selected work"><PfWork kind="read" /></PfSection>
-      <PfSection id="career" title="Career"><PfCareer /></PfSection>
+      <PfSection v-if="projects.length" id="work" title="Selected work"><PfWork kind="read" /></PfSection>
+      <PfSection v-if="jobs.length" id="career" title="Career"><PfCareer /></PfSection>
       <PfAll />
     </div>
     <PfEnd />
@@ -53,6 +54,9 @@ const { role } = useCareer();
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
   padding-block: clamp(1.5rem, 3vw, 2.5rem) 2.75rem;
+}
+.rd-hero:not(:has(.pf-photo)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .rd-hero__text {
   display: grid;

@@ -16,6 +16,7 @@ const { enter } = useEntrance("one-screen");
 const resume = useResume();
 const { projects } = useContentIndex();
 const career = useCareer();
+const { jobs } = career;
 const depth = useDepth();
 </script>
 
@@ -31,24 +32,25 @@ const depth = useDepth();
           <NuxtLink to="/resume" class="m-btn m-btn--secondary">View résumé</NuxtLink>
         </div>
       </div>
-      <section class="os-work" aria-labelledby="os-work-title">
+      <section v-if="projects.length" class="os-work" aria-labelledby="os-work-title">
         <h2 id="os-work-title" class="sr-only">Selected work</h2>
         <PfWorkTabs :projects="projects" />
       </section>
       <section class="os-side" aria-labelledby="os-side-title">
         <h2 id="os-side-title" class="os-title">Where I used it</h2>
-        <PfTechnologies :career="career" />
+        <PfTechnologies v-if="jobs.length" :career="career" />
         <PfTime />
       </section>
-      <section class="os-career" aria-labelledby="os-career-title">
+      <section v-if="jobs.length" class="os-career" aria-labelledby="os-career-title">
         <h2 id="os-career-title" class="sr-only">Career</h2>
         <PfJob :career="career" />
         <PfTimeline :career="career" />
       </section>
     </div>
     <div class="hw-wrap">
-      <PfSection v-if="depth > 0" id="work" class="pf-swap" title="The work in detail">
+      <PfSection v-if="depth > 0 && projects.length" id="work" class="pf-swap" title="The work in detail">
         <PfWorkRead :projects="depth === 2 ? projects : projects.slice(0, 3)" />
+        <NuxtLink v-if="depth === 1 && projects.length > 3" to="/work" class="m-link pf-more">All work</NuxtLink>
       </PfSection>
       <PfAll />
     </div>

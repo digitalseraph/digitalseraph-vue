@@ -36,6 +36,10 @@ onBeforeUnmount(() => clearTimeout(timer));
 .pf-email {
   gap: 0.6rem;
 }
+.pf-email > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .pf-email svg {
   flex: none;
   fill: none;

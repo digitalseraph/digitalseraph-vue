@@ -58,8 +58,11 @@ const menuOpen = ref(false);
   .pr .pf-stick {
     top: 0;
   }
-  :root:has(.pr) {
+  :root:has(.hw-shell.pr) {
     scroll-padding-top: 1.5rem;
+  }
+  :root:has(.hw-shell.pr .pf-stick) {
+    scroll-padding-top: 6rem;
   }
 }
 </style>

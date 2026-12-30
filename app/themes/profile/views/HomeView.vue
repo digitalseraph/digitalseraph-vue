@@ -5,8 +5,11 @@ import PfFacts from "~/themes/portfolio/components/PfFacts.vue";
 import PfSection from "~/themes/portfolio/components/PfSection.vue";
 import PfTime from "~/themes/portfolio/components/PfTime.vue";
 import PfWork from "~/themes/portfolio/components/PfWork.vue";
+import { useCareer } from "~/themes/portfolio/useCareer";
 
 const { enter } = useEntrance("profile");
+const { jobs } = useCareer();
+const { projects } = useContentIndex();
 const summary = await useAboutSummary();
 </script>
 
@@ -19,8 +22,8 @@ const summary = await useAboutSummary();
     </div>
     <div class="pf-stick"><div class="hw-wrap"><PfTime /></div></div>
     <div class="hw-wrap">
-      <PfSection id="work" title="Selected work"><PfWork kind="tabs" /></PfSection>
-      <PfSection id="career" title="Career"><PfCareer /></PfSection>
+      <PfSection v-if="projects.length" id="work" title="Selected work"><PfWork kind="tabs" /></PfSection>
+      <PfSection v-if="jobs.length" id="career" title="Career"><PfCareer /></PfSection>
       <PfAll />
     </div>
   </div>

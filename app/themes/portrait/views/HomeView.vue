@@ -11,7 +11,8 @@ import { useCareer } from "~/themes/portfolio/useCareer";
 
 const { enter } = useEntrance("portrait");
 const summary = await useAboutSummary();
-const { role } = useCareer();
+const { role, jobs } = useCareer();
+const { projects } = useContentIndex();
 </script>
 
 <template>
@@ -30,8 +31,8 @@ const { role } = useCareer();
     <div class="pt-facts"><div class="hw-wrap"><PfFacts /></div></div>
     <div class="pf-stick"><div class="hw-wrap"><PfTime /></div></div>
     <div class="hw-wrap">
-      <PfSection id="work" title="Selected work"><PfWork kind="folds" /></PfSection>
-      <PfSection id="career" title="Career"><PfCareer /></PfSection>
+      <PfSection v-if="projects.length" id="work" title="Selected work"><PfWork kind="folds" /></PfSection>
+      <PfSection v-if="jobs.length" id="career" title="Career"><PfCareer /></PfSection>
       <PfAll />
     </div>
     <PfEnd />
@@ -43,6 +44,9 @@ const { role } = useCareer();
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 42vw);
   min-height: min(100svh - 10rem, 46rem);
+}
+.pt-hero:not(:has(.pf-photo)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .pt-hero__text {
   display: grid;

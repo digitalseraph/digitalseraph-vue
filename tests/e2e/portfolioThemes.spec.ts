@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const THEMES = ["portrait", "profile", "one-screen", "reading"] as const;
@@ -77,7 +78,8 @@ for (const theme of THEMES) {
       await open(page, theme);
       expect(await longest()).toBeLessThanOrEqual(300);
       await page.emulateMedia({ reducedMotion: "reduce" });
-      expect(await page.locator(".pf-seg").evaluate((e) => getComputedStyle(e, "::before").transitionDuration)).toMatch(/^0s/);
+      expect(await longest()).toBeLessThanOrEqual(0.01);
+      expect(await page.locator(".pf-seg").evaluate((e) => parseFloat(getComputedStyle(e, "::before").transitionDuration))).toBeLessThan(0.001);
       expect(await page.locator(".pf-swap").first().evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
     });
 
@@ -86,6 +88,47 @@ for (const theme of THEMES) {
       await expect(page.getByRole("img", { name: /^Illustration: articles/ })).toBeVisible();
       await expect(page.getByText("$9,600 a year")).toBeVisible();
     });
+  });
+}
+
+for (const theme of ["portrait", "profile", "reading"]) {
+  test(`${theme}: the focus never ends up under the time switch`, async ({ page }) => {
+    await open(page, theme);
+    await page.locator(".pf-chips button").last().focus();
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press("Shift+Tab");
+      const [top, bar, isInBar] = await page.evaluate(() => {
+        const e = document.activeElement!;
+        return [e.getBoundingClientRect().bottom, document.querySelector(".pf-stick")!.getBoundingClientRect().bottom, !!e.closest(".pf-stick, header, aside, .pt-hero, .rd-hero")];
+      });
+      if (!isInBar) expect(top).toBeGreaterThan(bar);
+    }
+  });
+}
+
+test("portrait: a filtered timeline has no weak text", async ({ page }) => {
+  await open(page, "portrait");
+  await page.getByRole("group", { name: "Technologies" }).getByRole("button", { name: "Docker", exact: true }).click();
+  await page.waitForTimeout(400);
+  const { violations } = await new AxeBuilder({ page }).include("#career").withRules(["color-contrast"]).analyze();
+  expect(violations).toEqual([]);
+  await expect(page.locator("#career").getByRole("status")).toContainText("Libertas Funding LLC");
+});
+
+for (const theme of THEMES) {
+  test(`${theme}: stands without a résumé, projects and photo`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript((t) => localStorage.setItem("ds-theme-name", t), theme);
+    // Reached from another page, so that the browser asks for the content itself.
+    await page.route(/\/api\/content\/(resume|about)$/, (route) => route.fulfill({ status: 404, json: {} }));
+    await page.route(/\/api\/content\/refs$/, (route) => route.fulfill({ json: { projects: [], posts: [] } }));
+    await page.goto("/no-such-page");
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page.locator(".pf-seg")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    for (const part of [".pf-photo", ".pf-chips", "[role=tablist]", "#work", "#career"]) await expect(page.locator(part)).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 }
 

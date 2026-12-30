@@ -12,8 +12,8 @@ const resume = useResume();
 
 <template>
   <!-- On a narrow screen it opens the home page and is not on the others. About shows the same photo itself. -->
-  <header class="pr-side pf-on-deep" :class="{ 'is-home': route.path === '/' }">
-    <PfPhoto v-if="!isCurrentPath(route.path, '/about')" />
+  <aside aria-label="Profile" class="pr-side pf-on-deep" :class="{ 'is-home': route.path === '/' }">
+    <PfPhoto v-if="!isCurrentPath(route.path, '/about')" is-lazy />
     <div class="pr-side__text">
       <NuxtLink to="/" class="pr-side__name m-link">{{ resume?.header.name ?? "David Miller" }}</NuxtLink>
       <p v-if="resume">{{ resume.header.title }}</p>
@@ -26,7 +26,7 @@ const resume = useResume();
         <HwModeToggle />
       </div>
     </div>
-  </header>
+  </aside>
 </template>
 
 <style>
@@ -104,6 +104,13 @@ const resume = useResume();
     display: flex;
     justify-content: space-between;
     margin-top: 0.4rem;
+  }
+}
+/* Too low for the whole panel: it scrolls with the page. */
+@media (min-width: 1024px) and (max-height: 30rem) {
+  .pr-side,
+  .pr-side.is-home {
+    position: static;
   }
 }
 @media print {

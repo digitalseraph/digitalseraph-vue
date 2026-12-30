@@ -30,6 +30,9 @@
 }
 
 /* Type */
+.pf :is(.pf-h1, .pf-h2, .pf-h3, .pf-read__title, .pf-stage__title) {
+  overflow-wrap: break-word;
+}
 .pf-h1 {
   margin: 0;
   color: var(--hw-ink);
@@ -86,21 +89,34 @@
   gap: 0.75rem;
 }
 .pf-section {
-  scroll-margin-top: 10rem;
   padding-top: clamp(2.75rem, 5vw, 4.5rem);
 }
 .pf-section > .pf-h2 {
   margin-bottom: 1.75rem;
 }
-/* The time switch stays in view below the header. */
+/* The time switch stays in view below the header, unless the screen is too low for both. */
 .pf-stick {
-  position: sticky;
-  top: 4.5rem;
-  z-index: 10;
   padding-block: 0.7rem;
   border-bottom: 1px solid var(--pf-rule);
   background: var(--hw-ground);
 }
+@media (min-height: 40rem) {
+  .pf-stick {
+    position: sticky;
+    top: 4.5rem;
+    z-index: 10;
+  }
+  /* So that neither the target of a link nor the focus ends up under it. */
+  :root:has(.pf .pf-stick) {
+    scroll-padding-top: 9.75rem;
+  }
+}
+@media (min-height: 40rem) and (max-width: 639px) {
+  :root:has(.pf .pf-stick) {
+    scroll-padding-top: 12rem;
+  }
+}
+
 /* On a dark area of the theme's own colour */
 .pf-on-deep {
   --hw-ink: var(--pf-on-deep);
@@ -110,6 +126,9 @@
   --line: var(--pf-dim);
   --accent: var(--pf-on-deep);
   --on-accent: var(--pf-deep);
+  /* A menu that opens here is as dark. */
+  --hw-surface: var(--pf-deep);
+  --hw-ground: color-mix(in srgb, var(--pf-on-deep) 14%, var(--pf-deep));
   background: var(--pf-deep);
   color: var(--pf-on-deep);
 }
@@ -137,14 +156,6 @@
     transform: translateY(6px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :where(.pf) :is(button, span, div, svg, g, path)::before,
-  :where(.pf) :is(button, span, div, svg, g, path)::after,
-  :where(.pf) [class*="pf-"],
-  :where(.pf) [class*="pf-"] * {
-    transition: none !important;
-  }
-}
 @media (max-width: 639px) {
   .pf-stick {
     padding-block: 0.5rem;
@@ -153,5 +164,33 @@
 @media (max-width: 420px) {
   .pf .pf-h1 {
     font-size: 2.375rem;
+  }
+}
+
+/* Forced colours take the backgrounds away that say what is chosen. */
+@media (forced-colors: active) {
+  .pf-seg::before {
+    display: none;
+  }
+  .pf-seg button,
+  .pf-chips button {
+    border: 1px solid ButtonBorder;
+  }
+  .pf-seg [aria-pressed="true"],
+  .pf-chips [aria-pressed="true"],
+  .pf-tabs [aria-selected="true"],
+  .pf-job[aria-pressed="true"] .pf-job__name {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .pf-job__bar,
+  .pf-plus::before,
+  .pf-plus::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .pf-drawing {
+    forced-color-adjust: none;
   }
 }

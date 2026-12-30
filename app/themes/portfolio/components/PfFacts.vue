@@ -6,7 +6,7 @@ const facts = computed(() => {
   const first = experience.map((j) => j.start.slice(0, 4)).sort()[0];
   return [
     { label: "Now", value: experience.find((j) => j.end === "present")?.company },
-    { label: "Certified", value: certifications[0]?.name.replace(/ Training$/, "") },
+    { label: "Certification", value: certifications[0]?.name },
     { label: "Based in", value: header.location },
     { label: "Building software", value: first && `Since ${first}` },
   ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));

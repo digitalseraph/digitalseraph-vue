@@ -11,14 +11,16 @@ export interface CareerJob extends Job {
   to: number;
 }
 
-/** "2021-05" as 2021.33 */
-export function yearOf(month: string): number {
-  const [year, m] = month.split("-").map(Number);
-  return year! + ((m ?? 1) - 1) / 12;
+const MONTH = 1 / 12;
+
+/** "2021-05" as 2021.33; null for what is no month, as the résumé takes any text. */
+export function yearOf(month: string): number | null {
+  const [, year, m] = /^(\d{4})(?:-(\d{2}))?/.exec(month) ?? [];
+  return year ? Number(year) + (Number(m ?? 1) - 1) * MONTH : null;
 }
 
 function yearsOf({ start, end }: Job): string {
-  const [first, last] = [start.slice(0, 4), end === "present" ? "now" : end.slice(0, 4)];
+  const [first, last] = [start.slice(0, 4), yearOf(end) === null ? "now" : end.slice(0, 4)];
   return first === last ? first : `${first} to ${last}`;
 }
 
@@ -26,14 +28,18 @@ function yearsOf({ start, end }: Job): string {
 export function careerOf(experience: readonly Job[], today: string): CareerJob[] {
   return [...experience]
     .sort((a, b) => b.start.localeCompare(a.start))
-    .map((job) => ({
-      ...job,
-      id: `${job.company} ${job.start} ${job.role}`,
-      years: yearsOf(job),
-      from: yearOf(job.start),
-      // The last month counts in full.
-      to: yearOf(job.end === "present" ? today : job.end) + 1 / 12,
-    }));
+    .map((job) => {
+      const now = yearOf(today)!;
+      const from = yearOf(job.start) ?? now;
+      return {
+        ...job,
+        id: `${job.company} ${job.start} ${job.role}`,
+        years: yearsOf(job),
+        from,
+        // The last month counts in full, and a job that has yet to start has one.
+        to: Math.max(yearOf(job.end) ?? now, from) + MONTH,
+      };
+    });
 }
 
 /**
@@ -54,6 +60,8 @@ export interface Bar {
   left: number;
   width: number;
   lane: number;
+  /** The name ends with the bar, as it would run out on the right. */
+  isNameAtEnd: boolean;
 }
 export interface Timeline {
   bars: Bar[];
@@ -73,11 +81,13 @@ export function timelineOf(jobs: readonly CareerJob[], width: number): Timeline 
   const ends: number[] = [];
   const bars = [...jobs].reverse().map((job): Bar => {
     const [left, right] = [percent(job.from), percent(job.to)];
-    const needed = Math.max(right, left + ((job.company.length * LETTER + GAP) / width) * 100);
-    const free = ends.findIndex((end) => end <= left + 0.01);
+    const name = ((job.company.length * LETTER + GAP) / width) * 100;
+    const isNameAtEnd = left + name > 100;
+    const start = isNameAtEnd ? Math.min(left, right - name) : left;
+    const free = ends.findIndex((end) => end <= start + 0.01);
     const lane = free < 0 ? ends.length : free;
-    ends[lane] = needed;
-    return { left, width: right - left - 0.3, lane };
+    ends[lane] = Math.max(right, start + name);
+    return { left, width: Math.max(right - left - 0.3, 0.3), lane, isNameAtEnd };
   });
   const step = last - first > 8 ? 2 : 1;
   const count = Math.ceil((last - first) / step);

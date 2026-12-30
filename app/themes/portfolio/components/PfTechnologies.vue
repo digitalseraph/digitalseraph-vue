@@ -15,7 +15,7 @@ const news = computed(() =>
     <div class="pf-chips" role="group" aria-label="Technologies">
       <button v-for="name in technologies" :key="name" type="button" :aria-pressed="technology === name" @click="filter(name)">{{ name }}</button>
     </div>
-    <p class="pf-news" role="status">{{ news }}</p>
+    <p class="pf-news" role="status">{{ news }}<span v-if="technology" class="sr-only"> {{ matches.map((j) => j.company).join(", ") }}</span></p>
   </div>
 </template>
 

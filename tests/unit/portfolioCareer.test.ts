@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { careerOf, timelineOf, topTechnologies, yearOf } from "~/themes/portfolio/engine/career";
+import { careerOf, timelineOf, topTechnologies, yearOf, type CareerJob } from "~/themes/portfolio/engine/career";
 import { showcaseOf } from "~/themes/portfolio/showcase";
 
 const job = (company: string, start: string, end: string, tech: string[] = ["PHP"], role = "Dev") => ({ company, start, end, tech, role, location: "x", bullets: ["x"] });
@@ -25,16 +25,38 @@ describe("the career", () => {
   });
 });
 
+/** What each bar takes up together with its name, in percent. */
+const spansOf = (of: CareerJob[], width: number) =>
+  timelineOf(of, width).bars.map((b, i) => {
+    const [name, end] = [((of[i]!.company.length * 8.6) / width) * 100, b.left + b.width];
+    return { ...b, start: b.isNameAtEnd ? Math.min(b.left, end - name) : b.left, right: b.isNameAtEnd ? end : Math.max(end, b.left + name) };
+  });
+
 describe("the timeline", () => {
+  it.each([["this month", "2026-12"], ["a year ago", "2025-12"], ["next month", "2027-01"], ["in a year", "2027-12"]])("keeps the name of a job that starts %s inside", (_when, start) => {
+    for (const of of [careerOf([...RESUME, job("A Long Company Name, Inc.", start, "present")], "2026-12"), careerOf([job("A Long Company Name, Inc.", start, "present")], "2026-12")]) {
+      for (const span of spansOf(of, 1000)) {
+        expect(span.start).toBeGreaterThanOrEqual(0);
+        expect(span.right).toBeLessThanOrEqual(100.01);
+        expect(span.width).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("takes a date that is none as today", () => {
+    const [odd] = careerOf([job("Odd", "2025-01", "Present")], "2026-12");
+    expect([odd!.years, odd!.to]).toEqual(["2025 to now", expect.closeTo(2027, 5)]);
+  });
+
   it.each([360, 700, 1000, 1400])("at %i px: no name on another, and none outside", (width) => {
     const { bars, lanes } = timelineOf(jobs, width);
     expect(bars).toHaveLength(jobs.length);
-    const spans = bars.map((b, i) => ({ ...b, right: Math.max(b.left + b.width, b.left + ((jobs[i]!.company.length * 8.6) / width) * 100) }));
+    const spans = spansOf(jobs, width);
     for (const [i, a] of spans.entries()) {
       expect(a.left).toBeGreaterThanOrEqual(0);
       expect(a.left + a.width).toBeLessThanOrEqual(100);
       expect(a.lane).toBeLessThan(lanes);
-      for (const b of spans.slice(i + 1)) if (a.lane === b.lane) expect(a.right <= b.left || b.right <= a.left).toBe(true);
+      for (const b of spans.slice(i + 1)) if (a.lane === b.lane) expect(a.right <= b.start + 0.02 || b.right <= a.start + 0.02).toBe(true);
     }
   });
 

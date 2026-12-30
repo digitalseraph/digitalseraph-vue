@@ -9,6 +9,8 @@ import { useDepth } from "../useDepth";
 const props = defineProps<{ kind: "folds" | "tabs" | "read" }>();
 const { projects } = useContentIndex();
 const depth = useDepth();
+/** Written-out projects are long: the newest three of them. */
+const shown = computed(() => (props.kind === "read" ? projects.value.slice(0, 3) : projects.value));
 const parts = { folds: PfWorkFolds, tabs: PfWorkTabs, read: PfWorkRead };
 </script>
 
@@ -21,7 +23,8 @@ const parts = { folds: PfWorkFolds, tabs: PfWorkTabs, read: PfWorkRead };
     </li>
   </ul>
   <PfWorkRead v-else-if="depth === 2" class="pf-swap" :projects="projects" />
-  <component :is="parts[props.kind]" v-else class="pf-swap" :projects="props.kind === 'read' ? projects.slice(0, 3) : projects" />
+  <component :is="parts[props.kind]" v-else class="pf-swap" :projects="shown" />
+  <NuxtLink v-if="depth === 1 && shown.length < projects.length" to="/work" class="m-link pf-more">All work</NuxtLink>
 </template>
 
 <style>

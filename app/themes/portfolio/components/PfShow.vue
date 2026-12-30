@@ -7,7 +7,7 @@ const showcase = computed(() => showcaseOf(props.slug));
 </script>
 
 <template>
-  <div class="pf-show">
+  <div v-if="showcase || stack.length" class="pf-show">
     <PfDrawing v-if="showcase" :drawing="showcase.drawing" :alt="showcase.alt" />
     <!-- A project without a drawing shows what it is made of. -->
     <ul v-else class="pf-show__stack" role="list" aria-label="Built with">

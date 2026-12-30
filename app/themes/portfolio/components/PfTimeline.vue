@@ -26,8 +26,8 @@ onBeforeUnmount(() => size?.disconnect());
   <div ref="axis" class="pf-axis" role="group" aria-label="Jobs, newest first" :style="{ height: `${TOP + timeline.lanes * LANE}px` }">
     <span v-for="y in timeline.years" :key="y.year" class="pf-axis__year" aria-hidden="true" :style="{ left: `${y.left}%` }">{{ y.year }}</span>
     <button
-      v-for="(job, i) in jobs" :key="job.id" type="button" class="pf-job" :class="{ 'is-out': isOut(job.id) }"
-      :aria-pressed="picked?.id === job.id" :aria-label="`${job.company}, ${job.years}`"
+      v-for="(job, i) in jobs" :key="job.id" type="button" class="pf-job" :class="{ 'is-out': isOut(job.id), 'is-match': technology && !isOut(job.id), 'is-at-end': timeline.bars[i]!.isNameAtEnd }"
+      :aria-pressed="picked?.id === job.id" :aria-label="`${job.company}, ${job.role}, ${job.years}`"
       :style="{ left: `${timeline.bars[i]!.left}%`, top: `${TOP + timeline.bars[i]!.lane * LANE}px`, width: `${timeline.bars[i]!.width}%` }"
       @click="pick(job.id)"
     ><span class="pf-job__bar" /><span class="pf-job__name">{{ job.company }}</span><span class="pf-job__years">{{ job.years }}</span></button>
@@ -50,6 +50,7 @@ onBeforeUnmount(() => size?.disconnect());
 }
 .pf-job {
   position: absolute;
+  min-width: 24px;
   height: 44px;
   padding: 0;
   border: 0;
@@ -62,7 +63,11 @@ onBeforeUnmount(() => size?.disconnect());
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--m-out) var(--ease), opacity var(--pf-mid) var(--ease);
+  transition: color var(--m-out) var(--ease);
+}
+.pf-job.is-at-end .pf-job__name {
+  position: absolute;
+  right: 0;
 }
 .pf-job__bar {
   display: block;
@@ -70,13 +75,17 @@ onBeforeUnmount(() => size?.disconnect());
   margin-bottom: 4px;
   border-radius: 4px;
   background: var(--hw-muted);
-  transition: background-color var(--m-out) var(--ease), transform var(--m-out) var(--ease);
+  transition: background-color var(--m-out) var(--ease), opacity var(--pf-mid) var(--ease), transform var(--m-out) var(--ease);
 }
 .pf-job__years {
   display: none;
 }
-.pf-job.is-out {
-  opacity: 0.35;
+/* Only the bar fades: the name can still be read, and the button still works. */
+.pf-job.is-out .pf-job__bar {
+  opacity: 0.25;
+}
+.pf-job.is-match {
+  color: var(--hw-ink);
 }
 .pf-job[aria-pressed="true"] {
   color: var(--hw-ink);
@@ -112,7 +121,14 @@ onBeforeUnmount(() => size?.disconnect());
     padding-left: 0.875rem;
     box-shadow: inset 3px 0 var(--pf-rule);
     white-space: normal;
-    transition: box-shadow var(--m-out) var(--ease), color var(--m-out) var(--ease), opacity var(--pf-mid) var(--ease);
+    transition: box-shadow var(--m-out) var(--ease), color var(--m-out) var(--ease);
+  }
+  .pf-job.is-at-end .pf-job__name {
+    position: static;
+  }
+  .pf-job.is-match {
+    box-shadow: inset 3px 0 var(--hw-ink);
+    font-weight: 750;
   }
   .pf-job__years {
     display: block;

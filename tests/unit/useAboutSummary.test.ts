@@ -20,10 +20,10 @@ async function run() {
 describe("useAboutSummary", () => {
   beforeEach(() => clearNuxtData("about-summary"));
 
-  it("returns the about summary and keeps only that field", async () => {
-    about = { title: "About", summary: "Lead copy.", body: { type: "minimark", value: [] } };
+  it("returns the about summary and keeps the body out of the payload", async () => {
+    about = { title: "About", summary: "Lead copy.", portrait: { src: "/p.webp", alt: "Me" }, body: { type: "minimark", value: [] } };
     expect((await run()).value).toBe("Lead copy.");
-    expect(useNuxtData("about-summary").data.value).toEqual({ summary: "Lead copy." });
+    expect(useNuxtData("about-summary").data.value).toEqual({ summary: "Lead copy.", portrait: { src: "/p.webp", alt: "Me" } });
   });
 
   it("returns an empty string when there is no about row", async () => {

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { usePortrait } from "../usePortrait";
+import { useAboutPortrait } from "~/composables/useAboutSummary";
 
-const portrait = usePortrait();
+/** `isLazy` for a photo that some screens hide. */
+defineProps<{ isLazy?: boolean }>();
+const { portrait, isLoading } = useAboutPortrait();
 </script>
 
 <template>
-  <div class="pf-photo">
-    <img v-if="portrait" :src="portrait.src" :alt="portrait.alt" width="800" height="1000" fetchpriority="high" decoding="async">
+  <div v-if="portrait || isLoading" class="pf-photo">
+    <img v-if="portrait" :src="portrait.src" :alt="portrait.alt" width="800" height="1000" :loading="isLazy ? 'lazy' : undefined" :fetchpriority="isLazy ? undefined : 'high'" decoding="async">
   </div>
 </template>
 
