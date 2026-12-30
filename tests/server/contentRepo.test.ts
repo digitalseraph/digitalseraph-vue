@@ -128,6 +128,12 @@ describe("contentRepo", () => {
     expect((await getSite(db)).themes).toEqual(["query"]);
   });
 
+  it("getSite leaves out a saved theme that no longer exists, and keeps the rest", async () => {
+    const board = { name: "N", title: "T", status: "S" };
+    await db.insert(site).values({ id: SINGLETON_ID, data: { theme: "living-type", themes: ["neon", "portrait"], board } as never });
+    expect(await getSite(db)).toEqual({ theme: "living-type", themes: ["living-type", "portrait"], board });
+  });
+
   it("getSite falls back to default when the row is missing", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await getSite(db)).toEqual({ theme: "default", themes: [...THEME_IDS], board: null });

@@ -7,16 +7,24 @@ import AdminErrors from "./AdminErrors.vue";
 
 /** Some of a fixed set. A value that was never saved means all of them. */
 const props = defineProps<{ node: FieldNode; path: Issue["path"]; modelValue: unknown; issues: IssueMessages }>();
-const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
+const emit = defineEmits<{ "update:modelValue": [value: string[] | undefined] }>();
 
 const id = useId();
-const errors = computed(() => props.issues[pathKey(props.path)] ?? []);
+// Also what is wrong with one entry, such as a choice that no longer exists: it has no box of its own.
+const errors = computed(() => {
+  const key = pathKey(props.path);
+  const own = Object.entries(props.issues).filter(([path]) => path === key || path.startsWith(`${key}.`));
+  return [...new Set(own.flatMap(([, messages]) => messages))];
+});
 const options = computed(() => props.node.options ?? []);
 const isChosen = (option: string): boolean => !Array.isArray(props.modelValue) || props.modelValue.includes(option);
 const describedBy = computed(() => [props.node.help && `${id}-help`, errors.value.length && `${id}-error`].filter(Boolean).join(" ") || undefined);
 
-// In the order of the options, whatever the order of the clicks.
-const toggle = (option: string): void => emit("update:modelValue", options.value.filter((o) => (o === option ? !isChosen(o) : isChosen(o))));
+/** In the order of the options. With all of them there is no list, so that a later one counts too. */
+function toggle(option: string): void {
+  const next = options.value.filter((o) => (o === option ? !isChosen(o) : isChosen(o)));
+  emit("update:modelValue", next.length === options.value.length ? undefined : next);
+}
 </script>
 
 <template>

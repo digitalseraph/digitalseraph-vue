@@ -83,6 +83,18 @@ describe("fields", () => {
     await boxes()[1]!.setValue(true);
     expect(form.last()).toEqual({ ...SITE, themes: THEME_IDS.slice(1) });
     expect(form.valid).toHaveBeenLastCalledWith(true);
+    // All again is no list, so that a new theme counts too.
+    await boxes()[0]!.setValue(true);
+    expect(form.last()).toEqual(SITE);
+  });
+
+  it("shows a theme that no longer exists as a problem of the list, until a box is used", async () => {
+    form = await mountAdminForm("site", { ...SITE, themes: ["neon", "query"] });
+    const group = form.wrapper.findAll("fieldset")[0]!;
+    expect(group.text()).toContain("Must be one of the themes in the list");
+    expect(form.wrapper.find("[role=alert]").exists()).toBe(false);
+    await group.findAll("input")[0]!.setValue(true);
+    expect(form.last()).toEqual({ ...SITE, themes: ["default", "query"] });
   });
 
   it("shows that nothing is chosen when the stored choice is not on offer", async () => {

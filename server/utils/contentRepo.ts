@@ -10,7 +10,7 @@ import type {
   SiteSettings,
   WorkItem,
 } from "../../shared/types/content";
-import { THEME_IDS, offeredThemes } from "../../shared/themeIds";
+import { THEME_IDS, isThemeId, offeredThemes } from "../../shared/themeIds";
 import type { Db } from "./db";
 
 // Every read here uses published columns only; drafts never leave the admin.
@@ -163,7 +163,9 @@ export async function getPublishDates(db: Db): Promise<PublishDates> {
  */
 export async function getSite(db: Db): Promise<SiteSettings> {
   const [row] = await db.select({ data: site.data }).from(site).where(eq(site.id, SINGLETON_ID));
-  const parsed = siteSchema.safeParse(row?.data);
+  // A saved list may name a theme that the code no longer has: that one goes, not the whole row.
+  const known = row?.data?.themes?.filter(isThemeId);
+  const parsed = siteSchema.safeParse(row && { ...row.data, themes: known });
   if (!parsed.success) {
     console.error("[contentRepo] site settings missing or invalid, using defaults", parsed.error.issues);
     return DEFAULT_SITE;

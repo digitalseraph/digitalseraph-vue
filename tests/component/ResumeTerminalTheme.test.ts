@@ -76,3 +76,11 @@ it("leaves a failure to the page's notice when the visitor has gone to another p
   expect(useThemeStore().notice).toEqual({ theme: "living-type", state: "failed" });
   useThemeStore().dismissNotice();
 });
+
+it("knows only the themes that the site offers", async () => {
+  useThemeStore().offered = ["default", "reading"];
+  await run("theme list");
+  expect(log()).toContain("themes: default, reading");
+  await run("theme query");
+  expect(log()).toContain("unknown theme 'query'");
+});
