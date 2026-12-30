@@ -1,0 +1,90 @@
+/* Bug hunt tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="bug-hunt"] {
+  --font-display: "Familjen Grotesk", system-ui, sans-serif;
+  --hw-radius: 0.875rem;
+  --hw-title-weight: 700;
+
+  --bh-shell-1: #dd3420;
+  --bh-shell-2: #e88a00;
+  --bh-shell-3: #1d6fb8;
+  --bh-shell-4: #7a3b12;
+  --bh-shell-5: #2f8a4b;
+  --bh-shell-6: #b32858;
+  --bh-black: #1d1a14;
+  --bh-white: #ffffff;
+  --bh-shadow: #00000045;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="bug-hunt"][data-theme="light"] {
+  --hw-ground: #e4f2b5;
+  --hw-surface: #fbfff0;
+  --hw-ink: #1d2b12;
+  --hw-muted: #48573a;
+  --hw-line: #a9bd6f;
+  --hw-accent: #b02614;
+  --hw-on-accent: #ffffff;
+  --bh-splat: #8fb03a;
+  color-scheme: light;
+}
+:root[data-theme-name="bug-hunt"]:not([data-theme="light"]) {
+  --hw-ground: #17240f;
+  --hw-surface: #24361a;
+  --hw-ink: #effbd0;
+  --hw-muted: #b9cb9d;
+  --hw-line: #4c6535;
+  --hw-accent: #ff9a86;
+  --hw-on-accent: #2b0800;
+  --bh-splat: #6b8f2a;
+  color-scheme: dark;
+}
+
+/* What the bugs do to an inner page. BhMark writes the damage on <html>. */
+:root[data-theme-name="bug-hunt"] .hw-page__title,
+:root[data-theme-name="bug-hunt"] .hw-error__status {
+  transform-origin: 0 100%;
+}
+:root[data-theme-name="bug-hunt"][data-broken~="title"] .hw-page__title,
+:root[data-theme-name="bug-hunt"][data-broken~="title"] .hw-error__status {
+  rotate: 5deg;
+}
+:root[data-theme-name="bug-hunt"][data-broken~="logo"] .hw-header .hw-wordmark {
+  scale: -1 1;
+}
+:root[data-theme-name="bug-hunt"][data-broken~="menu"] .hw-nav {
+  rotate: 1.6deg;
+  transform-origin: 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-name="bug-hunt"] .hw-page__title,
+  :root[data-theme-name="bug-hunt"] .hw-error__status,
+  :root[data-theme-name="bug-hunt"] .hw-header .hw-wordmark,
+  :root[data-theme-name="bug-hunt"] .hw-nav {
+    transition: rotate 500ms cubic-bezier(0.3, 1.4, 0.5, 1), scale 500ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="bug-hunt"]:not([data-theme="light"]) {
+    --hw-ground: #ffffff;
+    --hw-surface: #fbfff0;
+    --hw-ink: #1d2b12;
+    --hw-muted: #48573a;
+    --hw-line: #a9bd6f;
+    --hw-accent: #b02614;
+    --hw-on-accent: #ffffff;
+    --bh-splat: #8fb03a;
+    color-scheme: light;
+  }
+}

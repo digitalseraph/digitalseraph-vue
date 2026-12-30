@@ -1,0 +1,67 @@
+/* X-ray tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="x-ray"] {
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --hw-radius: 0.875rem;
+  --hw-title-weight: 700;
+
+  /* The five plates: the same in both modes, with one ink. */
+  --xr-page: #fdfefb;
+  --xr-components: #ff7a59;
+  --xr-api: #ffcf4a;
+  --xr-data: #6fc3ff;
+  --xr-platform: #a8e6c4;
+  --xr-ink: #10201f;
+  --xr-line: #10201f55;
+  --xr-tint: #e5efe9;
+  --xr-card: #0e4a4c;
+  --xr-on-card: #ffffff;
+  --xr-machine: #0f5c3b;
+  --xr-on-machine: #d9ffe9;
+  --xr-flash: #ffffff;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="x-ray"][data-theme="light"] {
+  --hw-ground: #ffd9b8;
+  --hw-surface: #fff3e6;
+  --hw-ink: #2b1405;
+  --hw-muted: #6b4a33;
+  --hw-line: #a8764f;
+  --hw-accent: #a5310f;
+  --hw-on-accent: #ffffff;
+  color-scheme: light;
+}
+:root[data-theme-name="x-ray"]:not([data-theme="light"]) {
+  --hw-ground: #0c4143;
+  --hw-surface: #0f4a4d;
+  --hw-ink: #f3fff9;
+  --hw-muted: #b9d8d2;
+  --hw-line: #3f7d7c;
+  --hw-accent: #ff9478;
+  --hw-on-accent: #2b0800;
+  color-scheme: dark;
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="x-ray"]:not([data-theme="light"]) {
+    --hw-ground: #ffffff;
+    --hw-surface: #fff3e6;
+    --hw-ink: #2b1405;
+    --hw-muted: #6b4a33;
+    --hw-line: #a8764f;
+    --hw-accent: #a5310f;
+    --hw-on-accent: #ffffff;
+    color-scheme: light;
+  }
+}

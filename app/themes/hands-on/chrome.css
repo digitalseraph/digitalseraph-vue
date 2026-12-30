@@ -1,0 +1,363 @@
+/* What the hands-on themes share: body, header, menu, picker, footer, page tops. The `.hw-` classes exist only in
+   their markup, so the rules need no theme in the selector. Colours come from each theme's tokens.css. */
+
+:root:is([data-theme-name="live-system"], [data-theme-name="x-ray"], [data-theme-name="bug-hunt"], [data-theme-name="query"]) body {
+  background: var(--hw-ground);
+  color: var(--hw-ink);
+  font-family: var(--font-display);
+  font-feature-settings: normal;
+}
+
+.hw-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-size: var(--hw-step-0);
+  line-height: 1.5;
+}
+
+.hw-shell .hw-wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+@media (min-width: 768px) {
+  .hw-shell .hw-wrap {
+    padding-inline: 2rem;
+  }
+}
+
+/* Skip link: off-screen until focused, then pinned top left above the header. */
+.hw-shell .hw-skip {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 60;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--hw-radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.hw-shell .hw-skip:focus-visible {
+  transform: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Header */
+:root:is([data-theme-name="live-system"], [data-theme-name="x-ray"], [data-theme-name="bug-hunt"], [data-theme-name="query"]) {
+  scroll-padding-top: 5.5rem;
+  font-family: var(--font-display);
+}
+.hw-shell .hw-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--hw-ground);
+  border-bottom: 1px solid var(--hw-line);
+}
+.hw-shell .hw-header__bar {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  min-height: 4.5rem;
+}
+.hw-shell .hw-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--hw-ink);
+  font-size: var(--hw-step-1);
+  font-weight: var(--hw-title-weight);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-decoration: none;
+}
+.hw-shell .hw-wordmark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hw-shell .hw-nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+  color: var(--hw-muted);
+}
+.hw-shell .hw-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  font-weight: 500;
+}
+.hw-shell .hw-nav__link[aria-current="page"] {
+  color: var(--hw-ink);
+}
+/* Current page: a 2px accent bar under the label, in place of the hover underline. */
+.hw-shell .hw-nav__link[aria-current="page"],
+.hw-shell .hw-menu__link[aria-current="page"] {
+  background-image: none;
+}
+.hw-shell .hw-nav__link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.75rem 0.5rem;
+  height: 2px;
+  background: var(--accent);
+}
+
+.hw-shell .hw-header__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hw-shell .hw-icon-btn {
+  width: 44px;
+  padding: 0;
+}
+.hw-shell .hw-menu-btn {
+  display: none;
+  margin-left: auto;
+}
+
+/* Picker */
+.hw-shell .hw-picker {
+  position: relative;
+}
+.hw-shell .hw-picker__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 50;
+  min-width: 14rem;
+  /* Eight choices: on a low screen the list scrolls. */
+  max-height: calc(100svh - 7rem);
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--hw-line);
+  border-radius: var(--hw-radius);
+  background: var(--hw-surface);
+}
+.hw-shell .hw-picker__menu--up {
+  top: auto;
+  bottom: calc(100% + 0.5rem);
+  right: auto;
+  left: 0;
+}
+.hw-shell .hw-picker__item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: calc(var(--hw-radius) * 0.7);
+  color: var(--hw-muted);
+  cursor: pointer;
+  transition: color var(--m-out) var(--ease), background-color var(--m-out) var(--ease);
+}
+.hw-shell .hw-picker__item[aria-checked="true"] {
+  color: var(--hw-ink);
+  font-weight: 600;
+}
+.hw-shell .hw-picker__mark {
+  color: var(--accent);
+}
+.hw-shell .hw-picker__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hw-shell .hw-picker__item:hover {
+    color: var(--hw-ink);
+    background: var(--hw-ground);
+  }
+}
+
+/* Menu: full screen below 768px */
+.hw-shell .hw-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--hw-ground);
+  overflow-y: auto;
+}
+.hw-shell .hw-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4.5rem;
+  border-bottom: 1px solid var(--hw-line);
+}
+.hw-shell .hw-menu__nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-block: 2rem;
+}
+.hw-shell .hw-menu__link {
+  position: relative;
+  align-self: flex-start;
+  padding-block: 0.25rem;
+  font-size: var(--hw-step-5);
+  font-weight: var(--hw-title-weight);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.hw-shell .hw-menu__link[aria-current="page"] {
+  color: var(--accent);
+}
+.hw-shell .hw-menu__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hw-shell .hw-menu__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--hw-line);
+}
+
+/* Main and footer */
+.hw-shell .hw-main {
+  flex: 1;
+}
+.hw-shell .hw-footer {
+  margin-top: 6rem;
+  border-top: 1px solid var(--hw-line);
+  color: var(--hw-muted);
+}
+.hw-shell .hw-footer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.5rem;
+}
+.hw-shell .hw-footer__name {
+  margin: 0;
+  color: var(--hw-ink);
+  font-weight: 700;
+}
+.hw-shell .hw-footer__year {
+  color: var(--hw-muted);
+  font-weight: 400;
+}
+.hw-shell .hw-footer__links {
+  display: flex;
+  gap: 0.5rem;
+  /* Pull the last link's padding back so its text meets the content edge. */
+  margin: 0 -0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hw-shell .hw-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .hw-shell .hw-nav,
+  .hw-shell .hw-header__tools {
+    display: none;
+  }
+  .hw-shell .hw-menu-btn {
+    display: inline-flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-shell .hw-picker__item {
+    transition: none;
+  }
+}
+
+/* Inner pages: the title, and beside it the theme's own interactive piece (HwMark). */
+.hw-shell .hw-page {
+  padding-block: clamp(2rem, 4vw, 3.5rem) 0;
+}
+.hw-shell .hw-top {
+  display: grid;
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
+}
+.hw-shell .hw-page__title {
+  margin: 0;
+  color: var(--hw-ink);
+  font-size: var(--hw-title);
+  font-weight: var(--hw-title-weight);
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+@media (min-width: 900px) {
+  .hw-shell .hw-top:has(.hw-mark) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Shared by the work detail and post views: prev/next rows and the heading-anchor toast. */
+.hw-shell .hw-article__nav {
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+.hw-shell .hw-toast {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 40;
+  padding: 0.625rem 1.25rem;
+  border-radius: var(--hw-radius);
+  background: var(--hw-surface);
+  border: 1px solid var(--accent);
+  color: var(--hw-ink);
+  font-weight: 600;
+}
+.hw-shell .hw-toast-enter-active {
+  transition: opacity var(--m-in) var(--ease);
+}
+.hw-shell .hw-toast-leave-active {
+  transition: opacity 300ms var(--ease);
+}
+.hw-shell .hw-toast-enter-from,
+.hw-shell .hw-toast-leave-to {
+  opacity: 0;
+}
+
+/* Print: the page is paper; /resume prints its own document. */
+@media print {
+  .hw-shell .hw-header,
+  .hw-shell .hw-skip,
+  .hw-shell .hw-toast {
+    display: none !important;
+  }
+}
+
+.hw-shell .m-btn {
+  border-radius: var(--hw-radius);
+}
+.hw-shell .m-link {
+  background-size: 0 2px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hw-shell .m-link:hover {
+    background-size: 100% 2px;
+  }
+}

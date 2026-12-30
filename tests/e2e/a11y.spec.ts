@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { THEME_IDS } from "../../shared/themeIds";
 
 const PAGES = ["/", "/about", "/work", "/work/01-jump", "/writing", "/resume", "/contact"];
 const MODES = ["dark", "light"] as const;
-const THEMES = ["default", "living-type", "departures-board"] as const;
-const MENU_THEMES = ["living-type", "departures-board"] as const;
+const THEMES = THEME_IDS;
+const MENU_THEMES = THEME_IDS.filter((id) => id !== "default");
 const BLOCKING = ["serious", "critical"];
 
 // Reduced motion shows every section at full opacity so axe sees (and measures) all content.

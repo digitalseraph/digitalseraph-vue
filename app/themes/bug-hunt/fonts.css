@@ -1,0 +1,8 @@
+/* Familjen Grotesk, latin subset, variable on wght 400-700. OFL: public/fonts/FamiljenGrotesk-OFL.txt */
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("/fonts/FamiljenGrotesk-latin-wght.woff2") format("woff2");
+}

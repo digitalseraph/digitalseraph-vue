@@ -91,6 +91,8 @@ function onOptionKey(e: KeyboardEvent, index: number, id: ThemeId | null) {
   top: calc(100% + 0.5rem);
   z-index: 50;
   min-width: 13rem;
+  max-height: calc(100svh - 6rem);
+  overflow-y: auto;
   padding: 0.25rem;
   border: 1px solid var(--line);
   border-radius: 0.375rem;

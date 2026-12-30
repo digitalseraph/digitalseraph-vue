@@ -194,7 +194,7 @@ describe("an invalid draft", () => {
 describe("the choices", () => {
   it("offers every theme and starts on the site's", async () => {
     await open();
-    expect(select().findAll("option").map((option) => option.text())).toEqual(["Default", "Living type", "Departures board"]);
+    expect(select().findAll("option").map((option) => option.text())).toEqual(["Default", "Living type", "Departures board", "Live system", "X-ray", "Bug hunt", "Query"]);
     expect(select().element.value).toBe("living-type");
   });
 
