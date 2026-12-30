@@ -1,0 +1,78 @@
+/* Query tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="query"] {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --hw-radius: 0.875rem;
+  --hw-title-weight: 800;
+
+  /* One colour for each kind of technology, all with the same dark text. */
+  --qr-kind-1: #ffd84d;
+  --qr-kind-2: #ff8f6b;
+  --qr-kind-3: #9de8c8;
+  --qr-kind-4: #e9edff;
+  --qr-kind-5: #ffb3d1;
+  --qr-kind-6: #8fd0ff;
+  --qr-kind-7: #d2d7a0;
+  --qr-on-kind: #101b45;
+  --qr-field: #ffd84d;
+  --qr-on-field: #0f1f5c;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="query"][data-theme="light"] {
+  --hw-ground: #eef2ff;
+  --hw-surface: #ffffff;
+  --hw-ink: #0f1f5c;
+  --hw-muted: #445390;
+  --hw-line: #7d8cc6;
+  --hw-accent: #1c45d6;
+  --hw-on-accent: #ffffff;
+  --qr-kind-4: #b9c7ff;
+  --qr-panel: #1c45d6;
+  --qr-panel-ink: #ffffff;
+  --qr-word: #cfdaff;
+  --qr-focus: #0f1f5c;
+  color-scheme: light;
+}
+:root[data-theme-name="query"]:not([data-theme="light"]) {
+  --hw-ground: #1a40c8;
+  --hw-surface: #1232a0;
+  --hw-ink: #ffffff;
+  --hw-muted: #d9e2ff;
+  --hw-line: #6d8bf0;
+  --hw-accent: #ffd84d;
+  --hw-on-accent: #0f1f5c;
+  --qr-panel: #10298a;
+  --qr-panel-ink: #ffffff;
+  --qr-word: #b9c8ff;
+  --qr-focus: #ffffff;
+  color-scheme: dark;
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="query"]:not([data-theme="light"]) {
+    --hw-ground: #ffffff;
+    --hw-surface: #ffffff;
+    --hw-ink: #0f1f5c;
+    --hw-muted: #445390;
+    --hw-line: #7d8cc6;
+    --hw-accent: #1c45d6;
+    --hw-on-accent: #ffffff;
+    --qr-kind-4: #b9c7ff;
+    --qr-panel: #1c45d6;
+    --qr-panel-ink: #ffffff;
+    --qr-word: #cfdaff;
+    --qr-focus: #0f1f5c;
+    color-scheme: light;
+  }
+}

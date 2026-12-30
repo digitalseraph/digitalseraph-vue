@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
+import { THEME_IDS } from "../../shared/themeIds";
 
-const THEMES = ["default", "living-type", "departures-board"] as const;
+const THEMES = THEME_IDS;
 
 async function openAbout(page: Page, theme: string) {
   await page.addInitScript((t) => localStorage.setItem("ds-theme-name", t), theme);

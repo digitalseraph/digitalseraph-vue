@@ -1,0 +1,9 @@
+/* Sizes that the hands-on themes share. Each theme's tokens.css adds the colours, the font and the radius. */
+.hw-shell {
+  --hw-step-0: 1.0625rem;
+  --hw-step-1: 1.1875rem;
+  --hw-step-2: 1.5rem;
+  --hw-step-3: clamp(1.6rem, 1.4rem + 0.8vw, 2rem);
+  --hw-step-5: clamp(2.25rem, 1.6rem + 2.8vw, 3.5rem);
+  --hw-title: clamp(2.75rem, 8vw, 6.25rem);
+}

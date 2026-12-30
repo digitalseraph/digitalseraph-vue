@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
+import { THEME_IDS } from "~/themes/ids";
 import {
   __setThemeViewsForTest,
   preloadTheme,
@@ -37,15 +38,9 @@ describe("viewLoader", () => {
   });
 });
 
-describe("living-type", () => {
-  it("defines every view name", () => {
-    for (const name of VIEW_NAMES) expect(THEME_VIEWS["living-type"][name], name).toBeTypeOf("function");
-  });
-});
-
-describe("departures-board", () => {
-  it("defines every view name", () => {
-    for (const name of VIEW_NAMES) expect(THEME_VIEWS["departures-board"][name], name).toBeTypeOf("function");
+describe("the themes", () => {
+  it.each(THEME_IDS)("%s defines every view name", (theme) => {
+    for (const name of VIEW_NAMES) expect(THEME_VIEWS[theme][name], name).toBeTypeOf("function");
   });
 });
 

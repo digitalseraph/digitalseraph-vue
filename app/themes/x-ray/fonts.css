@@ -1,0 +1,8 @@
+/* Instrument Sans, latin subset, variable on wght 400-700. OFL: public/fonts/InstrumentSans-OFL.txt */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("/fonts/InstrumentSans-latin-wght.woff2") format("woff2");
+}

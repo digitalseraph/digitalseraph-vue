@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import ThemePicker from "~/themes/default/components/ThemePicker.vue";
+import { THEME_IDS } from "~/themes/ids";
 import { useThemeStore } from "~/stores/theme";
 
 let wrapper: Awaited<ReturnType<typeof mountSuspended>>;
@@ -30,7 +31,7 @@ describe("ThemePicker", () => {
     await wrapper.vm.$nextTick();
     await wrapper.vm.$nextTick();
     expect(button().attributes("aria-expanded")).toBe("true");
-    expect(items()).toHaveLength(4);
+    expect(items()).toHaveLength(THEME_IDS.length + 1);
     expect(document.activeElement).toBe(items()[0]!.element);
   });
 
@@ -43,13 +44,13 @@ describe("ThemePicker", () => {
     key(items()[1]!.element, "ArrowUp");
     key(items()[0]!.element, "ArrowUp");
     await wrapper.vm.$nextTick();
-    expect(document.activeElement).toBe(items()[3]!.element);
-    key(items()[3]!.element, "Home");
+    expect(document.activeElement).toBe(items().at(-1)!.element);
+    key(items().at(-1)!.element, "Home");
     await wrapper.vm.$nextTick();
     expect(document.activeElement).toBe(items()[0]!.element);
     key(items()[0]!.element, "End");
     await wrapper.vm.$nextTick();
-    expect(document.activeElement).toBe(items()[3]!.element);
+    expect(document.activeElement).toBe(items().at(-1)!.element);
   });
 
   it("chooses with Space, closes, returns focus and checks the item", async () => {

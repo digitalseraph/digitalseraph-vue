@@ -136,6 +136,8 @@
   top: calc(100% + 0.5rem);
   z-index: 50;
   min-width: 14rem;
+  max-height: calc(100svh - 7rem);
+  overflow-y: auto;
   margin: 0;
   padding: 0.375rem;
   list-style: none;

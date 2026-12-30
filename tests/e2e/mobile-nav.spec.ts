@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { THEME_IDS } from "../../shared/themeIds";
 
 test.describe("mobile navigation", () => {
   test.use({ viewport: { width: 375, height: 812 } });
@@ -61,7 +62,7 @@ test.describe("mobile theme picker", () => {
     const drawer = page.getByRole("dialog", { name: /site navigation/i });
     await drawer.getByRole("button", { name: "Theme" }).click();
     const items = drawer.getByRole("menuitemradio");
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveCount(THEME_IDS.length + 1);
     for (const item of await items.all()) {
       const box = await item.boundingBox();
       expect(box).not.toBeNull();

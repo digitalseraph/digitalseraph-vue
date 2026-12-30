@@ -11,12 +11,16 @@ describe("useThemePicker", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lists the three themes then the site default, with labels", () => {
+  it("lists the themes then the site default, with labels", () => {
     const { options } = useThemePicker();
     expect(options.value.map((o) => [o.id, o.label])).toEqual([
       ["default", "Default"],
       ["living-type", "Living type"],
       ["departures-board", "Departures board"],
+      ["live-system", "Live system"],
+      ["x-ray", "X-ray"],
+      ["bug-hunt", "Bug hunt"],
+      ["query", "Query"],
       [null, "Use site default"],
     ]);
   });

@@ -18,6 +18,17 @@ export type ViewName = (typeof VIEW_NAMES)[number];
 export type ViewLoader = () => Promise<{ default: Component }>;
 type ThemeViews = Record<ThemeId, Partial<Record<ViewName, ViewLoader>>>;
 
+// The hands-on themes share their inner pages; tokens and a "mark" make them each theme's own (app/themes/hands-on).
+const HANDS_ON_PAGES: Partial<Record<ViewName, ViewLoader>> = {
+  workIndex: () => import("./hands-on/views/WorkIndexView.vue"),
+  workDetail: () => import("./hands-on/views/WorkDetailView.vue"),
+  writingIndex: () => import("./hands-on/views/WritingIndexView.vue"),
+  post: () => import("./hands-on/views/PostView.vue"),
+  about: () => import("./hands-on/views/AboutView.vue"),
+  contact: () => import("./hands-on/views/ContactView.vue"),
+  resume: () => import("./hands-on/views/ResumeView.vue"),
+};
+
 // The default theme defines every view; the other themes override per view.
 export const THEME_VIEWS: Readonly<ThemeViews> = {
   default: {
@@ -55,6 +66,30 @@ export const THEME_VIEWS: Readonly<ThemeViews> = {
     contact: () => import("./departures-board/views/ContactView.vue"),
     resume: () => import("./departures-board/views/ResumeView.vue"),
     error: () => import("./departures-board/views/ErrorView.vue"),
+  },
+  "live-system": {
+    ...HANDS_ON_PAGES,
+    layout: () => import("./live-system/views/LayoutView.vue"),
+    home: () => import("./live-system/views/HomeView.vue"),
+    error: () => import("./live-system/views/ErrorView.vue"),
+  },
+  "x-ray": {
+    ...HANDS_ON_PAGES,
+    layout: () => import("./x-ray/views/LayoutView.vue"),
+    home: () => import("./x-ray/views/HomeView.vue"),
+    error: () => import("./x-ray/views/ErrorView.vue"),
+  },
+  "bug-hunt": {
+    ...HANDS_ON_PAGES,
+    layout: () => import("./bug-hunt/views/LayoutView.vue"),
+    home: () => import("./bug-hunt/views/HomeView.vue"),
+    error: () => import("./bug-hunt/views/ErrorView.vue"),
+  },
+  query: {
+    ...HANDS_ON_PAGES,
+    layout: () => import("./query/views/LayoutView.vue"),
+    home: () => import("./query/views/HomeView.vue"),
+    error: () => import("./query/views/ErrorView.vue"),
   },
 };
 

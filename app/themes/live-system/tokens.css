@@ -1,0 +1,116 @@
+/* Live system tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="live-system"] {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --hw-radius: 0.875rem;
+  --hw-title-weight: 800;
+
+  /* What the systems are made of: the same in both modes. */
+  --ls-red: #e23b27;
+  --ls-blue: #1c6fc4;
+  --ls-green: #0f8a63;
+  --ls-brown: #8a4b20;
+  --ls-slate: #42598a;
+  --ls-amber: #d98a00;
+  --ls-navy: #16243f;
+  --ls-paper: #fffbe8;
+  --ls-off: #8c8f94;
+  --ls-lamp: #d8ffe9;
+  --ls-lost: #c2210e;
+
+  /* The dark panel under the stage. */
+  --ls-panel: #111d33;
+  --ls-panel-ink: #eef3fc;
+  --ls-panel-bad: #ff9c8d;
+  --ls-panel-btn: #2b3a57;
+  --ls-panel-btn-hover: #3d4f72;
+  --ls-alarm: #c62f1c;
+  --ls-alarm-hover: #a92513;
+  --ls-on-alarm: #ffffff;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="live-system"][data-theme="light"] {
+  --hw-ground: #f4cf3f;
+  --hw-surface: #fffdf3;
+  --hw-ink: #16243f;
+  --hw-muted: #46485a;
+  --hw-line: #8a7a34;
+  --hw-accent: #16243f;
+  --hw-on-accent: #fffdf3;
+  --ls-rail: #fffaf0;
+  --ls-rail-edge: #00000024;
+  --ls-floor: #ffffff45;
+  --ls-wall: #ffffff;
+  --ls-picked: #fbeeb9;
+  --ls-hovered: #f6f1de;
+  --ls-main: #16243f;
+  --ls-branch: #b4540a;
+  --ls-head: #e23b27;
+  --ls-on-head: #1c0400;
+  --ls-branch-tag: #ffd9b0;
+  --ls-on-branch-tag: #5a2600;
+  color-scheme: light;
+}
+:root[data-theme-name="live-system"]:not([data-theme="light"]) {
+  --hw-ground: #14233f;
+  --hw-surface: #1e3054;
+  --hw-ink: #fff5d0;
+  --hw-muted: #c1cbe0;
+  --hw-line: #45587f;
+  --hw-accent: #f4cf3f;
+  --hw-on-accent: #16243f;
+  --ls-rail: #41568a;
+  --ls-rail-edge: #00000050;
+  --ls-floor: #ffffff14;
+  --ls-wall: #7e92c2;
+  --ls-picked: #2c4272;
+  --ls-hovered: #253a63;
+  --ls-main: #fff5d0;
+  --ls-branch: #ffb067;
+  --ls-head: #f4cf3f;
+  --ls-on-head: #16243f;
+  --ls-branch-tag: #5c3a17;
+  --ls-on-branch-tag: #ffe0bd;
+  color-scheme: dark;
+}
+
+/* The page takes the colour of the checked-out system. By day only: at night every system stands in the dark. */
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="coral"] { --hw-ground: #f7a57b; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="sand"] { --hw-ground: #e6cf9f; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="mint"] { --hw-ground: #92d2c2; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="peach"] { --hw-ground: #ffc6a8; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="sky"] { --hw-ground: #b7d4f3; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="rose"] { --hw-ground: #f0b3bd; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="olive"] { --hw-ground: #c9d3a4; }
+:root[data-theme-name="live-system"][data-theme="light"][data-tone="leaf"] { --hw-ground: #a5d6a0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-name="live-system"] body,
+  :root[data-theme-name="live-system"] .hw-header {
+    transition: background-color 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="live-system"]:not([data-theme="light"]) {
+    --hw-ground: #ffffff;
+    --hw-surface: #fffdf3;
+    --hw-ink: #16243f;
+    --hw-muted: #46485a;
+    --hw-line: #8a7a34;
+    --hw-accent: #16243f;
+    --hw-on-accent: #fffdf3;
+    color-scheme: light;
+  }
+}

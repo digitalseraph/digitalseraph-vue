@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { THEME_IDS } from "../../shared/themeIds";
 import { expect, test } from "./themeReady";
 
 const sidewaysScroll = (page: Page) =>
@@ -35,7 +36,7 @@ test("the top bar comes back when the keyboard reaches it", async ({ page }) => 
   await expect(bar).toBeInViewport({ ratio: 1 });
 });
 
-for (const theme of ["default", "living-type", "departures-board"] as const) {
+for (const theme of THEME_IDS) {
   test(`a heading that a link jumps to is not behind the top bar (${theme})`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("ds-theme-name", t), theme);
     await page.setViewportSize({ width: 1280, height: 500 });
