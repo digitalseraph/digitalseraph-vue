@@ -1,0 +1,71 @@
+/* Reading tokens. Everything is scoped to the theme: CSS from an async chunk stays loaded after switching away. */
+
+:root[data-theme-name="reading"] {
+  --font-display: "Source Sans 3", system-ui, sans-serif;
+  --pf-head: "Source Serif 4", Georgia, serif;
+  --hw-radius: 0.625rem;
+  --hw-title-weight: 500;
+
+  --canvas: var(--hw-ground);
+  --canvas-raised: var(--hw-surface);
+  --line: var(--hw-line);
+  --text: var(--hw-ink);
+  --text-muted: var(--hw-muted);
+  --text-dim: var(--hw-muted);
+  --accent: var(--hw-accent);
+  --accent-glow: color-mix(in srgb, var(--hw-accent) 30%, transparent);
+  --on-accent: var(--hw-on-accent);
+}
+
+:root[data-theme-name="reading"][data-theme="light"] {
+  --hw-ground: #ffffff;
+  --hw-surface: #f3f5f7;
+  --hw-ink: #1a2436;
+  --hw-muted: #556070;
+  --hw-line: #7d8794;
+  --hw-accent: #7d1f3a;
+  --hw-on-accent: #ffffff;
+  --pf-soft: #e9edf1;
+  --pf-fill: #d8dfe6;
+  --pf-card: #ffffff;
+  --pf-rule: #dfe4e9;
+  --pf-deep: #1a2436;
+  --pf-on-deep: #f3f5f7;
+  color-scheme: light;
+}
+:root[data-theme-name="reading"]:not([data-theme="light"]) {
+  --hw-ground: #171e2b;
+  --hw-surface: #212a39;
+  --hw-ink: #eceff3;
+  --hw-muted: #adb6c3;
+  --hw-line: #74808f;
+  --hw-accent: #f2a7b9;
+  --hw-on-accent: #171e2b;
+  --pf-soft: #2b3547;
+  --pf-fill: #3c485b;
+  --pf-card: #151c28;
+  --pf-rule: #313c4e;
+  --pf-deep: #212a39;
+  --pf-on-deep: #eceff3;
+  color-scheme: dark;
+}
+
+/* Paper is light in either mode. */
+@media print {
+  :root[data-theme-name="reading"]:not([data-theme="light"]) {
+    --hw-ground: #ffffff;
+    --hw-surface: #f3f5f7;
+    --hw-ink: #1a2436;
+    --hw-muted: #556070;
+    --hw-line: #7d8794;
+    --hw-accent: #7d1f3a;
+    --hw-on-accent: #ffffff;
+    --pf-soft: #e9edf1;
+    --pf-fill: #d8dfe6;
+    --pf-card: #ffffff;
+    --pf-rule: #dfe4e9;
+    --pf-deep: #1a2436;
+    --pf-on-deep: #f3f5f7;
+    color-scheme: light;
+  }
+}

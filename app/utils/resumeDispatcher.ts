@@ -1,5 +1,5 @@
 import type { Resume } from "~/types/resume";
-import { THEME_IDS, isThemeId, type ThemeId } from "~/themes/ids";
+import { isThemeId, type ThemeId } from "~/themes/ids";
 
 export type OutputComponentName =
   | "WhoamiBlock"
@@ -52,6 +52,8 @@ export interface DispatchContext {
   posts: ResumePostRef[];
   themeMode: "light" | "dark";
   themeName: ThemeId;
+  /** The themes on offer. */
+  themes: readonly ThemeId[];
   prompt: { user: string };
 }
 
@@ -102,10 +104,10 @@ const handlers: Record<string, Handler> = {
     if (arg === "") return { kind: "text", text: `current theme: ${ctx.themeMode}` };
     if (arg === "light" || arg === "dark") return { kind: "theme", mode: arg };
     if (arg === "list") {
-      return { kind: "text", text: `themes: ${THEME_IDS.join(", ")} (active: ${ctx.themeName})` };
+      return { kind: "text", text: `themes: ${ctx.themes.join(", ")} (active: ${ctx.themeName})` };
     }
     if (arg === "site-default") return { kind: "themeName", id: null };
-    if (isThemeId(arg)) return { kind: "themeName", id: arg };
+    if (isThemeId(arg) && ctx.themes.includes(arg)) return { kind: "themeName", id: arg };
     return { kind: "text", text: `theme: unknown theme '${arg}'. try: theme list` };
   },
   cat: (parsed, ctx) => {

@@ -21,8 +21,22 @@ describe("useThemePicker", () => {
       ["x-ray", "X-ray"],
       ["bug-hunt", "Bug hunt"],
       ["query", "Query"],
+      ["portrait", "Portrait"],
+      ["profile", "Profile"],
+      ["one-screen", "One screen"],
+      ["reading", "Reading"],
       [null, "Use site default"],
     ]);
+  });
+
+  it("lists only what the site offers, and has no choice with one theme", () => {
+    const store = useThemeStore();
+    store.initName("default", ["default", "portrait"]);
+    const { options, hasChoice } = useThemePicker();
+    expect(options.value.map((o) => o.id)).toEqual(["default", "portrait", null]);
+    expect(hasChoice.value).toBe(true);
+    store.initName("default", ["default"]);
+    expect(hasChoice.value).toBe(false);
   });
 
   it("marks only the chosen option as selected", async () => {

@@ -1,3 +1,4 @@
+import { THEME_IDS } from "~/themes/ids";
 import { describe, it, expect } from "vitest";
 import { parseInput, dispatchCommand, type DispatchContext } from "~/utils/resumeDispatcher";
 import type { Resume } from "~/types/resume";
@@ -18,6 +19,7 @@ const ctx: DispatchContext = {
   posts: [],
   themeMode: "dark",
   themeName: "default",
+  themes: THEME_IDS,
   prompt: { user: "user12345" },
 };
 
@@ -466,5 +468,15 @@ describe("dispatchCommand — theme names", () => {
     expect(dispatchCommand(parseInput("theme neon"), ctx)).toEqual({
       kind: "text", text: "theme: unknown theme 'neon'. try: theme list",
     });
+  });
+});
+
+describe("theme, with a shorter list on offer", () => {
+  const few = { ...ctx, themes: ["default", "portrait"] as const };
+
+  it("lists and takes only what is on offer", () => {
+    expect(dispatchCommand(parseInput("theme list"), few)).toEqual({ kind: "text", text: "themes: default, portrait (active: default)" });
+    expect(dispatchCommand(parseInput("theme portrait"), few)).toEqual({ kind: "themeName", id: "portrait" });
+    expect(dispatchCommand(parseInput("theme query"), few)).toMatchObject({ kind: "text", text: expect.stringContaining("unknown theme 'query'") });
   });
 });

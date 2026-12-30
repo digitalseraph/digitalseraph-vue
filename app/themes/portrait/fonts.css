@@ -1,0 +1,8 @@
+/* Hanken Grotesk, latin subset, variable on wght. OFL: public/fonts/HankenGrotesk-OFL.txt */
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("/fonts/HankenGrotesk-latin-wght.woff2") format("woff2");
+}

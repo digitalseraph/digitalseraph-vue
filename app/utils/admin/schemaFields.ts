@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { THEME_LABELS } from "#shared/themeIds";
 import type { ContentType } from "#shared/types/content";
 import { withField } from "./formValues";
 
@@ -9,6 +10,7 @@ export type FieldKind =
   | "date"
   | "boolean"
   | "select"
+  | "choices"
   | "stringList"
   | "objectList"
   | "object";
@@ -20,8 +22,12 @@ export type FieldNode = {
   label: string;
   kind: FieldKind;
   optional: boolean;
-  /** The choices of a select. */
+  /** The choices of a select, or of a list that takes some of them. */
   options?: readonly string[];
+  /** What a choice is called, where its value is not meant for reading. */
+  optionLabels?: Readonly<Record<string, string>>;
+  /** A sentence for the author; only `choices` shows it. */
+  help?: string;
   /** The control of a stringList's items. */
   itemKind?: "text" | "textarea";
   /** The fields of an object, or of one item of an objectList. */
@@ -29,7 +35,7 @@ export type FieldNode = {
 };
 
 /** Keyed by dotted path, with `[]` for a list's items: `experience[].bullets[]`. */
-export type FieldHints = Record<string, Partial<Pick<FieldNode, "kind" | "label">>>;
+export type FieldHints = Record<string, Partial<Pick<FieldNode, "kind" | "label" | "help" | "optionLabels">>>;
 
 /** What a schema cannot say about its fields. */
 export const FIELD_HINTS: Record<ContentType, FieldHints> = {
@@ -40,7 +46,15 @@ export const FIELD_HINTS: Record<ContentType, FieldHints> = {
   },
   work: { cover: { label: "Cover image path" }, summary: { kind: "textarea" } },
   writing: { date: { kind: "date" }, excerpt: { kind: "textarea" } },
-  site: { board: { label: "Departures board" } },
+  site: {
+    theme: { label: "Site theme", optionLabels: THEME_LABELS },
+    themes: {
+      label: "Themes visitors can choose",
+      optionLabels: THEME_LABELS,
+      help: "The site theme is always one of them. With only that one, visitors see no theme menu.",
+    },
+    board: { label: "Departures board" },
+  },
   // The pages put https://github.com/ and https://linkedin.com/in/ in front of the usernames.
   resume: {
     "header.github": { label: "GitHub username" },
@@ -109,6 +123,7 @@ function describeType(schema: z.core.$ZodType, path: Path, hints: FieldHints): T
 function describeList(element: z.core.$ZodType, path: Path, hints: FieldHints): TypePart {
   const item = describeType(element, path, hints);
   if (item.kind === "object") return { kind: "objectList", fields: item.fields };
+  if (item.kind === "select") return { kind: "choices", options: item.options };
   if (item.kind === "text") {
     return { kind: "stringList", itemKind: hints[hintKey(path)]?.kind === "textarea" ? "textarea" : "text" };
   }
@@ -120,6 +135,7 @@ export function emptyValue(node: FieldNode): unknown {
   switch (node.kind) {
     case "number":
     case "select":
+    case "choices":
       return undefined;
     case "boolean":
       return false;
@@ -136,6 +152,8 @@ export function emptyValue(node: FieldNode): unknown {
 export function emptyRecord(fields: FieldNode[]): Record<string, unknown> {
   return fields.reduce<Record<string, unknown>>((record, field) => withField(record, field, emptyValue(field)), {});
 }
+
+export const optionLabel = (node: FieldNode, option: string): string => node.optionLabels?.[option] ?? option;
 
 /** What one item of a list is called: "Bullet" for Bullets, "Stack item" for Stack. */
 export const itemNameFor = (listLabel: string): string =>

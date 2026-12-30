@@ -24,6 +24,7 @@ export function hasControl(fields: FieldNode[], data: unknown, path: Issue["path
   if (!node) return false;
   if (rest.length === 0) return true;
   const value = asRecord(data)[node.key];
+  if (node.kind === "choices") return true;
   if (node.kind === "object") return hasControl(node.fields ?? [], value, rest);
   if (node.kind !== "stringList" && node.kind !== "objectList") return false;
   const [index, ...inner] = rest;

@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { isThemeId, resolveActiveTheme, type ThemeId } from "~/themes/ids";
+import { THEME_IDS, isThemeId, resolveActiveTheme, type ThemeId } from "~/themes/ids";
 import { THEME_NAME_STORAGE_KEY } from "~/themes/headScript";
 import { preloadTheme } from "~/themes/registry";
 import { restoreScroll } from "~/utils/restoreScroll";
@@ -67,6 +67,8 @@ export const useThemeStore = defineStore("theme", {
     mode: "dark" as ThemeMode,
     // Site theme name: the visitor's choice (chosen) over the site default (siteTheme).
     siteTheme: "default" as ThemeId,
+    /** What visitors can choose from (site settings). */
+    offered: [...THEME_IDS] as ThemeId[],
     chosen: null as ThemeId | null,
     active: "default" as ThemeId,
     notice: null as SwitchNotice | null,
@@ -98,11 +100,15 @@ export const useThemeStore = defineStore("theme", {
       this.apply();
     },
     // Leaves active on the site theme so hydration matches the SSR output; the plugin activates target later.
-    initName(siteTheme: ThemeId) {
+    initName(siteTheme: ThemeId, offered: readonly ThemeId[] = THEME_IDS) {
       this.siteTheme = siteTheme;
+      this.offered = [...offered];
       this.active = siteTheme;
       const stored = readStoredName();
-      this.chosen = isThemeId(stored) ? stored : null;
+      const isOffered = isThemeId(stored) && offered.includes(stored);
+      this.chosen = isOffered ? stored : null;
+      // Else the head script would hide every page until it finds out again that the theme is gone.
+      if (stored && !isOffered) removeStoredName();
     },
     // Loads the target theme's views before swapping, so a slow or failed chunk never blanks the page.
     // On failure nothing is persisted and the active theme stays; chosen is realigned with what is active.

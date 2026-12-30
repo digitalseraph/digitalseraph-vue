@@ -41,10 +41,10 @@ const postEntries = computed<Entry[]>(() =>
   posts.value.map((p) => ({ label: p.title, path: `/writing/${p.slug}`, kind: "post" }))
 );
 
-const { options: themeOptions, choose } = useThemePicker();
+const { options: themeOptions, hasChoice, choose } = useThemePicker();
 
 const themeEntries = computed<Entry[]>(() =>
-  themeOptions.value.map((o) => ({
+  (hasChoice.value ? themeOptions.value : []).map((o) => ({
     label: `theme: ${o.label.toLowerCase()}`,
     kind: "action",
     themeId: o.id,

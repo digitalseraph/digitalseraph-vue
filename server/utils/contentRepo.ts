@@ -10,12 +10,13 @@ import type {
   SiteSettings,
   WorkItem,
 } from "../../shared/types/content";
+import { THEME_IDS, isThemeId, offeredThemes } from "../../shared/themeIds";
 import type { Db } from "./db";
 
 // Every read here uses published columns only; drafts never leave the admin.
 
 const EMPTY_BODY: MinimarkBody = { type: "minimark", value: [] };
-const DEFAULT_SITE: SiteSettings = { theme: "default", board: null };
+const DEFAULT_SITE: SiteSettings = { theme: "default", themes: [...THEME_IDS], board: null };
 
 // Public reads select these projections, never `select()`, so draft and markdown columns
 // (`draft`, `draft_updated_at`, `body_md`) are never even loaded for a page or API response.
@@ -162,12 +163,15 @@ export async function getPublishDates(db: Db): Promise<PublishDates> {
  */
 export async function getSite(db: Db): Promise<SiteSettings> {
   const [row] = await db.select({ data: site.data }).from(site).where(eq(site.id, SINGLETON_ID));
-  const parsed = siteSchema.safeParse(row?.data);
+  // A saved list may name a theme that the code no longer has: that one goes, not the whole row.
+  const known = row?.data?.themes?.filter(isThemeId);
+  const parsed = siteSchema.safeParse(row && { ...row.data, themes: known });
   if (!parsed.success) {
     console.error("[contentRepo] site settings missing or invalid, using defaults", parsed.error.issues);
     return DEFAULT_SITE;
   }
-  return { theme: parsed.data.theme, board: parsed.data.board };
+  const { theme, themes, board } = parsed.data;
+  return { theme, themes: offeredThemes(themes, theme), board };
 }
 
 export async function getResume(db: Db): Promise<ResumeItem | null> {

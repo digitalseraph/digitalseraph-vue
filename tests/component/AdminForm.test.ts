@@ -6,7 +6,7 @@ import { mount } from "@vue/test-utils";
 import { parse } from "yaml";
 import type { z } from "zod";
 import { resumeSchema, workSchema } from "#shared/schemas";
-import { THEME_IDS } from "#shared/themeIds";
+import { THEME_IDS, THEME_LABELS } from "#shared/themeIds";
 import type { ContentType } from "#shared/types/content";
 import AdminForm from "~/components/admin/AdminForm.vue";
 import { mountAdminForm, type Data } from "./mountAdminForm";
@@ -38,7 +38,7 @@ describe("fields", () => {
 
   it("names the group of an object field", async () => {
     form = await mountAdminForm("site", SITE);
-    const group = form.wrapper.find("fieldset");
+    const group = form.wrapper.findAll("fieldset").at(-1)!;
     expect(group.find("legend").text()).toBe("Departures board");
     expect(form.control("Status", group.element).value).toBe("s");
   });
@@ -68,9 +68,33 @@ describe("fields", () => {
   it("offers the themes and emits the chosen one", async () => {
     form = await mountAdminForm("site", SITE);
     const select = form.wrapper.find("select");
-    expect(select.findAll("option").map((o) => o.text())).toEqual([...THEME_IDS]);
+    expect(select.findAll("option").map((o) => o.text())).toEqual(Object.values(THEME_LABELS));
     await select.setValue("living-type");
     expect(form.last()).toEqual({ ...SITE, theme: "living-type" });
+  });
+
+  it("ticks every theme until the site has a list, and emits the list in order", async () => {
+    form = await mountAdminForm("site", SITE);
+    const boxes = () => form.wrapper.findAll<HTMLInputElement>(".admin-choices input");
+    expect(boxes().map((b) => b.element.checked)).toEqual(THEME_IDS.map(() => true));
+    await boxes()[1]!.setValue(false);
+    expect(form.last()).toEqual({ ...SITE, themes: THEME_IDS.filter((id) => id !== "living-type") });
+    await boxes()[0]!.setValue(false);
+    await boxes()[1]!.setValue(true);
+    expect(form.last()).toEqual({ ...SITE, themes: THEME_IDS.slice(1) });
+    expect(form.valid).toHaveBeenLastCalledWith(true);
+    // All again is no list, so that a new theme counts too.
+    await boxes()[0]!.setValue(true);
+    expect(form.last()).toEqual(SITE);
+  });
+
+  it("shows a theme that no longer exists as a problem of the list, until a box is used", async () => {
+    form = await mountAdminForm("site", { ...SITE, themes: ["neon", "query"] });
+    const group = form.wrapper.findAll("fieldset")[0]!;
+    expect(group.text()).toContain("Must be one of the themes in the list");
+    expect(form.wrapper.find("[role=alert]").exists()).toBe(false);
+    await group.findAll("input")[0]!.setValue(true);
+    expect(form.last()).toEqual({ ...SITE, themes: ["default", "query"] });
   });
 
   it("shows that nothing is chosen when the stored choice is not on offer", async () => {
@@ -318,7 +342,7 @@ describe("issues from the server", () => {
 
   it("shows an issue about a group at the group", async () => {
     form = await mountAdminForm("site", SITE, [{ path: ["board"], message: "board is closed" }]);
-    expect(form.errorsOf(form.wrapper.find("fieldset").element)).toBe("board is closed");
+    expect(form.errorsOf(form.wrapper.findAll("fieldset").at(-1)!.element)).toBe("board is closed");
   });
 
   it("shows an issue with no field at the top, with its path", async () => {

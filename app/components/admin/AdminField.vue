@@ -3,7 +3,8 @@ import { computed, ref, useId } from "vue";
 import type { Issue } from "#shared/types/admin";
 import { canBeLeftOut, parseNumber } from "~/utils/admin/formValues";
 import { pathKey, type IssueMessages } from "~/utils/admin/issues";
-import type { FieldNode } from "~/utils/admin/schemaFields";
+import { optionLabel, type FieldNode } from "~/utils/admin/schemaFields";
+import AdminChoices from "./AdminChoices.vue";
 import AdminErrors from "./AdminErrors.vue";
 import AdminFields from "./AdminFields.vue";
 import AdminObjectList from "./AdminObjectList.vue";
@@ -48,6 +49,11 @@ function onNumber(event: Event) {
     v-bind="props"
     @update:model-value="emit('update:modelValue', $event)"
   />
+  <AdminChoices
+    v-else-if="node.kind === 'choices'"
+    v-bind="props"
+    @update:model-value="emit('update:modelValue', $event)"
+  />
   <AdminObjectList
     v-else-if="node.kind === 'objectList'"
     v-bind="props"
@@ -82,7 +88,7 @@ function onNumber(event: Event) {
       @change="emit('update:modelValue', targetValue($event))"
     >
       <option v-if="!isOnOffer" value="" disabled>Choose one</option>
-      <option v-for="option in node.options" :key="option" :value="option">{{ option }}</option>
+      <option v-for="option in node.options" :key="option" :value="option">{{ optionLabel(node, option) }}</option>
     </select>
     <input
       v-else-if="node.kind === 'boolean'"

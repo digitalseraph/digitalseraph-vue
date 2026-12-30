@@ -55,6 +55,10 @@ describe("describeSchema", () => {
     expect(nodeAt("site", "theme")).toMatchObject({ kind: "select", options: THEME_IDS, optional: true });
   });
 
+  it("site.themes is a choice of some of THEME_IDS", () => {
+    expect(nodeAt("site", "themes")).toMatchObject({ kind: "choices", options: THEME_IDS, optional: true });
+  });
+
   it("resume.experience is an object list whose bullets are a textarea string list", () => {
     const experience = nodeAt("resume", "experience");
     expect(experience.kind).toBe("objectList");

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { THEME_IDS } from "../../shared/themeIds";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { D1Database } from "@cloudflare/workers-types";
 import { SINGLETON_ID, about, resume, site, work, writing } from "../../server/db/schema";
@@ -116,12 +117,26 @@ describe("contentRepo", () => {
   it("getSite returns the stored settings", async () => {
     const board = { name: "N", title: "T", status: "S" };
     await db.insert(site).values({ id: SINGLETON_ID, data: { theme: "living-type", board } });
-    expect(await getSite(db)).toEqual({ theme: "living-type", board });
+    expect(await getSite(db)).toEqual({ theme: "living-type", themes: [...THEME_IDS], board });
+  });
+
+  it("getSite offers the chosen themes and always the site's own, in the usual order", async () => {
+    const board = { name: "N", title: "T", status: "S" };
+    await db.insert(site).values({ id: SINGLETON_ID, data: { theme: "living-type", themes: ["reading", "portrait"], board } });
+    expect((await getSite(db)).themes).toEqual(["living-type", "portrait", "reading"]);
+    await db.update(site).set({ data: { theme: "query", themes: [], board } });
+    expect((await getSite(db)).themes).toEqual(["query"]);
+  });
+
+  it("getSite leaves out a saved theme that no longer exists, and keeps the rest", async () => {
+    const board = { name: "N", title: "T", status: "S" };
+    await db.insert(site).values({ id: SINGLETON_ID, data: { theme: "living-type", themes: ["neon", "portrait"], board } as never });
+    expect(await getSite(db)).toEqual({ theme: "living-type", themes: ["living-type", "portrait"], board });
   });
 
   it("getSite falls back to default when the row is missing", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await getSite(db)).toEqual({ theme: "default", board: null });
+    expect(await getSite(db)).toEqual({ theme: "default", themes: [...THEME_IDS], board: null });
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
@@ -130,7 +145,7 @@ describe("contentRepo", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const data = { theme: "neon", board: { name: "N", title: "T", status: "S" } } as never;
     await db.insert(site).values({ id: SINGLETON_ID, data });
-    expect(await getSite(db)).toEqual({ theme: "default", board: null });
+    expect(await getSite(db)).toEqual({ theme: "default", themes: [...THEME_IDS], board: null });
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
@@ -140,7 +155,7 @@ describe("contentRepo", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const data = { theme: "living-type" as const, board: { name: "N", title: "T", status: " " } };
     await db.insert(site).values({ id: SINGLETON_ID, data });
-    expect(await getSite(db)).toEqual({ theme: "default", board: null });
+    expect(await getSite(db)).toEqual({ theme: "default", themes: [...THEME_IDS], board: null });
     expect(error).toHaveBeenCalledTimes(1);
     error.mockRestore();
   });
