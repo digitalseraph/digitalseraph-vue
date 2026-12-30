@@ -40,6 +40,13 @@ describe("the résumé as a table", () => {
     expect(jobsWith(rows, "PHP")).toEqual(["Now", "Old"]);
   });
 
+  it("keeps two jobs at one company apart", () => {
+    const twice = rowsOf({ experience: [job("Now", "2024-01", "present", ["PHP"]), job("Now", "2021-01", "2024-01", ["PHP"]), { ...job("Now", "2021-01", "2021-06", ["PHP"]), role: "Intern" }], skills: [] } as never);
+    expect(new Set(twice.map((r) => r.id)).size).toBe(3);
+    expect(group(twice, "job").map((g) => g.note)).toEqual(["2024 to now", "2021 to 2024", "2021"]);
+    expect(jobsWith(twice, "PHP")).toHaveLength(3);
+  });
+
   it("is empty without a résumé", () => expect(rowsOf(null)).toEqual([]));
 });
 
@@ -60,6 +67,19 @@ describe("the places of the tiles", () => {
       const pairs = places.flatMap((a, i) => places.slice(i + 1).map((b) => [a, b] as const));
       expect(pairs.filter(([a, b]) => overlap(a, b))).toEqual([]);
     });
+  });
+
+  it("gives a job with many technologies more room, not a taller board", () => {
+    const many = rowsOf({ experience: [job("Big", "2021-01", "present", Array.from({ length: 24 }, (_, i) => `T${i}`)), job("Small", "2019-01", "2020-01", ["PHP"])], skills: [] } as never);
+    const { labels, height } = layOut(group(many, "job"), "job", 1400, 400);
+    expect(height).toBe(400);
+    expect(labels[0]!.width).toBeGreaterThan(labels[1]!.width);
+  });
+
+  it("gives every tile room for its year on a phone, also with nine jobs", () => {
+    const nine = rowsOf({ experience: Array.from({ length: 9 }, (_, i) => job(`Job ${i}`, `20${10 + i}-01`, "present", ["PHP"])), skills: [] } as never);
+    const { tiles } = layOut(group(nine, "technology"), "technology", 288, 400);
+    for (const p of tiles.values()) expect(p.width).toBeGreaterThanOrEqual(48);
   });
 
   it("is an empty board for an empty answer", () => expect(layOut([], "job", 900, 400)).toEqual({ tiles: new Map(), labels: [], height: 400 }));

@@ -1,4 +1,4 @@
-/** What a drawing is made of. The shapes say no more about a system than its published case study. */
+/** What a drawing is made of. It names only what the résumé and the case studies name; how many servers there are is made up. */
 export type NodeKind = "server" | "screen" | "phone" | "shop" | "box" | "gateway" | "store";
 export type Colour = "red" | "blue" | "green" | "brown" | "slate" | "amber" | "navy";
 /** The colour of the page while a system is checked out; the values are in tokens.css. */
@@ -56,15 +56,15 @@ const LANES = [
 ] as const;
 
 const SERVICES = [
-  { label: "Checkout", colour: "blue", y: -3 },
-  { label: "Shipping", colour: "brown", y: 0 },
-  { label: "Billing", colour: "green", y: 3 },
+  { label: "Service 1", colour: "blue", y: -3 },
+  { label: "Service 2", colour: "brown", y: 0 },
+  { label: "Service 3", colour: "green", y: 3 },
 ] as const;
 
 export const DRAWINGS: readonly Drawing[] = [
   {
     company: /\bcox\b/i,
-    subject: "Rewrite Jump so that nothing gets lost",
+    subject: "Rewrite Jump in Vue 3 and move it to Kubernetes",
     work: "01-jump",
     scene: {
       tone: "yellow",
@@ -211,7 +211,7 @@ export const DRAWINGS: readonly Drawing[] = [
   },
   {
     company: /creative loafing|southcomm/i,
-    subject: "Build Editorial, with one of everything",
+    subject: "Build Editorial to replace a rented tool",
     work: "05-editorial",
     scene: {
       tone: "coral",

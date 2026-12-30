@@ -15,7 +15,7 @@ const traffic = ref(4);
           Traffic
           <input v-model.number="traffic" type="range" min="1" max="10" @input="live.setTraffic(traffic)">
         </label>
-        <button v-if="!live.isCalm.value" type="button" class="ls-btn" @click="live.isPaused.value = !live.isPaused.value">
+        <button type="button" class="ls-btn" @click="live.isPaused.value = !live.isPaused.value">
           {{ live.isPaused.value ? "Play" : "Pause" }}
         </button>
         <p class="ls-panel__count"><b>{{ live.stats.answered }}</b> answered</p>

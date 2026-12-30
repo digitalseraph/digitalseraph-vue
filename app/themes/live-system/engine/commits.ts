@@ -27,15 +27,18 @@ export function shortHash(text: string): string {
 export function commitsOf(experience: readonly Job[], works: readonly string[]): Commit[] {
   return [...experience]
     .sort((a, b) => b.start.localeCompare(a.start))
-    .map((job, index) => {
+    .map((job, index, jobs) => {
       const drawing = DRAWINGS.find(({ company }) => company.test(job.company));
+      // After a promotion only the newer job is about the project.
+      const isRepeat = jobs.slice(0, index).some((newer) => drawing?.company.test(newer.company));
+      const about = isRepeat ? undefined : drawing;
       return {
-        hash: shortHash(`${job.company} ${job.start}`),
-        subject: drawing?.subject ?? `Join ${job.company} as ${job.role}`,
+        hash: shortHash(`${job.company} ${job.start} ${job.role}`),
+        subject: about?.subject ?? `Join ${job.company} as ${job.role}`,
         isFreelance: job.freelance ?? false,
         isHead: index === 0,
         job,
-        work: drawing?.work && works.includes(drawing.work) ? drawing.work : null,
+        work: about?.work && works.includes(about.work) ? about.work : null,
         scene: drawing?.scene ?? plainScene(job.company),
       };
     });

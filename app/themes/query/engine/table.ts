@@ -6,9 +6,12 @@ export interface Row {
   technology: string;
   kind: string;
   job: string;
+  /** Tells two jobs at one company apart. */
+  jobId: string;
   /** "2021 to now" */
   years: string;
   since: number;
+  isCurrent: boolean;
 }
 
 export const GROUP_BY = ["job", "kind", "technology"] as const;
@@ -22,6 +25,7 @@ export interface Query {
 }
 
 export interface Group {
+  key: string;
   name: string;
   note: string;
   rows: Row[];
@@ -29,7 +33,7 @@ export interface Group {
 
 export const OTHER = "Other";
 /** Grouped by technology the list would go on and on: the most used ones. */
-const MOST_USED = 16;
+export const MOST_USED = 16;
 
 const yearOf = (date: string): number => Number(date.slice(0, 4));
 
@@ -54,16 +58,19 @@ export function rowsOf(resume: ResumeItem | null | undefined): Row[] {
   const kindOf = kindFinder(resume);
   return [...(resume?.experience ?? [])]
     .sort((a, b) => b.start.localeCompare(a.start))
-    .flatMap((job) =>
-      [...new Set(job.tech)].map((technology) => ({
-        id: `${job.company} ${job.start} ${technology}`,
+    .flatMap((job) => {
+      const jobId = `${job.company} ${job.start} ${job.role}`;
+      return [...new Set(job.tech)].map((technology) => ({
+        id: `${jobId} ${technology}`,
         technology,
         kind: kindOf(technology),
         job: job.company,
+        jobId,
         years: yearsOf(job.start, job.end),
         since: yearOf(job.start),
-      })),
-    );
+        isCurrent: job.end === "present",
+      }));
+    });
 }
 
 export const kindsOf = (rows: readonly Row[]): string[] => {
@@ -78,9 +85,11 @@ const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" :
 
 export function group(rows: readonly Row[], by: GroupBy): Group[] {
   const groups = new Map<string, Row[]>();
-  for (const row of rows) groups.set(row[by], [...(groups.get(row[by]) ?? []), row]);
-  const all = [...groups].map(([name, members]) => ({
-    name,
+  const keyOf = (row: Row): string => (by === "job" ? row.jobId : row[by]);
+  for (const row of rows) groups.set(keyOf(row), [...(groups.get(keyOf(row)) ?? []), row]);
+  const all = [...groups].map(([key, members]) => ({
+    key,
+    name: members[0]![by],
     note: by === "job" ? members[0]!.years : by === "kind" ? count(members.length, "row") : count(members.length, "job"),
     rows: members,
   }));
@@ -89,5 +98,5 @@ export function group(rows: readonly Row[], by: GroupBy): Group[] {
   return by === "technology" ? byCount.slice(0, MOST_USED) : byCount;
 }
 
-/** The jobs that used a technology. */
-export const jobsWith = (rows: readonly Row[], technology: string): string[] => [...new Set(rows.filter((r) => r.technology === technology).map((r) => r.job))];
+/** The companies of the jobs that used a technology; a job has a technology once. */
+export const jobsWith = (rows: readonly Row[], technology: string): string[] => rows.filter((r) => r.technology === technology).map((r) => r.job);

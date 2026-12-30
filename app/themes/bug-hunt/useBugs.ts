@@ -35,6 +35,8 @@ export function useBugs(field: Ref<HTMLElement | null>, first: () => Breakage[])
   let frame = 0;
   let last = 0;
   let keys = 0;
+  let isVisible = true;
+  let sight: IntersectionObserver | undefined;
   const timers: ReturnType<typeof setTimeout>[] = [];
 
   const sizeOf = () => ({ width: field.value?.clientWidth ?? 0, height: field.value?.clientHeight ?? 0 });
@@ -75,7 +77,7 @@ export function useBugs(field: Ref<HTMLElement | null>, first: () => Breakage[])
     frame = requestAnimationFrame(loop);
     const dt = Math.min((now - last) / 1000, 0.04);
     last = now;
-    if (isPaused.value || isCalm.value) return;
+    if (isPaused.value || isCalm.value || !isVisible) return;
     const size = sizeOf();
     for (const [id, bug] of walkers) {
       walkers.set(id, walk(bug, size, pointer, dt, Math.random));
@@ -87,11 +89,14 @@ export function useBugs(field: Ref<HTMLElement | null>, first: () => Breakage[])
     isCalm.value = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     release(first());
     window.addEventListener("pointermove", onPointer);
+    sight = new IntersectionObserver(([entry]) => (isVisible = entry!.isIntersecting));
+    if (field.value) sight.observe(field.value);
     last = performance.now();
     frame = requestAnimationFrame(loop);
   });
   onBeforeUnmount(() => {
     cancelAnimationFrame(frame);
+    sight?.disconnect();
     timers.forEach(clearTimeout);
     window.removeEventListener("pointermove", onPointer);
   });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { COLUMNS_FROM, layOut, type Layout } from "../engine/layout";
-import { GROUP_BY, group, jobsWith, kindsOf, rowsOf, select, yearsIn, type GroupBy, type Query, type Row } from "../engine/table";
+import { GROUP_BY, group, jobsWith, kindsOf, MOST_USED, rowsOf, select, yearsIn, type GroupBy, type Query, type Row } from "../engine/table";
 
 /** The height that the tiles may take without making the page longer. */
 const MIN_HEIGHT = 400;
@@ -17,9 +17,10 @@ const groups = computed(() => group(found.value, query.value.by));
 
 const EXAMPLES = computed<{ name: string; query: Query }[]>(() => {
   const first = years.value[0] ?? 0;
+  const today = rows.value.find((r) => r.isCurrent)?.since ?? years.value.at(-1) ?? 0;
   const cloud = kinds.value.find((k) => /cloud/i.test(k));
   return [
-    { name: "What do you use today?", query: { since: years.value.at(-1) ?? 0, kind: "", by: "kind" } },
+    { name: "What do you use today?", query: { since: today, kind: "", by: "kind" } },
     { name: "What have you used most?", query: { since: first, kind: "", by: "technology" } },
     ...(cloud ? [{ name: "Where did you run things?", query: { since: first, kind: cloud, by: "job" as GroupBy } }] : []),
     { name: "Everything", query: { since: first, kind: "", by: "job" } },
@@ -33,7 +34,11 @@ function ask(q: Query): void {
 watch(query, () => (technology.value = null), { deep: true });
 
 const answer = computed(() => {
-  if (!technology.value) return `${found.value.length} rows`;
+  if (!technology.value) {
+    const { size } = new Set(found.value.map((r) => r.technology));
+    if (query.value.by === "technology" && size > MOST_USED) return `top ${MOST_USED} of ${size}`;
+    return `${found.value.length} rows`;
+  }
   const { length } = jobsWith(rows.value, technology.value);
   return `${technology.value}: ${length} ${length === 1 ? "job" : "jobs"}`;
 });
@@ -89,7 +94,12 @@ const threads = computed(() => {
 });
 
 // One tab stop for all tiles; the arrow keys go from tile to tile.
-const focusable = computed(() => rows.value.filter(isShown));
+const focusable = computed(() => {
+  if (!layout.value) return rows.value;
+  // In the order in which they stand on the board.
+  const byId = new Map(rows.value.map((r) => [r.id, r]));
+  return [...layout.value.tiles.keys()].flatMap((id) => byId.get(id) ?? []);
+});
 const stop = ref<string | null>(null);
 const tabStop = computed(() => (focusable.value.some((r) => r.id === stop.value) ? stop.value : focusable.value[0]?.id));
 function onKey(event: KeyboardEvent, row: Row): void {
@@ -130,7 +140,7 @@ const kindNumber = (kind: string): number => (kinds.value.indexOf(kind) % 7) + 1
 
     <div ref="board" class="qr-tiles" :class="{ 'is-placed': layout, 'is-falling': isFalling }" :style="layout ? { height: `${layout.height}px` } : {}" role="group" aria-label="Technologies by job">
       <TransitionGroup v-if="layout" name="qr-label">
-        <p v-for="l in layout.labels" :key="l.name" class="qr-label" :style="{ transform: `translate(${l.x}px, ${l.y}px)`, width: `${l.width}px` }">
+        <p v-for="l in layout.labels" :key="l.key" class="qr-label" :style="{ transform: `translate(${l.x}px, ${l.y}px)`, width: `${l.width}px` }">
           {{ l.name }}<small>{{ l.note }}</small>
         </p>
       </TransitionGroup>
@@ -142,7 +152,7 @@ const kindNumber = (kind: string): number => (kinds.value.indexOf(kind) % 7) + 1
         :class="[`qr-kind--${kindNumber(row.kind)}`, { 'is-out': !isShown(row), 'is-faint': technology && technology !== row.technology, 'is-picked': technology === row.technology }]"
         :style="styleOf(row, i)"
         :tabindex="row.id === tabStop ? 0 : -1"
-        :aria-label="`${row.technology}, ${row.job}`"
+        :aria-label="`${row.technology}, ${row.job}, ${row.years}`"
         :aria-pressed="technology === row.technology"
         :aria-hidden="!isShown(row) || undefined"
         @click="press(row)"
@@ -168,7 +178,9 @@ const kindNumber = (kind: string): number => (kinds.value.indexOf(kind) % 7) + 1
   background: var(--qr-panel);
   color: var(--qr-panel-ink);
   font-family: var(--font-mono);
-  font-size: clamp(0.9375rem, 1.3vw, 1.125rem);
+  font-size: clamp(0.9375rem, 1.2vw, 1.0625rem);
+  /* Or >= becomes one sign. */
+  font-variant-ligatures: none;
 }
 .qr-query b {
   color: var(--qr-word);
@@ -191,6 +203,13 @@ const kindNumber = (kind: string): number => (kinds.value.indexOf(kind) % 7) + 1
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+/* As wide as its longest option, it would push the answer to a second line. */
+@media (min-width: 900px) {
+  .qr-query select {
+    max-width: 9.5rem;
+    text-overflow: ellipsis;
+  }
 }
 .qr-query__answer {
   margin-left: auto;

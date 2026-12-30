@@ -2,17 +2,24 @@
 import type { Bugs } from "../useBugs";
 
 const props = defineProps<{ bugs: Bugs; headingLevel: "h2" | "p" }>();
-defineEmits<{ deploy: [] }>();
+const emit = defineEmits<{ deploy: [] }>();
 const { issues, open, isPaused, isCalm, isReady, news, fix } = props.bugs;
 
 const root = ref<HTMLElement | null>(null);
 const title = computed(() => (open.value ? `${open.value} open ${open.value > 1 ? "issues" : "issue"}` : "No known bugs"));
 
 /** The button goes away with its issue: the focus moves on to the next one. */
-async function fixIt(id: string): Promise<void> {
-  fix(id);
+async function focusNext(): Promise<void> {
   await nextTick();
   root.value?.querySelector<HTMLElement>("li button, .bh-issues__deploy")?.focus();
+}
+function fixIt(id: string): void {
+  fix(id);
+  void focusNext();
+}
+function deploy(): void {
+  emit("deploy");
+  void focusNext();
 }
 </script>
 
@@ -28,7 +35,7 @@ async function fixIt(id: string): Promise<void> {
         <button v-if="!i.isFixed" type="button" :aria-label="`Fix: ${i.issue}`" @click="fixIt(i.id)">Fix</button>
       </li>
     </ul>
-    <button v-if="isReady && !open" type="button" class="m-btn m-btn--primary bh-issues__deploy" @click="$emit('deploy')">Deploy on a Friday</button>
+    <button v-if="isReady && !open" type="button" class="m-btn m-btn--primary bh-issues__deploy" @click="deploy">Deploy on a Friday</button>
     <p class="sr-only" role="status">{{ news }}</p>
   </div>
 </template>

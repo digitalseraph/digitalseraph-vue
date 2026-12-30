@@ -12,7 +12,7 @@ const resume = useResume();
       <div class="qr-home__head">
         <h1 v-if="resume" class="qr-home__name"><span class="m-line"><span>{{ resume.header.name }}</span></span></h1>
         <p class="qr-home__lead m-up" style="--d: 200">
-          {{ resume?.header.title }}. This is my career as a table. Change the query, or press a tile to see everywhere I used it.
+          {{ resume ? `${resume.header.title}. ` : "" }}This is my career as a table. Change the query, or press a tile to see everywhere I used it.
         </p>
       </div>
       <QrBoard v-if="resume" />

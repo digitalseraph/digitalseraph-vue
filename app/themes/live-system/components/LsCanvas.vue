@@ -21,7 +21,6 @@ function switchOff(ids: string[]): void {
   const id = nextOf(ids);
   if (id) live.switchOff(id);
 }
-defineExpose({ switchOff });
 </script>
 
 <template>

@@ -298,9 +298,6 @@
   align-items: center;
   margin-bottom: clamp(2rem, 4vw, 3.5rem);
 }
-.hw-shell .hw-top__text {
-  min-width: 0;
-}
 .hw-shell .hw-page__title {
   margin: 0;
   color: var(--hw-ink);

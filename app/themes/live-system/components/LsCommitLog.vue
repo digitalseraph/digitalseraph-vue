@@ -24,7 +24,8 @@ function onKey(event: KeyboardEvent, index: number): void {
 
 // Drag along the graph to go through the years.
 function onDrag(event: PointerEvent): void {
-  if (!event.buttons) return;
+  // Only on the graph: over the text, a drag selects text.
+  if (!event.buttons || !(event.target as Element).closest(".ls-commit__graph")) return;
   const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-hash]");
   if (row?.dataset.hash) current.value = row.dataset.hash;
 }

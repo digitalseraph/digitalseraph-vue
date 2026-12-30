@@ -25,14 +25,12 @@ onBeforeUnmount(() => delete document.documentElement.dataset.tone);
 <template>
   <div>
     <section class="hw-wrap ls-home" aria-label="Introduction" :data-enter="enter || undefined">
-      <div class="ls-home__text">
-        <h1 v-if="resume" class="hw-page__title ls-home__name"><span class="m-line"><span>{{ resume.header.name }}</span></span></h1>
-        <p class="ls-home__lead m-up" style="--d: 200">
-          I build systems that keep working when parts of them don't. These are some, drawn simply. Check out a commit, then switch a server off.
-        </p>
-        <LsCommitLog v-if="commits.length" v-model="current" :commits="commits" :text-of="textOf" />
-      </div>
+      <h1 v-if="resume" class="hw-page__title ls-home__name"><span class="m-line"><span>{{ resume.header.name }}</span></span></h1>
+      <p class="ls-home__lead m-up" style="--d: 200">
+        I build systems that keep working when parts of them don't. These are simple drawings of some; the number of servers is made up. Check out a commit, then switch a server off.
+      </p>
       <LsStage v-if="checkedOut" :scene="checkedOut.scene" class="ls-home__stage" />
+      <LsCommitLog v-if="commits.length" v-model="current" :commits="commits" :text-of="textOf" />
     </section>
     <HwHomeSections />
   </div>
@@ -43,12 +41,6 @@ onBeforeUnmount(() => delete document.documentElement.dataset.tone);
   display: grid;
   gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
   padding-top: 1.5rem;
-}
-.ls-home__text {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-  min-width: 0;
 }
 .hw-shell .ls-home__name {
   font-size: clamp(3rem, 5.4vw, 5rem);
@@ -61,24 +53,15 @@ onBeforeUnmount(() => delete document.documentElement.dataset.tone);
 .ls-home__stage {
   --ls-height: clamp(18rem, 78vw, 30rem);
 }
-/* On a phone the system comes first, then the log. */
-@media (max-width: 999px) {
-  .ls-home__text {
-    display: contents;
-  }
-  .ls-home__stage {
-    order: 1;
-  }
-  .ls-home .ls-log {
-    order: 2;
-  }
-}
 @media (min-width: 1000px) {
   .ls-home {
-    grid-template-columns: minmax(24rem, 30rem) minmax(0, 1fr);
+    grid-template: auto auto 1fr / minmax(24rem, 30rem) minmax(0, 1fr);
+    row-gap: 1rem;
+    align-items: start;
   }
   .ls-home__stage {
     --ls-height: auto;
+    grid-area: 1 / 2 / 4 / 3;
     position: sticky;
     top: 5.5rem;
     height: min(calc(100svh - 7rem), 50rem);

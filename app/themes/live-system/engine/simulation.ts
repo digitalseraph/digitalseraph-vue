@@ -11,6 +11,8 @@ export const PATIENCE = 2.2;
 /** Seconds that a server is off. */
 export const DOWNTIME = 5;
 const OUTAGE_SECONDS = 9;
+/** One step of the simulation, in seconds: the same on every screen. */
+const STEP = 1 / 120;
 const TRAIL_LENGTH = 14;
 
 export interface LiveNode extends SceneNode {
@@ -60,6 +62,8 @@ export function createSimulation(scene: Scene, { random = Math.random, animated 
   let untilNext = 0;
   let outage = 0;
   let untilFailure = 0;
+  /** Time that has gone by without a step yet. */
+  let debt = 0;
   const stats: Stats = { answered: 0, lost: 0 };
 
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
@@ -186,13 +190,33 @@ export function createSimulation(scene: Scene, { random = Math.random, animated 
     return true;
   }
 
+  function step(dt: number): void {
+    for (const n of nodes) stepNode(n, dt);
+    if (nodes[0]!.height > 0.8) {
+      untilNext -= dt;
+      if (untilNext <= 0) {
+        send();
+        untilNext = 1 / (traffic * RATE * (scene.busy ?? 1));
+      }
+    }
+    stepOutage(dt);
+    for (const r of requests) {
+      if (r.fading !== null) {
+        r.fading -= dt * 1.2;
+        continue;
+      }
+      move(r, dt);
+      if (!r.points.length) arrive(r, dt);
+    }
+    requests = requests.filter((r) => r.visited.length > 0 && (r.fading === null || r.fading > 0));
+  }
+
   return {
     scene,
     nodes,
     stats,
     get requests(): readonly Request[] { return requests; },
     get isOutage(): boolean { return outage > 0; },
-    get isStill(): boolean { return !requests.length; },
     /** Whether another server of its group runs. */
     hasStandIn: (id: string): boolean => {
       const n = nodes.find((one) => one.id === id);
@@ -206,27 +230,11 @@ export function createSimulation(scene: Scene, { random = Math.random, animated 
       Object.assign(stats, { answered: 0, lost: 0 });
     },
     wayTo,
-    front,
     members,
-    step(dt: number): void {
-      for (const n of nodes) stepNode(n, dt);
-      if (nodes[0]!.height > 0.8) {
-        untilNext -= dt;
-        if (untilNext <= 0) {
-          send();
-          untilNext = 1 / (traffic * RATE * (scene.busy ?? 1));
-        }
-      }
-      stepOutage(dt);
-      for (const r of requests) {
-        if (r.fading !== null) {
-          r.fading -= dt * 1.2;
-          continue;
-        }
-        move(r, dt);
-        if (!r.points.length) arrive(r, dt);
-      }
-      requests = requests.filter((r) => r.visited.length > 0 && (r.fading === null || r.fading > 0));
+    step,
+    /** Goes on by the time of a frame, however long that is. */
+    advance(seconds: number): void {
+      for (debt += seconds; debt >= STEP; debt -= STEP) step(STEP);
     },
   };
 }

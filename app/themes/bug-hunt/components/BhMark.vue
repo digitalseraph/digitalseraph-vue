@@ -9,7 +9,9 @@ defineProps<MarkProps>();
 const field = ref<HTMLElement | null>(null);
 // Whoever has fixed one page can read the others in peace.
 const isClean = useState("bug-hunt-clean", () => false);
-const all = (): Breakage[] => [...PAGE_BREAKAGES];
+// A phone and the error page show no menu that could slide off.
+const hasMenu = (): boolean => !!document.querySelector(".hw-nav")?.getClientRects().length;
+const all = (): Breakage[] => PAGE_BREAKAGES.filter((b) => b.id !== "menu" || hasMenu());
 const bugs = useBugs(field, () => (isClean.value ? [] : all()));
 watch(bugs.open, (open) => (isClean.value = open === 0));
 

@@ -3,7 +3,7 @@ import { drawScene, fitCamera, serverAt, type Camera, type Palette } from "./eng
 import type { Colour, Scene } from "./engine/scenes";
 import { createSimulation, type Simulation } from "./engine/simulation";
 
-const STEP = 1 / 120;
+const OUTAGE_NEWS = "Servers are failing at random.";
 const COLOURS: Colour[] = ["red", "blue", "green", "brown", "slate", "amber", "navy"];
 
 function readPalette(): Palette {
@@ -35,6 +35,7 @@ export function useLiveScene(canvas: Ref<HTMLCanvasElement | null>, scene: () =>
   let sim: Simulation | null = null;
   let camera: Camera | null = null;
   let palette: Palette | null = null;
+  let font = "";
   let traffic = 4;
   let frame = 0;
   let last = 0;
@@ -67,7 +68,7 @@ export function useLiveScene(canvas: Ref<HTMLCanvasElement | null>, scene: () =>
     const density = Math.min(window.devicePixelRatio, 2);
     ctx.setTransform(density, 0, 0, density, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    drawScene(ctx, sim, camera, palette, { time, font: getComputedStyle(ctx.canvas).fontFamily, requests: !isCalm.value });
+    drawScene(ctx, sim, camera, palette, { time, font, requests: !isCalm.value });
   }
 
   function report(): void {
@@ -77,12 +78,14 @@ export function useLiveScene(canvas: Ref<HTMLCanvasElement | null>, scene: () =>
     if (nowOff.join() !== off.value.join()) {
       const lostNow = nowOff.find((id) => !off.value.includes(id));
       const backNow = off.value.find((id) => !nowOff.includes(id));
-      if (lostNow) news.value = sim.hasStandIn(lostNow) ? `${nameOf(lostNow)}: one server is off, another takes over.` : `${nameOf(lostNow)} is off, and nothing can take over.`;
-      else if (backNow && !sim.isOutage) news.value = `${nameOf(backNow)} is back.`;
+      // An outage is announced once and summed up at its end, not server by server.
+      if (isOutage.value) news.value = OUTAGE_NEWS;
+      else if (lostNow) news.value = sim.hasStandIn(lostNow) ? `${nameOf(lostNow)}: one server is off, another takes over.` : `${nameOf(lostNow)} is off, and nothing can take over.`;
+      else if (backNow) news.value = `${nameOf(backNow)} is back.`;
       off.value = nowOff;
-      if (isCalm.value) paint();
+      if (isCalm.value || isPaused.value) paint();
     }
-    if (isOutage.value && !sim.isOutage && !nowOff.length && sim.isStill === false) {
+    if (isOutage.value && !sim.isOutage && !nowOff.length) {
       isOutage.value = false;
       news.value = `Outage over: ${stats.answered} answered, ${stats.lost} lost.`;
     }
@@ -93,7 +96,7 @@ export function useLiveScene(canvas: Ref<HTMLCanvasElement | null>, scene: () =>
     const elapsed = Math.min((now - last) / 1000, 0.1);
     last = now;
     if (!sim || isPaused.value || !isVisible) return;
-    for (let t = 0; t < elapsed; t += STEP) sim.step(STEP);
+    sim.advance(elapsed);
     time += elapsed;
     report();
     if (!isCalm.value) paint();
@@ -107,6 +110,7 @@ export function useLiveScene(canvas: Ref<HTMLCanvasElement | null>, scene: () =>
     isOutage.value = false;
     news.value = "";
     palette = readPalette();
+    font = canvas.value ? getComputedStyle(canvas.value).fontFamily : "";
     resize();
   }
 
@@ -154,7 +158,8 @@ export function useLiveScene(canvas: Ref<HTMLCanvasElement | null>, scene: () =>
       if (isOutage.value) return;
       sim?.startOutage();
       isOutage.value = true;
-      news.value = "Servers are failing at random.";
+      isPaused.value = false;
+      news.value = OUTAGE_NEWS;
     },
   };
 }

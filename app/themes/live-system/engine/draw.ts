@@ -1,5 +1,5 @@
 import type { Colour, Scene } from "./scenes";
-import type { LiveNode, Point, Request, Simulation } from "./simulation";
+import { DOWNTIME, type LiveNode, type Point, type Request, type Simulation } from "./simulation";
 
 /** Read from the theme's tokens, so that no colour lives here. */
 export interface Palette {
@@ -115,7 +115,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, sim: Simulation, camera
         ctx.strokeStyle = palette.ink;
         ctx.lineWidth = unit * 0.11;
         ctx.beginPath();
-        ctx.arc(x, y, unit * 0.3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - n.down / 5));
+        ctx.arc(x, y, unit * 0.3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - n.down / DOWNTIME));
         ctx.stroke();
       }
     },

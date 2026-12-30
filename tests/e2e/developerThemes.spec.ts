@@ -89,6 +89,20 @@ test.describe("live system", () => {
     await expect(news).toHaveText("Editorial is back.", { timeout: 10_000 });
   });
 
+  test("an outage is announced once and summed up once", async ({ page }) => {
+    test.setTimeout(45_000);
+    await open(page, "live-system");
+    const news = page.locator(".ls-panel").getByRole("status");
+    await news.evaluate((e) => {
+      const said: string[] = [];
+      Object.assign(window, { said });
+      new MutationObserver(() => said.push(e.textContent!)).observe(e, { childList: true, characterData: true, subtree: true });
+    });
+    await page.getByRole("button", { name: "Cause an outage" }).click();
+    await expect(news).toHaveText(/^Outage over/, { timeout: 25_000 });
+    expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toHaveLength(2);
+  });
+
   test("today another server takes over, and the picture can be paused", async ({ page }) => {
     await open(page, "live-system");
     await expect(page.getByRole("button", { name: "Switch off API" })).toBeVisible();
@@ -138,10 +152,21 @@ test.describe("x-ray", () => {
     await page.mouse.up();
     expect(await turn()).not.toBe(before);
     await expect(page).toHaveURL(/\/$/);
+    // The click that ends a drag opens nothing, and a busy computer takes a moment to be done with it.
+    await expect(page.locator(".xr-home .is-dragging")).toHaveCount(0);
     // By hand: Playwright's own click point is wrong on a surface that is turned in 3D.
     const turned = (await page.locator(".xr-page__card").first().boundingBox())!;
     await page.mouse.click(turned.x + turned.width / 2, turned.y + turned.height / 2);
     await expect(page).toHaveURL(/\/work\/01-jump$/);
+  });
+
+  test("on a phone with reduced motion a layer can be picked before the page is open", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open(page, "x-ray");
+    await page.getByRole("button", { name: "Data", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Data" })).toBeVisible();
+    await expect(page.getByRole("slider", { name: "Pull apart" })).toHaveValue("100");
   });
 
   test("with reduced motion the page stays whole until it is pulled", async ({ page }) => {
@@ -176,6 +201,7 @@ test.describe("bug hunt", () => {
     await expect(page.getByRole("button", { name: "Deploy on a Friday" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 2, name: "8 open issues" })).toBeVisible();
+    await expect(page.locator(".bh-issues li button").first()).toBeFocused();
   });
 
   test("a page that was repaired stays so, and so does the next one", async ({ page }) => {

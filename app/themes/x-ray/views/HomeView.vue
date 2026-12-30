@@ -24,7 +24,7 @@ const percent = computed({
   },
 });
 const PARTS = ["<NavBar/>", "<Hero/>", "<Button/>", "useProjects()", "<Card/>", "<Card/>", "<Card/>", "<Card/>"];
-const answer = computed(() => projects.value.slice(0, 6).map((p) => `  { "title": "${p.title}", "year": ${p.year} }`).join(",\n"));
+const answer = computed(() => projects.value.slice(0, 6).map((p) => `  { "title": ${JSON.stringify(p.title)}, "year": ${p.year} }`).join(",\n"));
 
 const timers: ReturnType<typeof setTimeout>[] = [];
 const later = (ms: number, run: () => void): void => void timers.push(setTimeout(run, ms));
@@ -52,13 +52,15 @@ function sendRequest(): void {
 
 const stage = ref<HTMLElement | null>(null);
 let size: ResizeObserver | undefined;
+/** As in the styles: here the layers stand below the stack, always in view. */
+const isNarrow = ref(false);
 const fit = ref({ scale: 1, shift: 0 });
 function measure(): void {
   const el = stage.value;
   if (!el) return;
-  const isNarrow = el.clientWidth < 900;
-  const [w, h] = isNarrow ? [560, 700] : [1100, 660];
-  fit.value = { scale: Math.min(el.clientWidth / w, el.clientHeight / h, 1.35) * (isNarrow ? 0.98 : 0.94), shift: isNarrow ? 0 : el.clientWidth * 0.14 };
+  isNarrow.value = window.matchMedia("(max-width: 899px)").matches;
+  const [w, h] = isNarrow.value ? [560, 700] : [1100, 660];
+  fit.value = { scale: Math.min(el.clientWidth / w, el.clientHeight / h, 1.35) * (isNarrow.value ? 0.98 : 0.94), shift: isNarrow.value ? 0 : el.clientWidth * 0.14 };
 }
 onMounted(() => {
   measure();
@@ -82,7 +84,7 @@ onBeforeUnmount(() => {
               <p class="xr-page__bar" aria-hidden="true"><b>digitalseraph.com</b><span>Work</span><span>Résumé</span><span>Contact</span></p>
               <div class="xr-page__main">
                 <h1 class="xr-page__name">{{ resume?.header.name ?? "David Miller" }}</h1>
-                <p class="xr-page__lead">{{ resume?.header.title }}. I build the page you see and every layer under it. Pull this one apart.</p>
+                <p class="xr-page__lead">{{ resume ? `${resume.header.title}. ` : "" }}I build the page you see and every layer under it. Pull one apart.</p>
               </div>
               <ul class="xr-page__cards" role="list">
                 <li v-for="p in projects.slice(0, 5)" :key="p.slug">
@@ -115,7 +117,7 @@ onBeforeUnmount(() => {
         </XrPlates>
       </div>
 
-      <div class="xr-home__side" :class="{ 'is-shown': isOpen }" :inert="!isOpen">
+      <div class="xr-home__side" :class="{ 'is-shown': isOpen }" :inert="!isOpen && !isNarrow">
         <div role="status">
           <h2 class="xr-home__title">{{ picked ? LAYERS[picked].label : "Five layers, one engineer" }}</h2>
           <p class="xr-home__text">{{ picked ? LAYERS[picked].text : "Drag to turn it, or pick a layer." }}</p>
@@ -134,6 +136,8 @@ onBeforeUnmount(() => {
         <div class="xr-home__turn" role="group" aria-label="Turn the stack">
           <button type="button" class="m-btn m-btn--secondary" aria-label="Turn left" :disabled="!isOpen" @click="plates.turnBy(-12, 0)">←</button>
           <button type="button" class="m-btn m-btn--secondary" aria-label="Turn right" :disabled="!isOpen" @click="plates.turnBy(12, 0)">→</button>
+          <button type="button" class="m-btn m-btn--secondary" aria-label="Tilt up" :disabled="!isOpen" @click="plates.turnBy(0, 8)">↑</button>
+          <button type="button" class="m-btn m-btn--secondary" aria-label="Tilt down" :disabled="!isOpen" @click="plates.turnBy(0, -8)">↓</button>
         </div>
       </div>
     </section>
@@ -284,7 +288,9 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 .xr-code {
+  height: 100%;
   margin: 0;
+  overflow: hidden;
   padding: 40px;
   font-family: var(--font-mono);
   font-size: 21px;
@@ -394,16 +400,20 @@ onBeforeUnmount(() => {
     --xr-gap: 130px;
   }
   .xr-page {
-    padding: 28px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 24px 28px;
   }
   .xr-page__bar span {
     display: none;
   }
   .xr-page__name {
-    font-size: 118px;
+    font-size: 96px;
   }
   .xr-page__lead {
-    font-size: 27px;
+    max-width: none;
+    margin-top: 12px;
+    font-size: 25px;
   }
   .xr-page__cards {
     grid-template-columns: 1fr 1fr;
@@ -412,8 +422,9 @@ onBeforeUnmount(() => {
     grid-column: 1 / -1;
   }
   .xr-page__card {
-    min-height: 78px;
-    font-size: 24px;
+    min-height: 0;
+    padding: 12px 16px;
+    font-size: 22px;
   }
   .xr-page__card small {
     font-size: 20px;
@@ -422,12 +433,18 @@ onBeforeUnmount(() => {
   .xr-machines {
     grid-template: none / 1fr 1fr;
   }
+  .xr-code {
+    padding: 28px;
+    font-size: 18px;
+    white-space: pre-wrap;
+  }
   .xr-home__side {
     position: static;
     gap: 0.75rem;
     width: auto;
     padding: 0 1.5rem;
     opacity: 1;
+    pointer-events: auto;
   }
   .xr-home__layers {
     display: flex;

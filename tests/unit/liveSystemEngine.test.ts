@@ -75,6 +75,13 @@ describe("the simulated systems", () => {
     expect(lostIn("Creative Loafing")).toBeGreaterThan(lostIn("Cox"));
   });
 
+  it.each([60, 90, 120, 144, 240])("takes as long as the clock says on a screen of %i Hz", (hertz) => {
+    const sim = start(sceneOf("Creative Loafing"));
+    sim.switchOff("app");
+    for (let frame = 0; frame < hertz * 3; frame++) sim.advance(1 / hertz);
+    expect(sim.nodes.find((n) => n.id === "app")!.down).toBeCloseTo(DOWNTIME - 3, 1);
+  });
+
   it("switches off servers only", () => {
     const sim = start(sceneOf("Creative Loafing"));
     expect(sim.switchOff("db")).toBe(false);
@@ -108,6 +115,13 @@ describe("the résumé as commits", () => {
   it("gives a job without a drawing a message and a plain system", () => {
     expect(log[0]!.subject).toBe("Join Somebody New as Engineer");
     expect(log[0]!.scene).toEqual(plainScene("Somebody New"));
+  });
+
+  it("tells two jobs at one company apart, and the project once", () => {
+    const twice = commitsOf([job("Cox", "2024-01", { role: "Lead" }), job("Cox", "2021-05"), job("Cox", "2021-05", { role: "Intern" })], ["01-jump"]);
+    expect(new Set(twice.map((c) => c.hash)).size).toBe(3);
+    expect(twice.map((c) => c.work)).toEqual(["01-jump", null, null]);
+    expect(twice[1]!.subject).toBe("Join Cox as Engineer");
   });
 
   it("has a hash per job that stays the same", () => {
