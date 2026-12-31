@@ -1,0 +1,94 @@
+# The same checks as .github/workflows/ci.yml, for a self-hosted Woodpecker CI.
+# Try it without a server, from a clean checkout: woodpecker-cli exec .woodpecker/ci.yaml
+when:
+  - event: [manual, cron]
+  - event: [push, pull_request]
+    branch: master
+
+variables:
+  - &node node:24.18.0-bookworm # the version in .nvmrc
+  - &browser mcr.microsoft.com/playwright:v1.64.1-noble # the version of @playwright/test
+  - &env
+    CI: "true"
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    npm_config_store_dir: /pnpm-store
+
+steps:
+  # One install, then a separate copy for each check, so they can run at the same time.
+  # Packages are hard links: quick to copy, and nothing edits them in place.
+  - name: install
+    image: *node
+    environment: *env
+    commands:
+      - corepack enable
+      - pnpm install --frozen-lockfile
+      - mkdir -p .ci/bin
+      - cp /usr/local/bin/node .ci/bin/ # the browser image has a newer Node
+      - |
+        for job in unit check build; do
+          mkdir .ci/$job
+          tar -c --exclude=./node_modules --exclude=./.ci . | tar -x -C .ci/$job
+          cp -al node_modules .ci/$job/
+        done
+
+  - name: unit
+    image: *node
+    environment: *env
+    depends_on: [install]
+    commands:
+      - corepack enable
+      - cd .ci/unit
+      - pnpm test:coverage
+
+  - name: check
+    image: *node
+    environment: *env
+    depends_on: [install]
+    commands:
+      - corepack enable
+      - cd .ci/check
+      - pnpm typecheck
+      - pnpm lint
+
+  - name: build
+    image: *node
+    environment:
+      <<: *env
+      WORKERS_CI: "1" # build as Cloudflare does, where Nitro behaves differently
+    depends_on: [install]
+    commands:
+      - corepack enable
+      - cd .ci/build
+      - pnpm build
+      - pnpm exec vitest run tests/unit/buildOutput.test.ts tests/unit/noSecretsInBuild.test.ts
+      - cp -al ../build ../e2e # the servers of these two write to .wrangler
+      - cp -al ../build ../lighthouse
+
+  - name: e2e
+    image: *browser
+    environment: *env
+    depends_on: [build]
+    commands:
+      - export PATH="$PWD/.ci/bin:$PATH"
+      - npm install --global --silent pnpm@10.33.0
+      - node --version
+      - cd .ci/e2e
+      - pnpm test:e2e
+
+  - name: lighthouse
+    image: *browser
+    environment: *env
+    depends_on: [e2e] # alone: it measures speed, and the browser tests would slow it down
+    commands:
+      - export PATH="$PWD/.ci/bin:$PATH"
+      - npm install --global --silent pnpm@10.33.0
+      - cd .ci/lighthouse
+      - export CHROME_PATH="$(ls /ms-playwright/chromium-*/chrome-linux*/chrome)"
+      - |
+        setsid pnpm e2e:serve > /tmp/server.log 2>&1 &
+        server=$!
+        for _ in $(seq 60); do curl -sf -o index.html http://localhost:3000/ && break; sleep 2; done
+        node scripts/check-route-budget.mjs index.html 122880 .output/public || { cat /tmp/server.log; exit 1; }
+        kill -- -$server
+        for _ in $(seq 30); do curl -s -o /dev/null http://localhost:3000/ || break; sleep 1; done
+      - pnpm exec lhci autorun --config=lighthouserc.json --collect.settings.chromeFlags="--no-sandbox" --upload.target=filesystem --upload.outputDir=/tmp/reports
