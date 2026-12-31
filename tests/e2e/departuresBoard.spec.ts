@@ -91,12 +91,17 @@ test.describe("departures board", () => {
         await openDeparturesBoard(page);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         for (const name of ["View résumé", "Email me"]) {
-          const box = await page.locator(".db-hero").getByRole("link", { name, exact: true }).boundingBox();
-          expect(box!.height).toBeGreaterThanOrEqual(44);
+          // Not boundingBox(): while something moves it is off by a rounding error (43.99997).
+          const link = page.locator(".db-hero").getByRole("link", { name, exact: true });
+          expect(await link.evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(44);
         }
-        // The opening's animations must all be scheduled to end by 1500ms (no waiting on the clock).
-        const endTimes = await page.locator(".db-hero").evaluate((el) =>
-          el.getAnimations({ subtree: true }).map((a) => Number(a.effect!.getComputedTiming().endTime)),
+        // The opening's animations must all be scheduled to end by 1500ms. Read from the styles, not
+        // from getAnimations(), which no longer lists them once they are done on a busy machine.
+        const endTimes = await page.locator(".db-hero").evaluate((hero) =>
+          [hero, ...hero.querySelectorAll("*")]
+            .map((el) => getComputedStyle(el))
+            .filter((style) => style.animationName !== "none")
+            .map((style) => 1000 * (parseFloat(style.animationDelay) + parseFloat(style.animationDuration))),
         );
         expect(endTimes.length).toBeGreaterThan(0);
         endTimes.forEach((end) => expect(end).toBeLessThanOrEqual(1500));
