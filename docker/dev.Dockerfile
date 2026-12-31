@@ -1,5 +1,5 @@
 # The images behind compose.yaml, for local development and tests. They hold
-# nothing but tools: code and scripts are mounted, so a git pull needs no rebuild.
+# nothing but tools: code and scripts are mounted.
 FROM docker.io/library/node:24.18.0-bookworm-slim AS dev
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git
 RUN npm install --global --silent pnpm@10.33.0

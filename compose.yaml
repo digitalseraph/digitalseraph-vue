@@ -20,6 +20,7 @@ x-dev: &dev
     context: docker
     dockerfile: dev.Dockerfile
     target: dev
+  pull_policy: build # quick when nothing changed, and never an old image after a git pull
   init: true
   security_opt: ["label=disable"] # lets SELinux systems (Fedora) read the mounted code
 
