@@ -1,9 +1,9 @@
 # The same checks as .github/workflows/ci.yml, for a self-hosted Woodpecker CI.
 # Try it without a server, from a clean checkout: woodpecker-cli exec .woodpecker/ci.yaml
+# No push or pull_request events: those would also run Dependabot's and, once approved, forks' code on the
+# maintainer's PC. Runs are started for the owner's own commits only.
 when:
   - event: [manual, cron]
-  - event: [push, pull_request]
-    branch: master
 
 variables:
   - &node node:24.18.0-bookworm # the version in .nvmrc
