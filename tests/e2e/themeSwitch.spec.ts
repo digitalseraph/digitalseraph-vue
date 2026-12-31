@@ -171,6 +171,12 @@ test("switching on a deep page keeps the URL and scroll", async ({ page }) => {
   // The stored default theme swaps in after hydration; its command palette exists only after that.
   await expect(page.locator("html")).toHaveAttribute("data-theme-name", "default");
   await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1));
+  // A font that arrives later can change the height of the text above, and the browser then moves
+  // the page along to keep the reader's place. That is not the switch's doing, so wait for the fonts.
+  await page.evaluate(() => {
+    document.body.getBoundingClientRect(); // lays the page out, which asks for its fonts
+    return document.fonts.ready.then(() => undefined);
+  });
   // Scroll inside the poll: the swapped-in view may still be growing to its full height.
   await expect
     .poll(() =>
