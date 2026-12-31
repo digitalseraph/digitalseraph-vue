@@ -1,10 +1,12 @@
 name: CI
 
+# Pull requests by the author named in the repo variable WOODPECKER_AUTHOR are checked by a self-hosted
+# Woodpecker CI instead (.woodpecker/ci.yaml), and their jobs here are skipped. To get them back, for
+# example when that server is down: delete the variable, then close and reopen the pull request.
 on:
-  push:
-    branches: [master]
   pull_request:
     branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +18,7 @@ concurrency:
 jobs:
   unit:
     name: Unit + component tests
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.user.login != vars.WOODPECKER_AUTHOR }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,6 +32,7 @@ jobs:
 
   check:
     name: Typecheck + lint
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.user.login != vars.WOODPECKER_AUTHOR }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,6 +85,7 @@ jobs:
 
   build:
     name: Build
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.user.login != vars.WOODPECKER_AUTHOR }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

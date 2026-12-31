@@ -14,7 +14,7 @@ A neo-tech terminal aesthetic over a Nuxt 4 app rendered by a Cloudflare Worker:
 - **Motion** — the project's own composables (`useScrollY`, `useParallax`, `useReveal`, `useTyping`)
 - **Testing** — Vitest (unit + component via `mountSuspended`), Playwright (E2E)
 - **Deploy** - Cloudflare Workers (Nitro `cloudflare_module`) rendering pages from D1 with an edge cache, via `wrangler.toml`
-- **CI** - GitHub Actions (unit, E2E, build, Lighthouse CI with a11y = 100 strict)
+- **CI** - Woodpecker and GitHub Actions (unit, E2E, build, Lighthouse CI with a11y = 100 strict)
 
 ## Develop
 
@@ -74,7 +74,7 @@ deploy that binds it (see [`docs/runbooks/admin.md`](./docs/runbooks/admin.md#go
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every PR and push to `master`:
+`.woodpecker/ci.yaml` runs on a self-hosted Woodpecker for the owner's pull requests and for `master`. `.github/workflows/ci.yml` runs the same checks for everyone else's pull requests, and for all of them when the repo variable `WOODPECKER_AUTHOR` is not set. Change both files together.
 
 | Job | Runs | Blocks on |
 | --- | --- | --- |
