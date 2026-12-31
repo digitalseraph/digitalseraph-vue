@@ -42,3 +42,4 @@ coverage
 # Wrangler dev secrets
 .dev.vars
 .dev.vars.*
+.ci/
