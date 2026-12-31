@@ -1,0 +1,26 @@
+# For compose-check, which tests compose.yaml from a fresh clone in Docker and
+# Podman: https://github.com/digitalseraph/dstools/tree/main/tools/compose-check
+ports = ["WEB_PORT"]
+path = "/"
+tests = [["test"], ["e2e"]]
+
+[[live]]
+name = "style"
+file = "app/assets/css/main.css"
+append = "\n.live-check { color: red }\n"
+path = "/_nuxt/assets/css/main.css"
+expect = "live-check"
+
+[[live]]
+name = "server"
+file = "server/routes/feed.xml.ts"
+find = "<title>${title}</title>"
+replace = "<title>live-check</title>"
+path = "/feed.xml"
+expect = "live-check"
+
+[data]
+service = "web"
+write = ["sh", "/app/docker/dev-entrypoint.sh", "pnpm", "exec", "wrangler", "d1", "execute", "DB", "--local", "--command", "UPDATE work SET title = 'Kept title'"]
+read = ["sh", "/app/docker/dev-entrypoint.sh", "pnpm", "exec", "wrangler", "d1", "execute", "DB", "--local", "--json", "--command", "SELECT DISTINCT title FROM work"]
+expect = "Kept title"
