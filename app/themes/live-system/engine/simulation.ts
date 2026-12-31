@@ -217,10 +217,10 @@ export function createSimulation(scene: Scene, { random = Math.random, animated 
     stats,
     get requests(): readonly Request[] { return requests; },
     get isOutage(): boolean { return outage > 0; },
-    /** Whether another server of its group runs. */
+    /** Whether another server of its group runs or is still starting. */
     hasStandIn: (id: string): boolean => {
       const n = nodes.find((one) => one.id === id);
-      return !!n?.group && members(n.group).some((other) => other.id !== id && isUp(other));
+      return !!n?.group && members(n.group).some((other) => other.id !== id && other.down === 0);
     },
     setTraffic: (value: number): void => void (traffic = value),
     switchOff,

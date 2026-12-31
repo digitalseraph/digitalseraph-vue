@@ -53,6 +53,15 @@ describe("the simulated systems", () => {
     expect(sim.stats.answered).toBeGreaterThan(5);
   });
 
+  it("counts a server that is still starting as a stand-in, but not one that is off", () => {
+    const sim = createSimulation(sceneOf("Cox Communications, Inc."), { random: seeded() });
+    const [first, ...others] = sim.members("api").map((n) => n.id);
+    sim.switchOff(first!);
+    expect(sim.hasStandIn(first!)).toBe(true);
+    for (const id of others) sim.switchOff(id);
+    expect(sim.hasStandIn(first!)).toBe(false);
+  });
+
   it("keeps trouble in one environment", () => {
     const sim = start(sceneOf("Thrivee Inc."));
     run(sim, 5);
