@@ -1,0 +1,68 @@
+# Local development. Start the site with one command:
+#
+#   docker compose up      (or: podman compose up)
+#
+# Then open http://localhost:3000. The page updates as you edit. After changing
+# packages or adding a migration: docker compose restart
+# Your data stays until you run: docker compose down -v
+# Another port: WEB_PORT=8080 docker compose up
+#
+# Tests, on a copy and with their own data (they need no running site):
+#
+#   docker compose run --rm test                  unit tests, types, lint, build
+#   docker compose run --rm test <file>           only some unit tests
+#   docker compose run --rm e2e                   the browser tests
+#
+# podman-compose needs its profile named: podman-compose --profile test run --rm test
+
+x-dev: &dev
+  build: &build
+    context: docker
+    dockerfile: dev.Dockerfile
+    target: dev
+  init: true
+  security_opt: ["label=disable"] # lets SELinux systems (Fedora) read the mounted code
+
+services:
+  web:
+    <<: *dev
+    entrypoint: [sh, /app/docker/dev-entrypoint.sh]
+    command: [sh, docker/dev-start.sh]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    volumes:
+      - .:/app
+      - .:/checkout
+      - node_modules:/app/node_modules
+      - nuxt:/app/.nuxt
+      - data:/app/.wrangler
+      - pnpm_store:/pnpm-store
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 20s
+      retries: 20
+      start_period: 10m # the first start downloads the packages
+
+  test:
+    <<: *dev
+    profiles: [test] # not started by `up`
+    entrypoint: [sh, /app/docker/dev-entrypoint.sh, sh, /app/docker/dev-test.sh, test]
+    volumes: &test_volumes
+      - .:/app:ro
+      - pnpm_store:/pnpm-store
+
+  e2e:
+    <<: *dev
+    profiles: [test]
+    build:
+      <<: *build
+      target: e2e
+    entrypoint: [sh, /app/docker/dev-entrypoint.sh, sh, /app/docker/dev-test.sh, e2e]
+    volumes: *test_volumes
+    ipc: host # Chromium needs more shared memory than the default 64 MB
+
+volumes:
+  node_modules:
+  nuxt:
+  data:
+  pnpm_store:
