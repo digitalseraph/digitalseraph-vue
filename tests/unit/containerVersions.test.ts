@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const read = (path: string) => readFileSync(path, "utf8"); // Vitest runs in the repo root
 const dockerfile = read("docker/dev.Dockerfile");
 const pkg = JSON.parse(read("package.json")) as { packageManager: string };
 
