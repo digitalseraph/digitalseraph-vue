@@ -14,8 +14,8 @@ expect = "live-check"
 [[live]]
 name = "server"
 file = "server/routes/feed.xml.ts"
-find = "<title>${title}</title>"
-replace = "<title>live-check</title>"
+find = "<channel>"
+replace = "<channel><!-- live-check -->"
 path = "/feed.xml"
 expect = "live-check"
 
