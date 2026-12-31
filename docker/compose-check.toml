@@ -24,3 +24,8 @@ service = "web"
 write = ["sh", "/app/docker/dev-entrypoint.sh", "pnpm", "exec", "wrangler", "d1", "execute", "DB", "--local", "--command", "UPDATE work SET title = 'Kept title'"]
 read = ["sh", "/app/docker/dev-entrypoint.sh", "pnpm", "exec", "wrangler", "d1", "execute", "DB", "--local", "--json", "--command", "SELECT DISTINCT title FROM work"]
 expect = "Kept title"
+
+# Files that git ignores can hold real keys: no page may serve them
+[[private]]
+file = ".dev.vars"
+paths = ["/.dev.vars", "/_nuxt/.dev.vars", "/_nuxt/@fs/app/.dev.vars", "/_nuxt/@fs/app/.dev.vars?raw", "/_nuxt/@fs/app/.dev.vars?import&raw", "/_nuxt/@fs/checkout/.dev.vars"]

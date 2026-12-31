@@ -22,6 +22,10 @@ export default defineNuxtConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    server: {
+      // Vite's own list, plus the file with the admin's keys: the dev server would hand it to any program on this computer.
+      fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", ".dev.vars", ".dev.vars.*"] },
+    },
   },
 
   app: {
