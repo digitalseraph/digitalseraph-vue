@@ -1,5 +1,5 @@
-# For compose-check, which tests compose.yaml from a fresh clone in Docker and
-# Podman: https://github.com/digitalseraph/dstools/tree/main/tools/compose-check
+# What the maintainer's compose-check tool tests: it starts compose.yaml from a
+# fresh clone in Docker and Podman, and checks live changes and that data stays.
 ports = ["WEB_PORT"]
 path = "/"
 tests = [["test"], ["e2e"]]
