@@ -18,12 +18,20 @@ A neo-tech terminal aesthetic over a Nuxt 4 app rendered by a Cloudflare Worker:
 
 ## Develop
 
+With Docker or Podman, nothing else to install:
+
+```bash
+docker compose up    # or: podman compose up
+```
+
+Opens at http://localhost:3000 with sample content, and updates as you edit. `docker compose restart` picks up new packages and migrations. Your data stays until `docker compose down -v`. On Windows, keep the checkout inside WSL2.
+
+Or with Node (`.nvmrc`) and pnpm:
+
 ```bash
 pnpm install
 pnpm dev
 ```
-
-Opens at http://localhost:3000.
 
 ## Build
 
@@ -37,6 +45,14 @@ pnpm build   # Worker in .output/server, static assets in .output/public
 pnpm test:unit      # vitest: unit + component tests
 pnpm test:coverage  # vitest with coverage thresholds
 pnpm test:e2e       # playwright against `wrangler dev` with a seeded local D1 (run `pnpm build` first)
+```
+
+Or in containers, on a copy of your code (`podman-compose` needs `--profile test` before `run`):
+
+```bash
+docker compose run --rm test          # unit tests, types, lint, build
+docker compose run --rm test <file>   # only some unit tests
+docker compose run --rm e2e           # the browser tests
 ```
 
 ## Deploy (Cloudflare Workers)
