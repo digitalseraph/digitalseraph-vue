@@ -106,9 +106,11 @@ test.describe("live system", () => {
   test("today another server takes over, and the picture can be paused", async ({ page }) => {
     await open(page, "live-system");
     await expect(page.getByRole("button", { name: "Switch off API" })).toBeVisible();
-    await page.waitForTimeout(1500);
+    // At once: the servers are still starting.
     await page.getByRole("button", { name: "Switch off API" }).click();
     await expect(page.locator(".ls-panel").getByRole("status")).toHaveText("API: one server is off, another takes over.");
+    // The system has risen and the colour of the page has settled.
+    await page.waitForTimeout(1500);
     await page.getByRole("button", { name: "Pause", exact: true }).click();
     const canvas = page.locator(".ls-stage canvas");
     const still = await canvas.screenshot();
